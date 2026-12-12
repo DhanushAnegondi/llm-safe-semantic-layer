@@ -1,0 +1,80 @@
+import os
+from datetime import UTC, datetime, timedelta
+from importlib import import_module
+from pathlib import Path
+
+from airflow.sdk import dag, task
+from airflow.timetables.interval import CronDataIntervalTimetable
+
+SOURCES = ("osm", "datasf", "mealdb")
+
+
+@dag(
+    schedule=CronDataIntervalTimetable("30 8 * * *", timezone="UTC"),
+    start_date=datetime(2026, 12, 12, tzinfo=UTC),
+    catchup=False,
+    dagrun_timeout=timedelta(hours=6),
+    default_args={"retries": 2, "retry_delay": timedelta(minutes=5), "execution_timeout": timedelta(minutes=10)},
+)
+def reference_daily():
+    def land(source):
+        @task(task_id=f"land_{source}")
+        def land_source(data_interval_end=None):
+            import httpx
+
+            with httpx.Client(timeout=60) as client:
+                path = import_module(f"foodflow.sources.{source}").fetch(
+                    Path(os.environ["LANDING_DIR"]), data_interval_end.date(), client
+                )
+            return str(path)
+
+        return land_source()
+
+    @task(trigger_rule="all_done")
+    def load_staging(data_interval_end=None):
+        import psycopg
+        from foodflow.reference.dims import load_staging as load
+        from foodflow.sources import latest_landed
+
+        landing = Path(os.environ["LANDING_DIR"])
+        paths = {s: latest_landed(landing, s, data_interval_end.date()) for s in SOURCES}
+        with psycopg.connect(os.environ["WH_LOADER_DSN"]) as conn:
+            return load(conn, paths)
+
+    @task
+    def build_dims():
+        import psycopg
+        from foodflow.reference.dims import build_dims as build
+
+        with psycopg.connect(os.environ["WH_LOADER_DSN"]) as conn:
+            return build(conn, int(os.environ["SIM_SEED"]))
+
+    @task
+    def dq_gate(data_interval_start=None, data_interval_end=None):
+        import psycopg
+
+        import dqkit
+
+        with psycopg.connect(os.environ["WH_LOADER_DSN"]) as conn:
+            dqkit.gate(dqkit.run("reference_daily", conn, data_interval_start, data_interval_end))
+
+    @task
+    def obskit(data_interval_start=None):
+        import psycopg
+
+        from obskit import emit, missing
+
+        with psycopg.connect(os.environ["WH_LOADER_DSN"]) as conn:
+            results = [missing(conn, "core.dim_restaurant", ["cuisine", "zone_id"], 0.0)]
+            emit(
+                results,
+                source="reference_daily",
+                interval_start=data_interval_start,
+                conn=conn,
+                webhook_url=os.environ.get("OBSKIT_WEBHOOK_URL") or None,
+            )
+
+    [land(s) for s in SOURCES] >> load_staging() >> build_dims() >> dq_gate() >> obskit()
+
+
+reference_daily()

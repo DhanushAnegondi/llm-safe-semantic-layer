@@ -1,0 +1,230 @@
+import sys
+import types
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+from unittest.mock import MagicMock
+
+import pytest
+
+pytest.importorskip("airflow")
+
+from airflow.dag_processing.dagbag import DagBag  # noqa: E402
+from airflow.timetables.base import TimeRestriction  # noqa: E402
+from airflow.timetables.interval import CronDataIntervalTimetable  # noqa: E402
+
+DAGS = Path(__file__).resolve().parents[2] / "dags"
+HOUR = datetime(2026, 12, 12, 18, tzinfo=UTC)
+
+SHAPE = {
+    "reference_daily": ("30 8 * * *", False, 16, 2, timedelta(minutes=5)),
+    "weather_hourly": ("0 * * * *", False, 16, 3, timedelta(minutes=2)),
+    "orders_hourly": ("0 * * * *", True, 1, 3, timedelta(minutes=2)),
+    "semantic_nightly": ("0 9 * * *", False, 16, 1, timedelta(minutes=10)),
+}
+
+ORDER = {
+    "reference_daily": {
+        "land_osm": {"load_staging"},
+        "land_datasf": {"load_staging"},
+        "land_mealdb": {"load_staging"},
+        "load_staging": {"build_dims"},
+        "build_dims": {"dq_gate"},
+        "dq_gate": {"obskit"},
+        "obskit": set(),
+    },
+    "weather_hourly": {
+        "land_forecast": {"upsert_weather"},
+        "upsert_weather": {"dq_gate"},
+        "dq_gate": {"obskit"},
+        "obskit": set(),
+    },
+    "orders_hourly": {"wait_closed": {"fold_and_merge"}, "fold_and_merge": {"obskit"}, "obskit": set()},
+    "semantic_nightly": {
+        "verify_certified": {"golden_drift"},
+        "golden_drift": {"refresh_value_index"},
+        "refresh_value_index": {"ontology_refresh"},
+        "ontology_refresh": set(),
+    },
+}
+
+
+@pytest.fixture(scope="module")
+def bag():
+    return DagBag(dag_folder=str(DAGS), bundle_path=DAGS, bundle_name="dags")
+
+
+def fake(monkeypatch, name, **attrs):
+    parts = name.split(".")
+    for i in range(1, len(parts) + 1):
+        monkeypatch.setitem(sys.modules, ".".join(parts[:i]), types.ModuleType(".".join(parts[:i])))
+    for key, value in attrs.items():
+        setattr(sys.modules[name], key, value)
+
+
+def test_dagbag_parses_the_four_dags_without_errors(bag):
+    assert bag.import_errors == {}
+    assert sorted(bag.dags) == sorted(SHAPE)
+
+
+@pytest.mark.parametrize("dag_id", SHAPE)
+def test_dag_schedule_catchup_concurrency_retries(bag, dag_id):
+    cron, catchup, active_runs, retries, delay = SHAPE[dag_id]
+    dag = bag.dags[dag_id]
+    assert isinstance(dag.timetable, CronDataIntervalTimetable)
+    assert dag.timetable.summary == cron
+    assert dag.catchup is catchup
+    assert dag.max_active_runs == active_runs
+    assert dag.default_args["retries"] == retries
+    assert dag.default_args["retry_delay"] == delay
+    assert dag.dagrun_timeout is not None
+
+
+@pytest.mark.parametrize("dag_id", SHAPE)
+def test_task_order(bag, dag_id):
+    dag = bag.dags[dag_id]
+    assert {t.task_id: set(t.downstream_task_ids) for t in dag.tasks} == ORDER[dag_id]
+
+
+def test_orders_hourly_sensor_reschedules_for_at_most_two_hours(bag):
+    sensor = bag.dags["orders_hourly"].get_task("wait_closed")
+    assert (sensor.mode, sensor.poke_interval, sensor.timeout) == ("reschedule", 60, 7200)
+
+
+def test_orders_hourly_timetable_yields_hour_intervals(bag):
+    timetable = bag.dags["orders_hourly"].timetable
+    restriction = TimeRestriction(earliest=HOUR, latest=None, catchup=True)
+    first = timetable.next_dagrun_info(last_automated_data_interval=None, restriction=restriction)
+    second = timetable.next_dagrun_info(last_automated_data_interval=first.data_interval, restriction=restriction)
+    one = timedelta(hours=1)
+    assert (first.data_interval.start, first.data_interval.end) == (HOUR, HOUR + one)
+    assert (second.data_interval.start, second.data_interval.end) == (HOUR + one, HOUR + 2 * one)
+
+
+def test_semantic_nightly_runs_at_09_utc_over_the_previous_day(bag):
+    timetable = bag.dags["semantic_nightly"].timetable
+    info = timetable.next_dagrun_info(
+        last_automated_data_interval=None,
+        restriction=TimeRestriction(earliest=datetime(2026, 12, 11, 9, tzinfo=UTC), latest=None, catchup=True),
+    )
+    assert info.data_interval.end - info.data_interval.start == timedelta(days=1)
+    assert info.data_interval.end == datetime(2026, 12, 12, 9, tzinfo=UTC)
+
+
+def orders_modules(monkeypatch, stats):
+    fold_hour = MagicMock(return_value=stats)
+    closed_files = MagicMock(return_value=[Path("a.jsonl")])
+    merge_hour = MagicMock(return_value={"fct_orders": 3})
+    dq = MagicMock()
+    fake(monkeypatch, "foodflow.spark.fold", closed_files=closed_files, fold_hour=fold_hour)
+    fake(monkeypatch, "foodflow.load.merge", merge_hour=merge_hour)
+    fake(monkeypatch, "dqkit", run=dq.run, gate=dq.gate)
+    fake(monkeypatch, "psycopg", connect=MagicMock())
+    fake(monkeypatch, "pyspark.sql", SparkSession=MagicMock())
+    monkeypatch.setenv("LANDING_DIR", "/data/landing")
+    monkeypatch.setenv("STAGING_DIR", "/data/staging")
+    monkeypatch.setenv("WH_LOADER_DSN", "postgresql://x")
+    monkeypatch.setenv("SPARK_REMOTE", "sc://x")
+    return closed_files, merge_hour, dq
+
+
+def stats(**over):
+    base = {"lines": 10, "parsed": 9, "parse_failed": 1}
+    return types.SimpleNamespace(**{**base, **over})
+
+
+def test_orders_hourly_interval_is_arrival_hour(bag, monkeypatch):
+    closed_files, merge_hour, dq = orders_modules(monkeypatch, stats())
+    task = bag.dags["orders_hourly"].get_task("fold_and_merge")
+    task.python_callable(data_interval_start=HOUR, data_interval_end=HOUR + timedelta(hours=1))
+    assert closed_files.call_args.args[1] == HOUR
+    args = merge_hour.call_args.args
+    assert (args[1], args[2]) == (HOUR, HOUR + timedelta(hours=1))
+    args[5](args[0])
+    assert dq.run.call_args.args[0] == "orders_hourly"
+    assert dq.run.call_args.args[2:] == (HOUR, HOUR + timedelta(hours=1))
+    dq.gate.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "start,end",
+    [(HOUR + timedelta(minutes=30), HOUR + timedelta(minutes=90)), (HOUR, HOUR + timedelta(hours=2)), (HOUR, HOUR)],
+)
+def test_orders_hourly_rejects_an_interval_that_is_not_one_arrival_hour(bag, monkeypatch, start, end):
+    _, merge_hour, _ = orders_modules(monkeypatch, stats())
+    task = bag.dags["orders_hourly"].get_task("fold_and_merge")
+    with pytest.raises(ValueError):
+        task.python_callable(data_interval_start=start, data_interval_end=end)
+    merge_hour.assert_not_called()
+
+
+def test_orders_hourly_fails_before_merge_when_lines_do_not_balance(bag, monkeypatch):
+    _, merge_hour, _ = orders_modules(monkeypatch, stats(lines=10, parsed=8, parse_failed=1))
+    task = bag.dags["orders_hourly"].get_task("fold_and_merge")
+    with pytest.raises(ValueError):
+        task.python_callable(data_interval_start=HOUR, data_interval_end=HOUR + timedelta(hours=1))
+    merge_hour.assert_not_called()
+
+
+def test_weather_hourly_as_of_hour_is_interval_end(bag, monkeypatch):
+    rows = MagicMock()
+    fake(monkeypatch, "foodflow.sources.weather", weather_rows=rows, upsert_weather=MagicMock())
+    fake(monkeypatch, "psycopg", connect=MagicMock())
+    monkeypatch.setenv("LANDING_DIR", "/data/landing")
+    monkeypatch.setenv("WH_LOADER_DSN", "postgresql://x")
+    end = HOUR + timedelta(hours=1)
+    bag.dags["weather_hourly"].get_task("upsert_weather").python_callable("/x/response.json", data_interval_end=end)
+    assert rows.call_args.args[2] == end
+
+
+def test_semantic_nightly_day_is_the_previous_los_angeles_day(bag, monkeypatch):
+    drift = MagicMock(return_value=[])
+    fake(monkeypatch, "semlayer.drift", golden_drift=drift)
+    fake(monkeypatch, "semlayer.model", load_catalog=MagicMock())
+    fake(monkeypatch, "psycopg", connect=MagicMock())
+    monkeypatch.setenv("SEMANTIC_DIR", "/s")
+    monkeypatch.setenv("WH_LOADER_DSN", "postgresql://x")
+    end = datetime(2026, 12, 12, 9, tzinfo=UTC)
+    bag.dags["semantic_nightly"].get_task("golden_drift").python_callable(data_interval_end=end)
+    assert drift.call_args.args[3] == date(2026, 12, 11)
+
+
+def attempt_cost(task):
+    if hasattr(task, "poke_interval"):
+        return task.timeout
+    backoff = 2 * task.retry_delay.total_seconds() * (2**task.retries - 1)
+    return (task.retries + 1) * task.execution_timeout.total_seconds() + backoff
+
+
+def critical_path(task):
+    return attempt_cost(task) + max((critical_path(t) for t in task.downstream_list), default=0)
+
+
+@pytest.mark.parametrize("dag_id", SHAPE)
+def test_worst_case_run_fits_dagrun_timeout(bag, dag_id):
+    dag = bag.dags[dag_id]
+    roots = [t for t in dag.tasks if not t.upstream_task_ids]
+    assert max(critical_path(t) for t in roots) <= dag.dagrun_timeout.total_seconds()
+
+
+def test_semantic_nightly_fails_on_nonzero_drift(bag, monkeypatch):
+    row = types.SimpleNamespace(metric="gmv", delta=1)
+    fake(monkeypatch, "semlayer.drift", golden_drift=MagicMock(return_value=[row]))
+    fake(monkeypatch, "semlayer.model", load_catalog=MagicMock())
+    fake(monkeypatch, "psycopg", connect=MagicMock())
+    monkeypatch.setenv("SEMANTIC_DIR", "/s")
+    monkeypatch.setenv("WH_LOADER_DSN", "postgresql://x")
+    with pytest.raises(RuntimeError, match="gmv"):
+        bag.dags["semantic_nightly"].get_task("golden_drift").python_callable(data_interval_end=HOUR)
+
+
+def test_semantic_nightly_skip_ontology_param_skips_the_refresh(bag, monkeypatch):
+    from airflow.sdk.exceptions import AirflowSkipException
+
+    client = MagicMock()
+    fake(monkeypatch, "semlayer.ontology.client", AOClient=client, refresh=MagicMock())
+    fake(monkeypatch, "psycopg", connect=MagicMock())
+    with pytest.raises(AirflowSkipException):
+        bag.dags["semantic_nightly"].get_task("ontology_refresh").python_callable(
+            data_interval_end=HOUR, params={"skip_ontology": True}
+        )
+    client.assert_not_called()
