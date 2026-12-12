@@ -27,10 +27,11 @@ def compile(spec: Spec, catalog: Catalog, dialect: Literal["postgres", "bigquery
     if key in _cache:
         _cache.move_to_end(key)
         return _cache[key]
-    spec = validate(spec, catalog, build_graph(catalog), None)
+    graph = build_graph(catalog)
+    spec = validate(spec, catalog, graph, None)
     if dialect == "bigquery" and any(catalog.metrics[m].type == "cumulative" for m in spec.metrics):
         raise SpecError("unsupported_for_dialect", "cumulative metrics need a numeric RANGE order on BigQuery")
-    sql = _query(spec, catalog, build_graph(catalog)).sql(dialect=dialect, identify=True)
+    sql = _query(spec, catalog, graph).sql(dialect=dialect, identify=True)
     result = Compiled(
         sql=sql,
         sql_sha256=hashlib.sha256(sql.encode()).hexdigest(),
