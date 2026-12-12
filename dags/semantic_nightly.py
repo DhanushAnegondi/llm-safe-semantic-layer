@@ -29,8 +29,9 @@ def semantic_nightly():
     @task
     def verify_certified():
         import psycopg
-        from semlayer.model import load_catalog
         from semlayer.ontology.verify import verify_certified as verify
+
+        from semlayer.model import load_catalog
 
         catalog = load_catalog(Path(os.environ["SEMANTIC_DIR"]))
         with psycopg.connect(os.environ["WH_LOADER_DSN"]) as conn:
@@ -43,6 +44,7 @@ def semantic_nightly():
     def golden_drift(data_interval_end=None):
         import psycopg
         from semlayer.drift import golden_drift as drift
+
         from semlayer.model import load_catalog
 
         catalog = load_catalog(Path(os.environ["SEMANTIC_DIR"]))
@@ -55,8 +57,9 @@ def semantic_nightly():
     @task
     def refresh_value_index():
         import psycopg
-        from semlayer.model import load_catalog
         from semlayer.selector.values import refresh_value_index as refresh
+
+        from semlayer.model import load_catalog
 
         catalog = load_catalog(Path(os.environ["SEMANTIC_DIR"]))
         with psycopg.connect(os.environ["WH_LOADER_DSN"]) as conn:
