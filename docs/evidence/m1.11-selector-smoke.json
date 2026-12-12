@@ -1,5 +1,9 @@
 {
-  "run_at": "2026-12-12T22:53:37+00:00",
+  "run_at": "2026-12-12T23:52:59+00:00",
+  "commit": "c752f35f8d56d1fb6e08cff76f0cabba7ed31af8",
+  "command": "uv run --env-file .env python scripts/evidence/m1_11_selector_smoke.py .",
+  "python": "3.12.3",
+  "anthropic": "2.20.0",
   "requested_model": "claude-haiku-5-5",
   "catalog": "tests/unit/fixtures/semantic",
   "definitions_version": "sha256:0a9bc1ec5e769b04315d60b96b26c478d86cce64febadd5934bccc471ce5bab9",
@@ -12,21 +16,21 @@
   "calls": [
     {
       "http_status": 200,
-      "request_id": "req_011Chxes8CK91b5StXujddCW",
+      "request_id": "req_011ChxjPnVj8pH8R2wYxbF52",
       "model": "claude-haiku-5-5",
       "stop_reason": "end_turn",
-      "latency_ms": 2679,
+      "latency_ms": 1642,
       "input_tokens": 34,
       "output_tokens": 116,
-      "cache_creation_input_tokens": 4262,
-      "cache_read_input_tokens": 0
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 4262
     },
     {
       "http_status": 200,
-      "request_id": "req_011ChxesKVTzwMFHtcDnxzWB",
+      "request_id": "req_011ChxjPuMyDjZ9TSpE8pabZ",
       "model": "claude-haiku-5-5",
       "stop_reason": "end_turn",
-      "latency_ms": 1468,
+      "latency_ms": 1399,
       "input_tokens": 41,
       "output_tokens": 112,
       "cache_creation_input_tokens": 0,

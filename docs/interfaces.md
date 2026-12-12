@@ -654,7 +654,7 @@ One owner per file (M10): each foodflow package has its own `__main__.py`; `seml
 | `uv run python -m foodflow.simulator history --days 30|live`, `python -m foodflow.collector run|dlq-replay --limit N`, `python -m foodflow.reconcile` | M1.4 |
 | `uv run python -m foodflow.load rebuild --schema core_rebuild` | M1.5 |
 | `uv run semlayer compile '<spec json>' [--dialect bigquery]`, `semlayer check` | M1.9 functions, M1.11 CLI |
-| `uv run semlayer verify [--certified]`, `semlayer certify <kind>:<name> --owner <o> [--reviewed-by <p> --origin-reason <t>]`, `semlayer ontology token|refresh|convert` | M1.10 functions, M1.11 CLI |
+| `uv run semlayer verify [--certified]`, `semlayer certify <kind>:<name> --owner <o> [--reviewed-by <p> --origin-reason <t>]`, `semlayer ontology token|refresh|convert` | M1.10 functions; CLI wiring M3.2 (first real AO run on the loaded warehouse) |
 | `uv run semlayer ask "<question>" --role analyst_northeast` | M1.11 |
 | CI: `scripts/ci/{unit-skips,dags,golden}.sh`, `scripts/ci/engines.sh up|test|down` (jobs in `docs/ci.md`) | M2.3 |
 
