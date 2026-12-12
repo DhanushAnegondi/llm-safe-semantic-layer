@@ -4,6 +4,7 @@ from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
+import anthropic
 import pytest
 
 from semlayer.model import (
@@ -251,3 +252,34 @@ def test_casing_drift_is_normalized():
 def test_refusal_is_rejected_without_parse():
     sel = run(FakeClient({"not": "a spec"}, stop_reason="refusal"))
     assert sel.action == "rejected" and sel.message == "llm_refusal" and sel.attempts == 1
+
+
+def rate_limited(retry_after):
+    headers = {"retry-after": retry_after} if retry_after else {}
+    response = types.SimpleNamespace(status_code=429, headers=headers, request=None)
+    return anthropic.RateLimitError("rate limited", response=response, body=None)
+
+
+class RateLimitedOnce(FakeClient):
+    def __init__(self, retry_after, *replies):
+        super().__init__(*replies)
+        self.retry_after = retry_after
+
+    def create(self, **kwargs):
+        if not self.calls:
+            self.calls.append(kwargs)
+            raise rate_limited(self.retry_after)
+        return super().create(**kwargs)
+
+
+@pytest.mark.parametrize("retry_after, action, calls, waits", [
+    ("2", "query", 2, [2.0]),   # honoured inside the 2-call budget
+    (None, "rejected", 1, []),  # no retry-after (quota or spend cap): fail, no blind retry
+    ("60", "rejected", 1, []),  # longer than the cap: fail
+])
+def test_429_waits_for_retry_after_within_the_budget(monkeypatch, retry_after, action, calls, waits):
+    waited = []
+    monkeypatch.setattr(select.time, "sleep", waited.append)
+    client = RateLimitedOnce(retry_after, llm_spec())
+    sel = run(client)
+    assert sel.action == action and len(client.calls) == calls and waited == waits

@@ -413,26 +413,30 @@ def output_schema(catalog: Catalog, graph: JoinGraph) -> dict   # byte-stable fo
 # semlayer/selector/prompt.py
 def system_prompt(catalog: Catalog, graph: JoinGraph) -> str   # names, descriptions, synonyms, units, grains, path lines; no table names
 # semlayer/selector/values.py
-class DbValueIndex:                                   # implements model.ValueIndex; small dims in memory, large by query
-    def __init__(self, conn, small: Mapping[str, frozenset[str]]) -> None
-    def canonical(self, dimension: str, value: str) -> str | None   # case-insensitive
-    def nearest(self, dimension: str, value: str, n: int = 3) -> list[str]
-def load_value_index(conn, catalog: Catalog, small_max: int = 1000) -> DbValueIndex
-def refresh_value_index(conn, catalog: Catalog) -> int    # semantic_nightly; full rebuild of ops.dimension_values
+class DbValueIndex:                                   # implements model.ValueIndex; whole table in memory (a few thousand values)
+    def __init__(self, values: Mapping[str, Iterable[str]]) -> None   # key = bare dimension name, the key validate() looks up
+    def canonical(self, dimension: str, value: str) -> str | None   # case-insensitive exact match
+    def nearest(self, dimension: str, value: str, n: int = 3) -> list[str]   # difflib
+def load_value_index(conn) -> DbValueIndex                # reads all of ops.dimension_values (runner has SELECT)
+def refresh_value_index(conn, catalog: Catalog) -> int    # semantic_nightly as loader: one transaction, delete then
+    # insert select distinct of every categorical dimension; every path to zones.region shares the 'region' set
 # semlayer/selector/select.py
 @dataclass(frozen=True)
 class Selection: action: Literal["query", "ask_back", "rejected"]; spec: Spec | None
                  message: str | None; attempts: int; usage: dict
 def select(question: str, catalog: Catalog, graph: JoinGraph, client: anthropic.Anthropic, model: str,
-           values: ValueIndex, max_tokens: int = 1024) -> Selection   # client built with timeout=30, max_retries=0; <= 2 calls
+           values: ValueIndex | None, max_tokens: int = 1024) -> Selection   # client built with timeout=30, max_retries=0; <= 2 calls;
+    # ambiguous and bad_filter_value ask back with the options; a 429 waits retry-after (<= 10 s) inside the 2 calls, else fails
 def nearest_metrics(text: str, catalog: Catalog, n: int = 3) -> list[str]
 # semlayer/runner.py
 @dataclass(frozen=True)
 class Answer: columns: list[str]; rows: list[tuple]; metric_versions: dict[str, int]
               definitions_version: str; sql_sha256: str; caller_role: str; data_as_of: datetime | None
 class AuditFailed(RuntimeError): ...                  # fail-closed: no Answer is returned
-def run_spec(spec: Spec, caller_role: str, catalog: Catalog, dsn: str, timeout_ms: int = 10_000) -> Answer
+def run_spec(spec: Spec, caller_role: str, catalog: Catalog, dsn: str, timeout_ms: int = 10_000,
+             question: str | None = None) -> Answer   # executes with prepare=True (one statement only)
 def ask(question: str, caller_role: str, catalog: Catalog, client, model: str, dsn: str) -> Answer | Selection
+    # checks the role before any LLM call, loads the value index, passes it to select
     # caller_role comes from the trusted entry point (CLI --role in the demo), asserted, not authenticated
 # semlayer/cli.py   argparse entry point `semlayer`; imports only, no logic
 #   compile | check | verify | certify | ontology {token,refresh,convert} | ask

@@ -19,6 +19,8 @@ from semlayer.validate import validate
 log = logging.getLogger(__name__)
 USAGE_FIELDS = ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
 RETRYABLE = {408, 409, 429}
+MAX_RETRY_AFTER_S = 10.0
+ASK_BACK_KINDS = ("ambiguous", "bad_filter_value")
 
 
 @dataclass(frozen=True)
@@ -38,6 +40,14 @@ def nearest_metrics(text: str, catalog: Catalog, n: int = 3) -> list[str]:
         if names[match] not in nearest:
             nearest.append(names[match])
     return nearest[:n]
+
+
+def retry_after_s(exc: anthropic.APIStatusError) -> float | None:
+    """A 429 without retry-after is a quota or spend cap: never retried blind."""
+    try:
+        return float(exc.response.headers["retry-after"])
+    except (KeyError, ValueError):
+        return None
 
 
 def lowercase_names(obj: dict) -> dict:
@@ -77,6 +87,11 @@ def select(question: str, catalog: Catalog, graph: JoinGraph, client: anthropic.
             if exc.status_code not in RETRYABLE and exc.status_code < 500:
                 raise
             reason = f"llm_transport: HTTP {exc.status_code}"
+            if exc.status_code == 429:
+                wait = retry_after_s(exc)
+                if attempt == 2 or wait is None or wait > MAX_RETRY_AFTER_S:
+                    return Selection("rejected", None, reason, attempt, usage)
+                time.sleep(wait)
             continue
         except anthropic.APIConnectionError as exc:
             reason = f"llm_transport: {type(exc).__name__}"
@@ -101,7 +116,7 @@ def select(question: str, catalog: Catalog, graph: JoinGraph, client: anthropic.
                             catalog, graph, values)
             return Selection("query", spec, None, attempt, usage)
         except SpecError as exc:
-            if exc.kind == "ambiguous":
+            if exc.kind in ASK_BACK_KINDS:
                 return Selection("ask_back", None, f"{exc.message}. Which one: {', '.join(exc.options)}?",
                                  attempt, usage)
             reason = str(exc)

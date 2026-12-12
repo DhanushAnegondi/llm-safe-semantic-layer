@@ -12,6 +12,7 @@ from semlayer.compiler import compile
 from semlayer.graph import build_graph
 from semlayer.model import Catalog, Compiled, Spec, SpecError
 from semlayer.selector.select import Selection, select
+from semlayer.selector.values import load_value_index
 
 KNOWN_ROLE = "select %(role)s = 'admin' or exists (select 1 from ops.analyst_region where role_name = %(role)s)"
 DATA_AS_OF = "select max(interval_end) from ops.batch_log where pipeline = 'orders_hourly' and status = 'ok'"
@@ -68,7 +69,7 @@ def run_spec(spec: Spec, caller_role: str, catalog: Catalog, dsn: str, timeout_m
                 compiled = compile(spec, catalog)
                 conn.execute(sql.SQL("set local role {}").format(sql.Identifier(caller_role)))
                 conn.execute("select set_config('statement_timeout', %s, true)", (f"{timeout_ms}ms",))
-                cur = conn.execute(compiled.sql)
+                cur = conn.execute(compiled.sql, prepare=True)  # a prepared statement refuses stacked commands
                 columns = [c.name for c in cur.description]
                 rows = cur.fetchall()
             status = "ok"
@@ -89,14 +90,17 @@ def run_spec(spec: Spec, caller_role: str, catalog: Catalog, dsn: str, timeout_m
 def ask(question: str, caller_role: str, catalog: Catalog, client: anthropic.Anthropic, model: str,
         dsn: str) -> Answer | Selection:
     """caller_role is asserted by the trusted entry point (CLI --role in the demo), not authenticated."""
-    try:
-        selection = select(question, catalog, build_graph(catalog), client, model, values=None)
-    except Exception as exc:  # an LLM failure is audited too, then re-raised
-        with psycopg.connect(dsn, autocommit=True) as conn:
+    with psycopg.connect(dsn, autocommit=True) as conn:
+        if not conn.execute(KNOWN_ROLE, {"role": caller_role}).fetchone()[0]:
+            write_audit(conn, caller_role, "rejected", question, error="unknown caller role")
+            raise PermissionError(f"unknown caller role {caller_role!r}")
+        values = load_value_index(conn)
+        try:
+            selection = select(question, catalog, build_graph(catalog), client, model, values)
+        except Exception as exc:  # an LLM failure is audited too, then re-raised
             write_audit(conn, caller_role, "error", question, error=repr(exc))
-        raise
-    if selection.action != "query":
-        with psycopg.connect(dsn, autocommit=True) as conn:
+            raise
+        if selection.action != "query":
             write_audit(conn, caller_role, selection.action, question, error=selection.message)
-        return selection
+            return selection
     return run_spec(selection.spec, caller_role, catalog, dsn, question=question)

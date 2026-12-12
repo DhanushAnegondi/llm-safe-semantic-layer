@@ -32,6 +32,8 @@ def main(argv: list[str] | None = None) -> None:
         result = ask(args.question, args.role, catalog, client, os.environ["SELECTOR_MODEL"],
                      os.environ["WH_RUNNER_DSN"])
         print(json.dumps(asdict(result), default=str))
+        if getattr(result, "action", None) in ("rejected", "ask_back"):
+            raise SystemExit(1 if result.action == "rejected" else 3)
         return
     from semlayer.graph import build_graph
 

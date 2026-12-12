@@ -155,3 +155,38 @@ def test_real_compiler_sql_cannot_bypass_region_policy(db):
     assert analyst.sql_sha256 == admin.sql_sha256
     assert sorted((r[0], int(r[1])) for r in analyst.rows) == [("northeast", 3)]
     assert sorted((r[0], int(r[1])) for r in admin.rows) == [("northeast", 3), ("northwest", 2)]
+
+
+def test_value_index_refresh_as_loader_and_load_as_runner(db, warehouse):
+    from semlayer.selector.values import load_value_index, refresh_value_index
+
+    catalog = load_catalog(Path(__file__).parents[1] / "unit" / "fixtures" / "semantic")
+    with psycopg.connect(warehouse["as"]("loader")) as conn:
+        # seeded: 2 zones (2 regions, 2 neighborhoods) and orders all 'delivered'; other dims have no rows
+        assert refresh_value_index(conn, catalog) == 5
+        assert refresh_value_index(conn, catalog) == 5  # rerun replaces, never duplicates
+    with psycopg.connect(db["runner"]) as conn:
+        index = load_value_index(conn)
+    assert index.canonical("region", "NorthEast") == "northeast"
+    assert index.canonical("status", "DELIVERED") == "delivered"
+    assert index.nearest("neighborhood", "Misson", 1) == ["Mission"]
+
+
+def test_execution_refuses_stacked_statements(db, compile_sql):
+    compile_sql("select 1 as a; select 2 as b")
+    before = last_id(db)
+    with pytest.raises(psycopg.errors.SyntaxError):
+        runner.run_spec(SPEC, "admin", CATALOG, db["runner"])
+    (row,) = audits(db, before)
+    assert row[3] == "error"
+
+
+def test_ask_refuses_an_unknown_role_before_any_llm_call(db, monkeypatch):
+    def no_llm(*args, **kwargs):
+        raise AssertionError("the LLM was called for an unknown role")
+    monkeypatch.setattr(runner, "select", no_llm)
+    before = last_id(db)
+    with pytest.raises(PermissionError):
+        runner.ask("gmv", "analyst_mars", CATALOG, None, "claude-haiku-5-5", db["runner"])
+    (row,) = audits(db, before)
+    assert row[2] == "analyst_mars" and row[3] == "rejected"
