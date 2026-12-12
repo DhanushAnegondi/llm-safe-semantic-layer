@@ -1,14 +1,13 @@
+import conftest
 import psycopg
 import psycopg.sql
 import pytest
 from psycopg import errors
 
-import conftest
-
 REGIONS = ["northeast", "northwest", "southeast", "southwest"]
 FACTS = ["fct_orders", "fct_order_items", "fct_refunds"]
 
-O = [f"00000000-0000-0000-0000-00000000000{i}" for i in range(1, 6)]
+OIDS = [f"00000000-0000-0000-0000-00000000000{i}" for i in range(1, 6)]
 R = [f"00000000-0000-0000-0000-0000000000a{i}" for i in range(1, 4)]
 MENU = "00000000-0000-0000-0000-0000000000b1"
 CUSTOMER = "00000000-0000-0000-0000-0000000000c1"
@@ -75,17 +74,17 @@ def seeded(warehouse):
                      "values (%s, 1, 'new', date '2026-01-01')", (CUSTOMER,))
         regions = ["northeast"] * 3 + ["northwest"] * 2
         zones = [2] * 3 + [1] * 2
-        for oid, region, zone in zip(O, regions, zones):
+        for oid, region, zone in zip(OIDS, regions, zones):
             conn.execute("insert into core.fct_orders (order_id, delivery_zone_id, region, status, last_seq, "
                          "last_arrival_hour) values (%s, %s, %s, 'placed', 1, timestamptz '2026-12-01 00:00+00')",
                          (oid, zone, region))
-        for oid, line, region in [(O[0], 1, "northeast"), (O[0], 2, "northeast"), (O[3], 1, "northwest")]:
+        for oid, line, region in [(OIDS[0], 1, "northeast"), (OIDS[0], 2, "northeast"), (OIDS[3], 1, "northwest")]:
             conn.execute("insert into core.fct_order_items (order_id, line_no, menu_item_id, restaurant_id, "
                          "region, quantity, unit_price_cents, line_total_cents, placed_at_local, "
                          "placed_date_local) values (%s, %s, %s, 10, %s, 1, 900, 900, "
                          "timestamp '2026-12-01 12:00', date '2026-12-01')", (oid, line, MENU, region))
-        for rid, oid, region, zone in [(R[0], O[0], "northeast", 2), (R[1], O[3], "northwest", 1),
-                                       (R[2], O[4], "northwest", 1)]:
+        for rid, oid, region, zone in [(R[0], OIDS[0], "northeast", 2), (R[1], OIDS[3], "northwest", 1),
+                                       (R[2], OIDS[4], "northwest", 1)]:
             conn.execute("insert into core.fct_refunds (refund_id, order_id, region, delivery_zone_id, reason, "
                          "amount_cents, refunded_at, refunded_at_local, refunded_date_local, "
                          "order_placed_at_local, order_placed_date_local) values (%s, %s, %s, %s, 'late', 100, "
