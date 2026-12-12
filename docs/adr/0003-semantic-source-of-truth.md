@@ -28,7 +28,12 @@ accepts or rejects each against data and reference SQL; a reviewed PR certifies 
 - (lead ruling R1) v1 certified catalog is SEEDED by the AI: `semlayer certify <object>` promotes an accepted draft into
   `semantic/` with `origin: auto-ontology`; objects the draft lacks or got wrong are written by a person with
   `origin: human` and the reason. Design 7 is the target shape, not a parallel hand-written catalog. Golden values come
-  from hand-written reference SQL, independent of both. The README reports proposed / accepted / rejected / human-added.
+  from hand-written reference SQL owned by M2.1, independent of both the drafts and the compiler (M9). The README reports
+  proposed / accepted / rejected / human-added from `verify_report.json` `summary` (M5).
+- Interface (M5): YAML keys `origin` (auto-ontology|human) and `origin_reason`; `semlayer certify` (interfaces 7.9)
+  refuses rejected objects, `proposed` objects without a reviewer and reason, and metrics without reference SQL.
+- Verify gate (M4): a key needs a PRIMARY KEY or UNIQUE constraint, a relationship needs a FOREIGN KEY, both plus
+  agreeing data; data alone gives at most `proposed`. An AI metric without reference SQL is rejected `no_reference`.
 - No SQL text in YAML: a computed value becomes a warehouse column at load.
 
 ## Reverse triggers

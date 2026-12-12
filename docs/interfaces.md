@@ -20,10 +20,11 @@ America/Los_Angeles (constant `BUSINESS_TZ` in `foodflow.events`). Money is `int
 | `WH_LOADER_DSN` | DAGs, loaders, dqkit, obskit, `semlayer verify` | `postgresql://loader:...@postgres:5432/warehouse` |
 | `WH_RUNNER_DSN` | `semlayer.runner`, value index reads | `postgresql://semlayer_runner:...@postgres:5432/warehouse` |
 | `WH_SIM_DSN` | simulator | `postgresql://sim_reader:...@postgres:5432/warehouse` |
-| `AO_DB_PASSWORD` | Auto Ontology app DB user `ontology_app` on database `ontology` | |
+| `AO_DB_PASSWORD` | Auto Ontology app DB on `ao-postgres` (D-002, R2) | |
 | `RABBITMQ_DEFAULT_USER`, `RABBITMQ_DEFAULT_PASS` | broker | |
 | `RABBITMQ_URL` | simulator, collector, obskit | `amqp://user:pass@rabbitmq:5672/%2F` |
 | `LANDING_DIR` | collector, Spark server, Airflow | `/data/landing` (same mount path in all three) |
+| `STAGING_DIR` | Spark server (read-write), Airflow (read-only) | `/data/staging` (folded-hour CSV, ADR-0001) |
 | `SIM_DIR` | simulator, reconcile | `/data/sim` |
 | `SIM_SEED` | simulator | `20261212` |
 | `SIM_HISTORY_DAYS` | simulator | `30` |
@@ -49,9 +50,9 @@ America/Los_Angeles (constant `BUSINESS_TZ` in `foodflow.events`). Money is `int
 | `ao-postgres` | `pgvector/pgvector:pg17` | not published | Auto Ontology app DB only (D-002, ruling R2); AO's own migrations own it |
 | `rabbitmq` | `rabbitmq:4.3` | 55672 (AMQP) | no management plugin needed (obskit uses passive declare) |
 | `airflow-init` (one-shot), `airflow-apiserver`, `airflow-scheduler`, `airflow-dag-processor` | `apache/airflow:3.4.1` + project wheel + `pyspark-client==4.3.0` | 58080 (api) | LocalExecutor |
-| `spark-connect` | `apache/spark:4.3.0` + `start-connect-server.sh --master local[2]` | none | mounts `LANDING_DIR` read-only |
+| `spark-connect` | `apache/spark:4.3.0` + `start-connect-server.sh --master local[2]` | none | mounts `LANDING_DIR` read-only, `STAGING_DIR` read-write |
 | `simulator`, `collector` | `docker/app.Dockerfile` (project wheel) | none | mount `SIM_DIR`, `LANDING_DIR` |
-| `ao-migrate`, `ao-frontend-migrate` (one-shot), `ao-backend`, `ao-ingestion`, `ao-frontend`, `ao-mcp` | built from `vendor/auto-ontology` (C-2) | 3000 (frontend only) | 3001/3002 never published (C-4); no pgadmin |
+| `ao-migrate`, `ao-frontend-migrate` (one-shot), `ao-backend`, `ao-ingestion`, `ao-frontend` | built from `vendor/auto-ontology` (C-2) | 3000 (frontend only) | 3001/3002 never published (C-4); no pgadmin; no MCP server (R5, M8) |
 
 Host ports are high to avoid other projects' containers; M1.1 checks them free before `make up`.
 
@@ -85,7 +86,7 @@ order; `event_time` UTC ISO-8601 with `Z`; `zone_id` smallint delivery zone (0 =
 | `courier_assigned` | `order.courier_assigned` | `courier_id` uuid |
 | `order_picked_up` | `order.order_picked_up` | `{}` |
 | `order_delivered` | `order.order_delivered` | `{}` |
-| `order_refunded` | `order.order_refunded` | `refund_id` uuid, `amount_cents` int, `reason` enum `missing_item|late_delivery|quality`, `menu_item_id` uuid or null |
+| `order_refunded` | `order.order_refunded` | `refund_id` uuid, `amount_cents` int, `reason` enum `missing_item|late_delivery|quality`, `menu_item_id` uuid or null, `order_placed_at` UTC timestamp (cohort time, M6) |
 
 Status after each type: placed, accepted, rejected, cancelled, courier_assigned, picked_up, delivered, refunded
 (an order's `status` is that of its max `seq`; `refunded` orders keep `delivered_at`).
@@ -128,6 +129,7 @@ data/landing/events/arrival_date=YYYY-MM-DD/arrival_hour=HH/part-c1-<start_epoch
 data/landing/events/arrival_date=YYYY-MM-DD/arrival_hour=HH/_CLOSED
 data/landing/reference/{osm,datasf,mealdb}/fetch_date=YYYY-MM-DD/response.json
 data/landing/weather/{forecast,archive}/fetch_hour=YYYY-MM-DDTHH/response.json
+data/staging/fold/arrival_hour=YYYY-MM-DDTHH/{orders,items,refunds}/part-*.csv   Spark output, overwritten per run, COPYed by the task
 data/sim/schedule/sim_date=YYYY-MM-DD.jsonl        one Event JSON + "emit_time" per line, sorted by emit_time
 data/sim/cursor.json                               {"sim_date=YYYY-MM-DD.jsonl": <lines confirmed>, ...}
 data/semantic/ossie/YYYY-MM-DD.yaml                raw Auto Ontology export
@@ -179,7 +181,7 @@ create table core.fct_orders (
   cancelled_at timestamptz, rejected_at timestamptz, cancel_reason text,
   distance_m int, subtotal_cents int, delivery_fee_cents int, service_fee_cents int, small_order_fee_cents int,
   discount_cents int, tip_cents int, total_cents int, promo_code text, item_count int,
-  delivery_minutes numeric(8,2),
+  delivery_minutes numeric(8,2),   -- round(extract(epoch from delivered_at - placed_at) / 60, 2); null unless both set
   last_seq int not null, last_arrival_hour timestamptz not null);
 create table core.fct_order_items (
   order_id uuid not null, line_no smallint not null, menu_item_id uuid not null, restaurant_id bigint not null,
@@ -188,7 +190,8 @@ create table core.fct_order_items (
 create table core.fct_refunds (
   refund_id uuid primary key, order_id uuid not null, region text not null, delivery_zone_id smallint not null,
   menu_item_id uuid, reason text not null, amount_cents int not null check (amount_cents > 0),
-  refunded_at timestamptz not null, refunded_at_local timestamp not null, refunded_date_local date not null);
+  refunded_at timestamptz not null, refunded_at_local timestamp not null, refunded_date_local date not null,
+  order_placed_at_local timestamp not null, order_placed_date_local date not null);
 create table core.fct_weather_hourly (
   hour_utc timestamptz primary key, hour_local timestamp not null, temperature_c numeric(4,1),
   precipitation_mm numeric(5,2), weather_code smallint, weather_label text, is_rainy boolean not null,
@@ -196,7 +199,13 @@ create table core.fct_weather_hourly (
   as_of_hour timestamptz not null);
 ```
 
-Facts have no foreign-key constraints (orders can arrive before dims refresh; DQ checks orphans instead). Indexes:
+Foreign keys (M4: `semlayer verify` auto-accepts only declared edges), all `deferrable initially deferred` so the
+merge transaction checks them at commit: `fct_orders.customer_id -> dim_customer`, `restaurant_id -> dim_restaurant`,
+`courier_id -> dim_courier`, `delivery_zone_id -> dim_zone`, `placed_date_local -> dim_date`;
+`fct_order_items.order_id -> fct_orders`, `menu_item_id -> dim_menu_item`, `restaurant_id -> dim_restaurant`;
+`fct_refunds.order_id -> fct_orders`, `menu_item_id -> dim_menu_item`. A refund's order row exists at commit because
+the fold makes an order row from any event of that order. No FK `fct_orders.placed_hour_utc -> fct_weather_hourly`:
+a missing weather hour must not block orders, so that edge is certified by a person. Indexes:
 `fct_orders (placed_date_local)`, `(region)`, `fct_order_items (menu_item_id)`, `fct_refunds (order_id)`,
 `(refunded_date_local)`.
 
@@ -225,7 +234,7 @@ create table ops.query_audit (
   audit_id bigint generated always as identity primary key, asked_at timestamptz not null default now(),
   session_user_name text not null, caller_role text not null, question text, spec jsonb, sql_text text,
   sql_sha256 text, metric_versions jsonb, definitions_version text, row_count int, status text not null,
-  error text, duration_ms int);
+  error text, duration_ms int, data_as_of timestamptz);
 ```
 
 Roles and policies:
@@ -245,7 +254,7 @@ grant select on all tables in schema core to admin, analyst, ontology_reader;
 grant select on core.dim_zone, core.dim_restaurant, core.dim_menu_item, core.dim_customer, core.dim_courier,
   core.fct_weather_hourly to sim_reader;
 grant usage on schema ops to semlayer_runner;
-grant insert on ops.query_audit to semlayer_runner; grant select on ops.dimension_values, ops.analyst_region to semlayer_runner;
+grant insert on ops.query_audit to semlayer_runner; grant select on ops.dimension_values, ops.analyst_region, ops.batch_log to semlayer_runner;
 grant usage on schema ops to analyst; grant select on ops.analyst_region to analyst;   -- policy subquery runs as the caller (PG-3)
 
 alter table core.fct_orders enable row level security;          -- same for fct_order_items, fct_refunds
@@ -259,6 +268,22 @@ create policy own_region on core.fct_orders for select to analyst
 ### 7.1 Sources and reference (M1.3)
 
 ```python
+# foodflow/world.py   shared by reference, sources and simulator (M1.3, written first)
+@dataclass(frozen=True)
+class Zone: zone_id: int; neighborhood: str; region: str; centroid_lat: float; centroid_lon: float
+            area_km2: float; polygons: tuple[tuple[tuple[float, float], ...], ...]
+@dataclass(frozen=True)
+class Restaurant: restaurant_id: int; name: str; cuisine: str; zone_id: int; lat: float; lon: float; price_tier: int
+@dataclass(frozen=True)
+class MenuItem: menu_item_id: str; restaurant_id: int; meal_id: int; name: str; category: str; area: str; price_cents: int
+@dataclass(frozen=True)
+class Customer: customer_id: str; home_zone_id: int; segment: str; signup_date: date
+@dataclass(frozen=True)
+class Courier: courier_id: str; vehicle: str; home_zone_id: int; onboard_date: date
+@dataclass(frozen=True)
+class WeatherRow: hour_utc: datetime; temperature_c: Decimal | None; precipitation_mm: Decimal | None
+                  weather_code: int | None; source: str; as_of_hour: datetime
+def population(seed: int, zones: Sequence[Zone]) -> tuple[tuple[Customer, ...], tuple[Courier, ...]]   # feeds dims and simulator
 # foodflow/sources/{osm,datasf,mealdb}.py
 def fetch(landing_dir: Path, fetch_date: date, client: httpx.Client) -> Path   # writes response.json once; returns path; raises SourceDown
 # foodflow/sources/weather.py
@@ -285,7 +310,6 @@ def build_dims(conn, seed: int) -> dict[str, int]    # one transaction: zones, r
 @dataclass(frozen=True)
 class World: zones: tuple[Zone, ...]; restaurants: tuple[Restaurant, ...]; menu: tuple[MenuItem, ...]
              customers: tuple[Customer, ...]; couriers: tuple[Courier, ...]
-def population(seed: int, zones: Sequence[Zone]) -> tuple[tuple[Customer, ...], tuple[Courier, ...]]   # also feeds dims
 def demand(local_hour: datetime, weather: WeatherRow | None, orders_per_day: int) -> float
 def simulate_day(seed: int, sim_date: date, world: World, weather: Mapping[datetime, WeatherRow],
                  orders_per_day: int) -> list[ScheduledEvent]                   # sorted by emit_time
@@ -321,27 +345,31 @@ def run(url: str, landing_dir: Path, collector_id: str = "c1", batch_size: int =
 ```python
 # foodflow/spark/fold.py
 def closed_files(landing_dir: Path, arrival_hour: datetime) -> list[Path] | None   # None if no _CLOSED
-def fold_hour(spark: SparkSession, files: list[Path]) -> FoldResult
+def fold_hour(spark: SparkSession, files: list[Path], out_dir: Path) -> FoldStats
+    # writes out_dir/{orders,items,refunds}/part-*.csv (header, mode overwrite); returns counts only, no collect()
 @dataclass(frozen=True)
-class FoldResult:
-    orders: list[OrderRow]; items: list[ItemRow]; refunds: list[RefundRow]
-    stats: dict[str, int]   # lines, parsed, parse_failed, duplicates, payload_conflicts, seq_conflicts
+class FoldStats: lines: int; parsed: int; parse_failed: int; duplicates: int
+                 payload_conflicts: int; seq_conflicts: int; orders: int; items: int; refunds: int
 # foodflow/load/merge.py
 def merge_hour(conn: psycopg.Connection, interval_start: datetime, interval_end: datetime,
-               fold: FoldResult, gate: Callable[[psycopg.Connection], None]) -> dict[str, int]
-    # one transaction: temp tables, COPY, sql/merge_fct_orders.sql, merge_fct_order_items.sql,
-    # merge_fct_refunds.sql, gate(conn) (dqkit), ops.batch_log upsert; returns rows changed per table
-def rebuild(conn, spark, landing_dir: Path, schema: str = "core_rebuild") -> dict[str, int]
+               fold_dir: Path, stats: FoldStats, gate: Callable[[psycopg.Connection], None]) -> dict[str, int]
+    # one transaction: temp tables, COPY streamed from fold_dir CSV, load/sql/merge_fct_orders.sql,
+    # merge_fct_order_items.sql, merge_fct_refunds.sql, gate(conn) (dqkit), ops.batch_log upsert
+def rebuild(conn, spark, landing_dir: Path, staging_dir: Path, schema: str = "core_rebuild") -> dict[str, int]
 ```
 
-`OrderRow` fields = `core.fct_orders` columns minus derived ones (local date/hour, region, delivery_minutes are
-computed in the merge SQL from `dim_zone` and the timestamps). `ItemRow`, `RefundRow` mirror their tables.
+CSV columns = `core.fct_orders` columns minus derived ones (local date/hour, region, delivery_minutes are computed in
+the merge SQL from `dim_zone` and the timestamps); items and refunds mirror their tables. `FoldStats` feeds the
+`empty_interval` and reconciliation checks.
 
 ### 7.5 DAGs (M1.6)
 
 `dags/reference_daily.py`, `dags/weather_hourly.py`, `dags/orders_hourly.py`, `dags/semantic_nightly.py`. Each task body
-is one call into the functions above with `data_interval_start/end`; no business logic in DAG files. Schedules,
-retries and `max_active_runs` as in design 6.
+is one call into the functions of this section with `data_interval_start/end`; no business logic in DAG files. Every
+DAG sets `schedule=CronDataIntervalTimetable(<cron>, timezone="UTC")` (crons, retries, `max_active_runs` in design 6;
+M7). `orders_hourly`: `arrival_hour = data_interval_start`, assert `data_interval_end - data_interval_start ==
+timedelta(hours=1)`. `semantic_nightly` tasks: `ontology.verify.verify_certified`, `drift.golden_drift`,
+`selector.values.refresh_value_index`, `ontology.client.refresh` (7.8, 7.9).
 
 ### 7.6 obskit (M1.7)
 
@@ -372,29 +400,40 @@ def gate(report: Report) -> None                      # raises DQFailed(report) 
 class DQFailed(RuntimeError): ...
 ```
 
-### 7.8 Selector and runner (M1.11)
+### 7.8 Selector, runner, CLI (M1.11)
 
 ```python
 # semlayer/selector/schema.py
-def output_schema(catalog: Catalog) -> dict            # byte-stable for one definitions_version
+def output_schema(catalog: Catalog, graph: JoinGraph) -> dict   # byte-stable for one definitions_version
 # semlayer/selector/prompt.py
-def system_prompt(catalog: Catalog) -> str             # names, descriptions, synonyms, units, grains; no table names
+def system_prompt(catalog: Catalog, graph: JoinGraph) -> str   # names, descriptions, synonyms, units, grains, path lines; no table names
+# semlayer/selector/values.py
+class DbValueIndex:                                   # implements model.ValueIndex; small dims in memory, large by query
+    def __init__(self, conn, small: Mapping[str, frozenset[str]]) -> None
+    def canonical(self, dimension: str, value: str) -> str | None   # case-insensitive
+    def nearest(self, dimension: str, value: str, n: int = 3) -> list[str]
+def load_value_index(conn, catalog: Catalog, small_max: int = 1000) -> DbValueIndex
+def refresh_value_index(conn, catalog: Catalog) -> int    # semantic_nightly; full rebuild of ops.dimension_values
 # semlayer/selector/select.py
 @dataclass(frozen=True)
 class Selection: action: Literal["query", "ask_back", "rejected"]; spec: Spec | None
                  message: str | None; attempts: int; usage: dict
-def select(question: str, catalog: Catalog, client: anthropic.Anthropic, model: str,
-           values: ValueIndex) -> Selection
+def select(question: str, catalog: Catalog, graph: JoinGraph, client: anthropic.Anthropic, model: str,
+           values: ValueIndex, max_tokens: int = 1024) -> Selection   # client built with timeout=30, max_retries=0; <= 2 calls
 def nearest_metrics(text: str, catalog: Catalog, n: int = 3) -> list[str]
 # semlayer/runner.py
 @dataclass(frozen=True)
 class Answer: columns: list[str]; rows: list[tuple]; metric_versions: dict[str, int]
-              definitions_version: str; sql_sha256: str; caller_role: str
+              definitions_version: str; sql_sha256: str; caller_role: str; data_as_of: datetime | None
+class AuditFailed(RuntimeError): ...                  # fail-closed: no Answer is returned
 def run_spec(spec: Spec, caller_role: str, catalog: Catalog, dsn: str, timeout_ms: int = 10_000) -> Answer
 def ask(question: str, caller_role: str, catalog: Catalog, client, model: str, dsn: str) -> Answer | Selection
+    # caller_role comes from the trusted entry point (CLI --role in the demo), asserted, not authenticated
+# semlayer/cli.py   argparse entry point `semlayer`; imports only, no logic
+#   compile | check | verify | certify | ontology {token,refresh,convert} | ask
 ```
 
-### 7.9 Ontology bridge (M1.10)
+### 7.9 Ontology bridge, certify, drift (M1.10)
 
 ```python
 # semlayer/ontology/client.py
@@ -405,47 +444,100 @@ class AOClient:                                        # state: base url + token
     def wait_ready(self, deadline_s: int = 1800, every_s: int = 15) -> dict
     def database_id(self, name: str) -> str
     def export_ossie(self, database_ids: list[str]) -> str
-    def ask(self, question: str, timeout_s: int = 900) -> dict   # SSE; returns result event (C-32)
-def mint_token(base_url: str, email: str, password: str, token_file: Path) -> None   # sign-in + POST /api/api-tokens; never prints
+    def ask(self, question: str, timeout_s: int = 900) -> dict   # SSE; returns the result event (C-32)
+def mint_token(base_url: str, email: str, password: str, token_file: Path) -> None   # never prints the token
+def refresh(client: AOClient, conn, out_dir: Path, day: date, reference_sql_dir: Path) -> VerifyReport
+    # semantic_nightly: compile, wait, export, convert, verify; writes out_dir/<day>/
 # semlayer/ontology/convert.py
-def ossie_to_drafts(ossie_yaml: str) -> tuple[list[ModelDef], list[MetricDef], list[Rejection]]
+def ossie_to_drafts(ossie_yaml: str) -> tuple[list[ModelDef], list[MetricDef], list[Verdict]]   # unconvertible -> rejected verdicts
 # semlayer/ontology/verify.py
 @dataclass(frozen=True)
-class Verdict: object_kind: str; name: str; verdict: Literal["accepted", "rejected", "agrees", "proposed"]
-               reason: str | None; evidence: dict
+class Verdict: object_kind: Literal["key", "relationship", "measure", "metric"]; name: str
+               verdict: Literal["accepted", "proposed", "rejected", "agrees"]; reason: str | None; evidence: dict
+@dataclass(frozen=True)
+class VerifyReport: verdicts: tuple[Verdict, ...]; summary: dict[str, int]   # accepted, proposed, rejected, agrees, human_added
 def verify(models: list[ModelDef], metrics: list[MetricDef], conn, certified: Catalog | None,
-           reference_sql_dir: Path) -> list[Verdict]
+           reference_sql_dir: Path) -> VerifyReport
+def verify_certified(conn, catalog: Catalog, reference_sql_dir: Path) -> VerifyReport   # semantic_nightly
+# semlayer/ontology/certify.py
+class CertifyRefused(RuntimeError): ...
+def certify(object_ref: str, report: VerifyReport, drafts_dir: Path, semantic_dir: Path, owner: str,
+            reference_sql_dir: Path, reviewed_by: str | None = None, origin_reason: str | None = None) -> Path
+    # object_ref "model:orders" | "metric:gmv" | "relationship:orders.customer"; writes status certified,
+    # origin auto-ontology, version + 1; refuses rejected, proposed without reviewed_by + origin_reason,
+    # and a metric without reference SQL + values.yaml row
+# semlayer/drift.py
+@dataclass(frozen=True)
+class DriftRow: metric: str; day: date; compiled_value: Decimal | None; reference_value: Decimal | None; delta: Decimal | None
+def golden_drift(conn, catalog: Catalog, reference_sql_dir: Path, day: date) -> list[DriftRow]   # upserts ops.metric_drift
 ```
 
-### 7.10 semlayer core (M1.9)
+Verdict reasons: `no_constraint`, `duplicates`, `orphans`, `many_to_many`, `cardinality_mismatch`, `no_reference`,
+`value_mismatch`, `unconvertible_sql`, `expression_field` (design 8).
+
+### 7.10 semlayer core (M1.9; `model.py` first)
 
 ```python
-# semlayer/catalog.py
-def load_catalog(semantic_dir: Path, statuses: frozenset[str] = frozenset({"certified"})) -> Catalog
+# semlayer/model.py   every shared semlayer type; other modules import, never redefine
+@dataclass(frozen=True)
+class FilterDef: column: str; op: str; value: str | int | Decimal | bool | date | tuple
+@dataclass(frozen=True)
+class RelationshipDef: name: str; column: str; to: str; cardinality: Literal["many_to_one", "one_to_one"] | None
+@dataclass(frozen=True)
+class DimensionDef: name: str; column: str; type: Literal["categorical", "time", "number", "boolean"]; grains: tuple[str, ...]
+@dataclass(frozen=True)
+class MeasureDef: name: str; agg: str; column: str; agg_time: str; filter: tuple[FilterDef, ...]
+@dataclass(frozen=True)
+class ModelDef: name: str; table: str; entity: str; primary_key: tuple[str, ...]; owner: str; status: str
+                version: int; origin: Literal["auto-ontology", "human"]; origin_reason: str | None; description: str
+                relationships: tuple[RelationshipDef, ...]; dimensions: tuple[DimensionDef, ...]; measures: tuple[MeasureDef, ...]
+@dataclass(frozen=True)
+class MetricDef: name: str; type: str; owner: str; status: str; version: int; origin: str; origin_reason: str | None
+                 unit: str; description: str; synonyms: tuple[str, ...]; measure: str | None; numerator: str | None
+                 denominator: str | None; expr: str | None; metrics: tuple[str, ...]; window_days: int | None
 @dataclass(frozen=True)
 class Catalog: models: Mapping[str, ModelDef]; metrics: Mapping[str, MetricDef]; definitions_version: str
-# semlayer/graph.py
-def build_graph(catalog: Catalog) -> JoinGraph
-def paths(graph: JoinGraph, from_model: str, max_hops: int = 4) -> list[Path]   # many_to_one / one_to_one only
-def resolve(graph: JoinGraph, from_model: str, reference: str) -> Path           # raises Unreachable, Ambiguous(candidates)
-# semlayer/spec.py
+@dataclass(frozen=True)
+class Hop: from_model: str; relationship: str; to_model: str
+@dataclass(frozen=True)
+class JoinPath: from_model: str; hops: tuple[Hop, ...]; dimension: str; name: str   # roles + dimension joined by "__"
+@dataclass(frozen=True)
+class JoinGraph: edges: Mapping[str, tuple[Hop, ...]]
 @dataclass(frozen=True)
 class Filter: dimension: str; op: str; values: tuple[str, ...]
+@dataclass(frozen=True)
+class MetricFilter: metric: str; op: str; value: Decimal
+@dataclass(frozen=True)
+class TimeRange: start: date; end: date                # half-open, business local dates
+@dataclass(frozen=True)
+class OrderBy: field: str; direction: Literal["asc", "desc"]
 @dataclass(frozen=True)
 class Spec: metrics: tuple[str, ...]; group_by: tuple[str, ...]; filters: tuple[Filter, ...]
             metric_filters: tuple[MetricFilter, ...]; time_range: TimeRange | None
             order_by: tuple[OrderBy, ...]; limit: int
-def from_json(obj: dict) -> Spec;  def normalize(spec: Spec, graph: JoinGraph) -> Spec;  def cache_key(spec, version, dialect) -> str
-# semlayer/validate.py
-def validate(spec: Spec, catalog: Catalog, graph: JoinGraph, values: ValueIndex | None) -> Spec   # normalized; raises SpecError(kind, message, options)
-# semlayer/compiler.py
-def compile(spec: Spec, catalog: Catalog, dialect: Literal["postgres", "bigquery"] = "postgres") -> Compiled
+class ValueIndex(Protocol):
+    def canonical(self, dimension: str, value: str) -> str | None: ...
+    def nearest(self, dimension: str, value: str, n: int = 3) -> list[str]: ...
+class SpecError(ValueError): kind: str; message: str; options: tuple[str, ...]
 @dataclass(frozen=True)
 class Compiled: sql: str; sql_sha256: str; metric_versions: dict[str, int]; definitions_version: str
+# semlayer/catalog.py
+def load_catalog(semantic_dir: Path, statuses: frozenset[str] = frozenset({"certified"})) -> Catalog
+# semlayer/graph.py
+def build_graph(catalog: Catalog) -> JoinGraph
+def paths(graph: JoinGraph, from_model: str, max_hops: int = 4) -> list[JoinPath]   # many_to_one / one_to_one only
+def references(graph: JoinGraph, catalog: Catalog) -> list[str]   # bare names + every prefixed suffix: the LLM enum (M3)
+def resolve(graph: JoinGraph, from_model: str, reference: str) -> JoinPath   # SpecError unreachable | ambiguous(options)
+# semlayer/spec.py
+def from_json(obj: dict) -> Spec;  def normalize(spec: Spec, graph: JoinGraph) -> Spec;  def cache_key(spec, version, dialect) -> str
+# semlayer/validate.py
+def validate(spec: Spec, catalog: Catalog, graph: JoinGraph, values: ValueIndex | None) -> Spec   # normalized
+# semlayer/compiler.py
+def compile(spec: Spec, catalog: Catalog, dialect: Literal["postgres", "bigquery"] = "postgres") -> Compiled
 ```
 
-`SpecError.kind` enum: `unknown_name`, `unreachable`, `ambiguous`, `bad_grain`, `bad_filter_value`, `bad_filter_shape`,
-`unsupported_for_dialect`.
+`SpecError.kind` enum: `unknown_name`, `unreachable`, `ambiguous`, `bad_grain`, `bad_operator`, `bad_filter_value`,
+`bad_filter_shape`, `bad_order_by`, `bad_metric_filter`, `bad_limit`, `unsupported_for_dialect`.
 
 ## 8. Semantic YAML
 
@@ -460,6 +552,8 @@ primary_key: [order_id]
 owner: ops-analytics
 status: certified            # draft | certified | deprecated
 version: 1
+origin: auto-ontology        # auto-ontology | human (R1)
+origin_reason: null          # required when origin is human or the object was proposed
 description: One row per order placed through the marketplace (simulated on real SF places).
 relationships:
   - {name: customer, column: customer_id, to: customers, cardinality: many_to_one}
@@ -474,30 +568,35 @@ dimensions:
   - {name: promo_code, column: promo_code, type: categorical}
 measures:
   - {name: order_count, agg: count, column: order_id, agg_time: placed_at}
+  - {name: delivered_count, agg: count, column: order_id, agg_time: placed_at,
+     filter: [{column: status, op: in, value: [delivered, refunded]}]}
   - {name: cancelled_order_count, agg: count, column: order_id, agg_time: placed_at,
-     filter: [{column: status, op: eq, value: cancelled}]}
-  - {name: subtotal, agg: sum, column: subtotal_cents, agg_time: placed_at}
+     filter: [{column: status, op: in, value: [cancelled, rejected]}]}
+  - {name: delivered_subtotal, agg: sum, column: subtotal_cents, agg_time: placed_at,
+     filter: [{column: status, op: in, value: [delivered, refunded]}]}
   - {name: customers_distinct, agg: count_distinct, column: customer_id, agg_time: placed_at}
 ```
 
 ```yaml
 # semantic/metrics.yaml
 metrics:
-  - {name: gmv, type: simple, measure: orders.subtotal, unit: usd_cents, owner: finance, status: certified,
+  - {name: gmv, type: simple, measure: orders.delivered_subtotal, unit: usd_cents, owner: finance, status: certified,
      version: 1, description: Food subtotal before fees, discounts and tips., synonyms: [gross merchandise value, sales]}
-  - {name: average_order_value, type: ratio, numerator: orders.subtotal, denominator: orders.order_count,
+  - {name: average_order_value, type: ratio, numerator: orders.delivered_subtotal, denominator: orders.delivered_count,
      unit: usd_cents, owner: finance, status: certified, version: 1, description: ..., synonyms: [aov]}
-  - {name: net_revenue, type: derived, expr: "gross_bookings - refund_amount", metrics: [gross_bookings, refund_amount],
+  - {name: net_revenue, type: derived, expr: "gross_bookings - order_refund_amount", metrics: [gross_bookings, order_refund_amount],
      unit: usd_cents, owner: finance, status: certified, version: 1, description: ..., synonyms: []}
-  - {name: gmv_rolling_7d, type: cumulative, measure: orders.subtotal, window_days: 7, unit: usd_cents, ...}
+  - {name: gmv_rolling_7d, type: cumulative, measure: orders.delivered_subtotal, window_days: 7, unit: usd_cents, ...}
 ```
 
 Keys and enums: `relationships[].cardinality` in `many_to_one|one_to_one`; `dimensions[].type` in
 `categorical|time|number|boolean`; `grains` subset of `hour|day|week|month`; `measures[].agg` in
 `sum|count|count_distinct|min|max`; filter `op` in `eq|ne|in|not_in|gt|gte|lt|lte`; metric `type` in
-`simple|ratio|derived|cumulative`; `unit` in `usd_cents|count|minutes|ratio|celsius`. Names match `^[a-z][a-z0-9_]*$`
+`simple|ratio|derived|cumulative`; `unit` in `usd_cents|count|minutes|ratio|celsius`. `origin` in `auto-ontology|human`; `origin_reason` string, required for `human`. Measure `filter`: list of
+`{column, op, value}` on the model's own columns, typed value (a list for `in|not_in`), no SQL text (M6). Names match `^[a-z][a-z0-9_]*$`
 and contain no `__`. `semantic/golden/reference/<metric>.sql` holds the hand-written reference query per metric;
-`semantic/golden/values.yaml` holds `{metric, slice, value}` on the fixture.
+`semantic/golden/values.yaml` holds `{metric, slice, value}` on the fixture; both are owned by M2.1 and written
+independently of the compiler (M9).
 
 ## 9. Query spec
 
@@ -513,7 +612,10 @@ Internal spec (what `semlayer.spec.from_json` accepts; the CLI and the runner us
  "limit": 100}
 ```
 
-`time_range` is half-open `[start, end)` on `metric_time` in business local dates. LLM output = this object plus
+`time_range` is half-open `[start, end)` on `metric_time` in business local dates. `order_by[].field` names a
+requested metric or group_by entry, `direction` `asc|desc`; `limit` 1..1,000 (default 1,000);
+`metric_filters[].metric` is a requested metric; group_by and filter dimensions are bare names or prefixed
+references (M2, M3). LLM output = this object plus
 `action` (`query|ask_back`) and `clarification` (string or null), all keys required (design 9).
 
 ## 10. Answer and audit
@@ -522,21 +624,26 @@ Internal spec (what `semlayer.spec.from_json` accepts; the CLI and the runner us
 {"columns": ["metric_time__week", "delivery_zone__region", "gmv", "average_order_value"],
  "rows": [["2026-11-16", "northeast", 1234500, 2875.4]],
  "metric_versions": {"gmv": 1, "average_order_value": 1},
- "definitions_version": "sha256:...", "sql_sha256": "...", "caller_role": "analyst_northeast"}
+ "definitions_version": "sha256:...", "sql_sha256": "...", "caller_role": "analyst_northeast",
+ "data_as_of": "2026-12-12T18:00:00Z"}
 ```
 
-Audit row: section 6 `ops.query_audit`. `status` in `ok|rejected|ask_back|error|timeout`.
+Audit row: section 6 `ops.query_audit`, committed before the answer is returned; an audit failure returns an error,
+never the answer (fail-closed). `caller_role` is asserted by the entry point, not authenticated. `status` in `ok|rejected|ask_back|error|timeout`.
 
 ## 11. Commands (Makefile targets call these; M1.1 wires them)
 
-| Command | Owner |
+One owner per file (M10): each foodflow package has its own `__main__.py`; `semlayer` has one entry point,
+`semlayer/cli.py` (M1.11), that only imports.
+
+| Command | Implemented by |
 |---|---|
 | `make up`, `make down`, `make migrate`, `make check` (lint + unit + property) | M1.1 |
-| `uv run foodflow reference sample` / `foodflow weather archive --days 30` | M1.3 |
-| `uv run foodflow sim history --days 30`, `foodflow sim live`, `foodflow collect`, `foodflow reconcile`, `foodflow dlq replay --limit N` | M1.4 |
-| `uv run foodflow rebuild --schema core_rebuild` | M1.5 |
-| `uv run semlayer compile '<spec json>' [--dialect bigquery]`, `semlayer check` (schema), `semlayer verify --certified` | M1.9 |
-| `uv run semlayer ontology token|refresh|convert|verify` | M1.10 |
+| `uv run python -m foodflow.reference sample|build`, `uv run python -m foodflow.sources.weather archive --days 30` | M1.3 |
+| `uv run python -m foodflow.simulator history --days 30|live`, `python -m foodflow.collector run|dlq-replay --limit N`, `python -m foodflow.reconcile` | M1.4 |
+| `uv run python -m foodflow.load rebuild --schema core_rebuild` | M1.5 |
+| `uv run semlayer compile '<spec json>' [--dialect bigquery]`, `semlayer check` | M1.9 functions, M1.11 CLI |
+| `uv run semlayer verify [--certified]`, `semlayer certify <kind>:<name> --owner <o> [--reviewed-by <p> --origin-reason <t>]`, `semlayer ontology token|refresh|convert` | M1.10 functions, M1.11 CLI |
 | `uv run semlayer ask "<question>" --role analyst_northeast` | M1.11 |
 
 ## 12. Dependencies (M1.1 writes them into `pyproject.toml` once)
