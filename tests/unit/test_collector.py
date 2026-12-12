@@ -2,6 +2,9 @@ import hashlib
 import json
 from datetime import UTC, datetime
 
+import pytest
+
+from foodflow.collector.consumer import run
 from foodflow.collector.landing import HourWriter, recover
 
 H10 = datetime(2026, 12, 12, 10, tzinfo=UTC)
@@ -77,3 +80,12 @@ def test_restart_in_same_second_never_overwrites_a_segment(tmp_path):
     HourWriter(tmp_path, "c1").write_batch([b'{"b":2}'], at(10, 30))
     recover(tmp_path, "c1", at(11, 0))
     assert sorted(f["lines"] for f in closed(tmp_path, 10)["files"]) == [1, 1]
+
+
+def test_tripped_breaker_refuses_to_start_before_touching_landing_or_broker(tmp_path, caplog):
+    (tmp_path / "BREAKER_TRIPPED").write_text("tripped")
+    with pytest.raises(SystemExit) as stop:
+        run("amqp://guest:guest@127.0.0.1:1/%2F", tmp_path)
+    assert stop.value.code == 65
+    assert not (tmp_path / "events").exists()
+    assert "BREAKER_TRIPPED" in caplog.text and "dlq-replay" in caplog.text

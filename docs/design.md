@@ -147,12 +147,12 @@ RabbitMQ topology:
 | Object | Setting | Card |
 |---|---|---|
 | exchange `orders.events` | topic, durable; routing key `order.<event_type>` | - |
-| queue `orders.events.q` | quorum (always durable, RMQ-1), bound `order.#`; `x-delivery-limit` 5 (default 20, RMQ-2) | RMQ-1, RMQ-2 |
+| queue `orders.events.q` | quorum (always durable, RMQ-1), bound `order.#`; `x-delivery-limit` -1, unlimited (default 20, RMQ-2): a collector crash returns unacked messages and on 4.3 each return counts toward the limit (RMQ-13), so a finite limit would dead-letter valid events after enough crashes; the only path to the DLQ is the collector's explicit nack | RMQ-1, RMQ-2 |
 | dead letter | `x-dead-letter-exchange: orders.dlx` (fanout) -> quorum `orders.events.dlq`; `x-dead-letter-strategy: at-least-once` + `x-overflow: reject-publish` | RMQ-3..7 (strategy key name and overflow requirement unverified, RMQ-4) |
 | publisher | `confirm_delivery()`, `mandatory=True`, persistent; cursor moves only after confirm; `NackError`/`UnroutableError` stop the run | RMQ-8, PIKA-1 |
 | consumer | manual ack, `basic_qos(prefetch_count=500)`; batch up to 200 messages or 1 s; write, flush, `os.fsync`, then `basic_ack(last_tag, multiple=True)` | RMQ-9, RMQ-10, PIKA-2 |
-| poison | only deterministic failures (not JSON, no `event_id`, unknown `schema_version`): `basic_nack(requeue=False)` -> DLQ. Disk or IO error: stop the consumer without ack; unacked messages requeue (RMQ-11) | streaming 5 |
-| breaker | collector exits non-zero when > 10 dead letters in the last 1,000 messages (normal rate 0) | streaming 6 |
+| poison | only deterministic failures (any `InvalidEvent` from `parse`: not JSON, schema violation, impossible timestamp such as `2026-02-30`): `basic_nack(requeue=False)` -> DLQ. Disk or IO error: stop the consumer without ack; unacked messages requeue (RMQ-11) | streaming 5 |
+| breaker | collector writes `<LANDING_DIR>/BREAKER_TRIPPED` (count, window, time) and exits 65 when > 10 dead letters in the last 1,000 messages (normal rate 0); while the file exists it refuses to start (exit 65, log names the file and `dlq-replay`), so `restart: unless-stopped` cannot drain the stream into the DLQ; an operator deletes the file after the fix | streaming 6 |
 | DLQ replay | `python -m foodflow.collector dlq-replay --limit N` republishes to `orders.events` with confirms, then acks the DLQ message | streaming refuse 3 |
 
 Landing (ADR-0002): raw message bodies, one compact JSON per line, partitioned by the collector's arrival hour (UTC):
@@ -598,7 +598,7 @@ M1.9 and is written first. `semlayer/cli.py` belongs to M1.11 and only imports f
 | M1.1 | `docker-compose.yml`, `docker/`, `Makefile`, `.env.example`, `pyproject.toml`, `uv.lock`, `.github/CODEOWNERS` | interfaces 1, 2, 11, 12 | now |
 | M1.2 | `sql/migrations/`, `docs/contract.md` (R3), `tests/integration/test_rls.py` | interfaces 6 | now |
 | M1.3 | `src/foodflow/__init__.py`, `src/foodflow/world.py`, `src/foodflow/sources/`, `src/foodflow/reference/`, `seed/`, `tests/unit/test_sources.py`, `tests/unit/test_reference.py` | interfaces 6, 7.1 | now (world.py first; DB tests after M1.2) |
-| M1.4 | `src/foodflow/events.py`, `contracts/`, `src/foodflow/simulator/`, `src/foodflow/collector/`, `src/foodflow/reconcile.py`, tests `test_simulator*`, `test_collector*`, `test_rabbit_restart.py` | interfaces 3, 4, 5, 7.1 (world) | now |
+| M1.4 | `src/foodflow/events.py`, `src/foodflow/contracts/`, `src/foodflow/simulator/`, `src/foodflow/collector/`, `src/foodflow/reconcile.py`, tests `test_simulator*`, `test_collector*`, `test_rabbit_restart.py` | interfaces 3, 4, 5, 7.1 (world) | now |
 | M1.5 | `src/foodflow/spark/`, `src/foodflow/load/`, tests `test_fold*`, `test_merge*`, `test_orders_hourly_rerun.py` | interfaces 3, 5, 6, 7.4 | now (fixture landing files written by hand) |
 | M1.6 | `dags/`, `tests/unit/test_dags.py` | interfaces 7 (function names) | now |
 | M1.7 | `src/obskit/`, `tests/unit/test_obskit.py` | interfaces 7.6, 6 | now |

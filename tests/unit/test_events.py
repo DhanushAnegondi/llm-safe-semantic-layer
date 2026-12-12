@@ -1,5 +1,6 @@
 import json
 from datetime import UTC, datetime
+from importlib.resources import files
 
 import pytest
 
@@ -57,9 +58,11 @@ def test_round_trip_placed_and_refund():
     body(event_id="42"),
     body(extra="x"),
     body(payload={"reason": "closed"}),
+    body(event_time="2026-02-30T00:00:00.000Z"),
+    body(event_time="2026-12-12T25:61:00.000Z"),
     json.dumps({k: v for k, v in json.loads(body()).items() if k != "event_id"}).encode(),
 ], ids=["not-json", "not-utf8", "version", "type", "seq0", "naive-time", "id", "extra", "accepted-payload",
-        "no-event-id"])
+        "feb-30", "hour-25", "no-event-id"])
 def test_parse_rejects_deterministic_failures(bad):
     with pytest.raises(InvalidEvent):
         parse(bad)
@@ -82,3 +85,8 @@ def test_invalid_event_message_does_not_echo_payload():
     with pytest.raises(InvalidEvent) as err:
         parse(body(payload={"reason": "secret-customer@example.com"}))
     assert "secret-customer" not in str(err.value)
+
+
+def test_contract_ships_inside_the_package():
+    contract = files("foodflow") / "contracts" / "order_event.v1.json"
+    assert json.loads(contract.read_text())["title"] == "Order event v1"
