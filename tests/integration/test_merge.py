@@ -178,3 +178,22 @@ def test_the_gate_sees_a_running_batch_log_row_with_the_fold_counts(conn, tmp_pa
     assert seen == [[("running", {"landed_lines": 1, "parsed": 1, "parse_failed": 0, "payload_conflicts": 0,
                                   "seq_conflicts": 0})]]
     assert conn.execute("select status, attempt from ops.batch_log").fetchall() == [("success", 1)]
+
+
+@pytest.mark.parametrize("fact, zone", [("orders", "999"), ("orders", ""), ("items", "999"), ("refunds", "999")])
+def test_a_staged_row_without_a_dim_zone_blocks_and_commits_nothing(conn, tmp_path, fact, zone):
+    refund = {"refund_id": "ffffffff-ffff-5fff-8fff-ffffffffffff", "order_id": ORDER, "delivery_zone_id": "17",
+              "reason": "quality", "amount_cents": "5", "refunded_at": "2026-12-12T19:00:00.000Z",
+              "order_placed_at": "2026-12-12T18:00:00.000Z"}
+    item = {"order_id": ORDER, "line_no": "1", "menu_item_id": MENU_ITEM, "restaurant_id": "1001",
+            "delivery_zone_id": "17", "quantity": "1", "unit_price_cents": "1000",
+            "placed_at": "2026-12-12T18:00:00.000Z"}
+    order = order_row(21, **HOURS["placed"][0])
+    {"orders": order, "items": item, "refunds": refund}[fact]["delivery_zone_id"] = zone
+    write_fold(tmp_path, orders=[order], items=[item], refunds=[refund])
+
+    with pytest.raises(DQBlock, match=f"{fact}: 1"):
+        merge(conn, tmp_path, datetime(2026, 12, 12, 21, tzinfo=UTC), FoldStats(1, 1, 0, 0, 0, 0, 1, 1, 1))
+
+    assert conn.execute("select count(*) from core.fct_orders").fetchone() == (0,)
+    assert conn.execute("select count(*) from ops.batch_log").fetchone() == (0,)
