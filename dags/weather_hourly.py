@@ -17,6 +17,7 @@ def weather_hourly():
     @task
     def land_forecast(data_interval_end=None):
         import httpx
+
         from foodflow.sources.weather import fetch_forecast
 
         with httpx.Client(timeout=30) as client:
@@ -25,6 +26,7 @@ def weather_hourly():
     @task
     def upsert_weather(path, data_interval_end=None):
         import psycopg
+
         from foodflow.sources.weather import upsert_weather as upsert
         from foodflow.sources.weather import weather_rows
 

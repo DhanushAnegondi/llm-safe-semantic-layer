@@ -27,9 +27,9 @@ def semantic_nightly():
     @task
     def verify_certified():
         import psycopg
-        from semlayer.ontology.verify import verify_certified as verify
 
         from semlayer.catalog import load_catalog
+        from semlayer.ontology.verify import verify_certified as verify
 
         catalog = load_catalog(Path(os.environ["SEMANTIC_DIR"]))
         with psycopg.connect(os.environ["WH_LOADER_DSN"]) as conn:
@@ -41,9 +41,9 @@ def semantic_nightly():
     @task
     def golden_drift(data_interval_end=None):
         import psycopg
-        from semlayer.drift import golden_drift as drift
 
         from semlayer.catalog import load_catalog
+        from semlayer.drift import golden_drift as drift
 
         catalog = load_catalog(Path(os.environ["SEMANTIC_DIR"]))
         with psycopg.connect(os.environ["WH_LOADER_DSN"]) as conn:
@@ -55,9 +55,9 @@ def semantic_nightly():
     @task
     def refresh_value_index():
         import psycopg
-        from semlayer.selector.values import refresh_value_index as refresh
 
         from semlayer.catalog import load_catalog
+        from semlayer.selector.values import refresh_value_index as refresh
 
         catalog = load_catalog(Path(os.environ["SEMANTIC_DIR"]))
         with psycopg.connect(os.environ["WH_LOADER_DSN"]) as conn:
@@ -67,6 +67,7 @@ def semantic_nightly():
     def ontology_refresh(data_interval_end=None, params=None):
         import psycopg
         from airflow.sdk.exceptions import AirflowSkipException
+
         from semlayer.ontology.client import AOClient, refresh
 
         if params["skip_ontology"]:

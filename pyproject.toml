@@ -29,6 +29,7 @@ packages = ["src/foodflow", "src/semlayer", "src/obskit", "src/dqkit"]
 
 [tool.ruff]
 line-length = 120
+src = ["src"]
 target-version = "py312"
 extend-exclude = ["vendor", ".claude", "docs/evidence"]
 
