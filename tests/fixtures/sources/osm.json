@@ -1,0 +1,170 @@
+{
+ "version": 0.6,
+ "elements": [
+  {
+   "type": "node",
+   "id": 286132370,
+   "lat": 37.7995505,
+   "lon": -122.4370481,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "diner",
+    "name": "Mel's Drive-in"
+   }
+  },
+  {
+   "type": "node",
+   "id": 302448629,
+   "lat": 37.7680917,
+   "lon": -122.4245857,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "lebanese",
+    "name": "Mezze and Mooore"
+   }
+  },
+  {
+   "type": "node",
+   "id": 317081652,
+   "lat": 37.7854639,
+   "lon": -122.4071525,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "steak;seafood",
+    "name": "John's Grill Live Jazz"
+   }
+  },
+  {
+   "type": "node",
+   "id": 366699257,
+   "lat": 37.7991508,
+   "lon": -122.408776,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "italian;pizza;pinsa",
+    "name": "Barbara Pinseria & Cocktail Bar"
+   }
+  },
+  {
+   "type": "node",
+   "id": 366700371,
+   "lat": 37.7991949,
+   "lon": -122.409102,
+   "tags": {
+    "amenity": "cafe",
+    "cuisine": "coffee_shop",
+    "name": "Cavalli Cafe"
+   }
+  },
+  {
+   "type": "node",
+   "id": 371011277,
+   "lat": 37.7948285,
+   "lon": -122.4061227,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "chinese",
+    "name": "Empress by Boon"
+   }
+  },
+  {
+   "type": "node",
+   "id": 371250373,
+   "lat": 37.801363,
+   "lon": -122.4119257,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "japanese",
+    "name": "Sushi on North Beach - Katsu"
+   }
+  },
+  {
+   "type": "node",
+   "id": 380314308,
+   "lat": 37.7866568,
+   "lon": -122.4146557,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "thai",
+    "name": "Osha BBQ"
+   }
+  },
+  {
+   "type": "node",
+   "id": 383502127,
+   "lat": 37.7866072,
+   "lon": -122.409593,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "international;mexican",
+    "name": "Cafe Mason"
+   }
+  },
+  {
+   "type": "node",
+   "id": 383507544,
+   "lat": 37.7870044,
+   "lon": -122.4099933,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "american",
+    "name": "Pinecrest Diner"
+   }
+  },
+  {
+   "type": "node",
+   "id": 383509298,
+   "lat": 37.7872534,
+   "lon": -122.4100648,
+   "tags": {
+    "amenity": "fast_food",
+    "cuisine": "burger",
+    "name": "Jack in the Box"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1840697756,
+   "lat": 37.7858521,
+   "lon": -122.4299995,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "sushi",
+    "name": "Kippu"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2501316103,
+   "lat": 37.7858321,
+   "lon": -122.4287697,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "ramen",
+    "name": "Waraku"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2652836518,
+   "lat": 37.7857448,
+   "lon": -122.4293419,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "chinese",
+    "name": "San Wang Restaurant"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4226101094,
+   "lat": 37.7857522,
+   "lon": -122.4350453,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "breakfast;panini",
+    "name": "Sweet Maple"
+   }
+  }
+ ]
+}
