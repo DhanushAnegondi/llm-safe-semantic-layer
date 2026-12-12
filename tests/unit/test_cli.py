@@ -49,3 +49,25 @@ def test_ask_passes_the_asserted_role_and_prints_the_stamped_answer(monkeypatch,
     out = json.loads(capsys.readouterr().out)
     assert out == {"columns": ["gmv"], "rows": [[100]], "caller_role": "analyst_northeast",
                    "data_as_of": "2026-12-01 02:00:00+00:00"}
+
+
+@pytest.mark.parametrize("action, code", [("ask_back", 3), ("rejected", 1)])
+def test_ask_exits_non_zero_without_an_answer(monkeypatch, capsys, action, code):
+    from semlayer.selector.select import Selection
+
+    fake_module(monkeypatch, "semlayer.catalog", load_catalog=lambda path: "catalog")
+    fake_module(monkeypatch, "semlayer.runner", ask=lambda *args: Selection(action, None, "why", 1, {}))
+    monkeypatch.setenv("WH_RUNNER_DSN", "postgresql://runner@db/wh")
+    monkeypatch.setenv("SELECTOR_MODEL", "claude-haiku-5-5")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["ask", "gmv", "--role", "admin"])
+    assert exc.value.code == code and json.loads(capsys.readouterr().out)["action"] == action
+
+
+def test_semlayer_console_script_is_declared():
+    import tomllib
+    from pathlib import Path
+
+    project = tomllib.loads((Path(__file__).parents[2] / "pyproject.toml").read_text())
+    assert project["project"]["scripts"]["semlayer"] == "semlayer.cli:main"
