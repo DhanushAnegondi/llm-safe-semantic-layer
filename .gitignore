@@ -1,0 +1,26 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.env
+data/
+logs/
+vendor/
+ledger/trace.jsonl
+node_modules/
+tools/browser/node_modules/
+.agents/
+# third-party skills/agents: installed by scripts/setup_agents.sh, provenance in .claude/SOURCES.md
+.claude/skills/
+.claude/agents/uni-*/
+.claude/docs/
+.claude/.pstack-commit
+.claude/worktrees/
+.claude/agent-memory/
+skills-lock.json
+# private source spec (from a private artifact) and third-party reference images: local only
+docs/spec/ai-02.json
+docs/style/ref/
+results/screens/
