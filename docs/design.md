@@ -365,7 +365,9 @@ Compiler algorithm (`semlayer.compiler.compile(spec, catalog, dialect)`):
    the same paths hash equal), sort metrics, group_by and filters, sort `in` values, default `order_by` = group keys
    ascending, default `limit` 1,000 (validator bound 1..1,000).
 2. Cache: key = `sha256(canonical_json(normalized_spec) | definitions_version | dialect)`; in-process LRU of 1,024.
-   `definitions_version` = sha256 over the certified YAML bytes in path order.
+   `definitions_version` = sha256 over the loaded statuses (sorted) and the YAML bytes in path order, so a catalog
+   loaded with drafts never shares cache entries with the certified one. The key is taken after validation, so
+   equivalent specs share one entry; a hit returns a copy (M1.9 review 1, 10).
 3. Validate (section 9 rules 1-5); a failure is a typed `SpecError` with the reason and the options.
 4. Expand metrics to measures; group measures by source model (one CTE per model, not per measure: measures of one model
    share grain and joins). A measure filter becomes `sum(case when <filter> then col end)` (`count`, `count(distinct
@@ -381,11 +383,16 @@ Compiler algorithm (`semlayer.compiler.compile(spec, catalog, dialect)`):
    from` (rejected by Postgres 17, review sonnet 1); chained full joins (split keys, double-counted NULL group, sonnet 2,
    opus 3); a `union` key spine with `is not distinct from` left joins (correct but nested-loop only: 25,028 ms on a
    9,000-tuple, 3-model spec vs 224 ms for this form, measured on 17.12 in the re-check). One CTE: no combine step.
-   No group keys: the single-row CTEs are cross joined.
+   No group keys: the same `union all` + `max()` without `group by` gives the one row.
 7. Outer select: simple = measure column; ratio = `numerator::numeric / nullif(denominator, 0)`; derived = expression
-   tree over metric columns with `coalesce(m, 0)` for additive parts; cumulative = `sum(m) over (partition by other keys
-   order by metric_time range between interval '<n-1> days' preceding and current row)` with the CTE time filter
-   widened by the window and the requested range applied outside. Cumulative needs `metric_time__day` in group_by.
+   tree with `coalesce(m, 0)` on every metric part and each `/` rendered like the ratio (`a::numeric / nullif(b, 0)`),
+   so a zero or missing divisor gives NULL, never 0 or an error. Cumulative = `sum(m) over (order by days.metric_time__day
+   range between interval '<n-1> days' preceding and current row)` over a day spine `days as (select
+   generate_series(start - (n-1) days, end - 1 day, interval '1 day'))` left joined to the aggregated measures, so a day
+   with no source rows still has its row; the CTE time filter is widened by the window and the requested range is
+   applied outside. Cumulative limits (M1.9 review 2, 5, 7; rejected as `bad_cumulative`): a `time_range` is required,
+   `group_by` is exactly `[metric_time__day]` (so any metric sharing the spec is grouped by day only), and a derived
+   metric may not reference a cumulative metric (the catalog load fails).
 8. Metric filters (`metric_filters`) wrap the outer select as `where` on metric aliases: never before aggregation.
 9. `order by` each validated field as `exp.to_identifier(alias, quoted=True)` with `asc|desc`, `limit` as an int
    literal; render `.sql(dialect="postgres", identify=True)` (SG-7, SG-8). BigQuery: render and
@@ -464,12 +471,19 @@ Validator (`semlayer.validate`, deterministic; every field the LLM fills has a r
 1. Names: every metric, group_by and filter dimension in the certified catalog (exact after lowercase).
 2. Reachability (M3): each reference resolves to exactly one path from every requested metric's models; else
    `unreachable` (the fan-out case) or `ambiguous` with the prefixed options.
-3. Grain: `metric_time` grain allowed by each measure's `agg_time`; cumulative requires `metric_time__day`.
+3. Grain: `metric_time` grain allowed by each measure's `agg_time`; a time dimension is grouped only through
+   `metric_time__<grain>`. Cumulative: `time_range` required and `group_by` exactly `[metric_time__day]`, else
+   `bad_cumulative`.
 4. Filters: operator allowed for the dimension type (categorical: eq, ne, in, not_in; time and number: eq, ne, gt,
    gte, lt, lte, between; boolean: eq); value count (between 2, in/not_in >= 1, others 1); each value parses to the
    type; NUL rejected; categorical values matched case-insensitively and rewritten to the canonical value in
    `ops.dimension_values` (dimensions with <= 1,000 values from the in-memory index, larger ones such as menu item
-   name by a parameterized query, M3); an unknown value -> `bad_filter_value` with the nearest values.
+   name by a parameterized query, M3); an unknown value -> `bad_filter_value` with the nearest values. A time
+   dimension filter takes business-local dates `YYYY-MM-DD` only (no time, no offset) and compares the column cast to
+   `date`; time-of-day ranges go through `time_range`. Numbers must be finite (NaN, Infinity, sNaN rejected). `ne` and
+   `not_in` keep NULL keys: `ne` renders `is distinct from`, `not_in` renders `not (x in (...)) or x is null`
+   ("everything except these values", unknowns included). Relationships join one column, so the target's primary key
+   must be that one column; a relationship to a composite-key model fails the graph build (not many_to_one).
 5. `metric_filters[].metric` is a requested metric; `order_by[].field` is a requested metric or group_by entry;
    `limit` in 1..1,000.
 6. `action = ask_back`, or a `clarification` with `action = query` -> ask-back answer (clarification text is shown
