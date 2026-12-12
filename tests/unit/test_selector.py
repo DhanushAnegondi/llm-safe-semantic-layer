@@ -276,6 +276,8 @@ class RateLimitedOnce(FakeClient):
     ("2", "query", 2, [2.0]),   # honoured inside the 2-call budget
     (None, "rejected", 1, []),  # no retry-after (quota or spend cap): fail, no blind retry
     ("60", "rejected", 1, []),  # longer than the cap: fail
+    ("-1", "rejected", 1, []),
+    ("nan", "rejected", 1, []),
 ])
 def test_429_waits_for_retry_after_within_the_budget(monkeypatch, retry_after, action, calls, waits):
     waited = []

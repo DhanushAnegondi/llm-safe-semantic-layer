@@ -2,6 +2,7 @@ import difflib
 import hashlib
 import json
 import logging
+import math
 import time
 from dataclasses import dataclass
 from datetime import datetime
@@ -45,9 +46,10 @@ def nearest_metrics(text: str, catalog: Catalog, n: int = 3) -> list[str]:
 def retry_after_s(exc: anthropic.APIStatusError) -> float | None:
     """A 429 without retry-after is a quota or spend cap: never retried blind."""
     try:
-        return float(exc.response.headers["retry-after"])
+        wait = float(exc.response.headers["retry-after"])
     except (KeyError, ValueError):
         return None
+    return wait if 0 <= wait < math.inf else None
 
 
 def lowercase_names(obj: dict) -> dict:
