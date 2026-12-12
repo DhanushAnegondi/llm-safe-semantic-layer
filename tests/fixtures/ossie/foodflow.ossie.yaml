@@ -1,0 +1,74 @@
+# Hand-written in the shape of sales.ossie.yaml (Auto Ontology Ossie export, C-24..C-27) over our warehouse.
+# It plants the wrong semantics of design 12 row 13 next to correct ones; verdicts are derived in test_verify_pg.py.
+version: 0.3.0.dev0
+name: warehouse
+description: Food delivery warehouse
+datasets:
+- name: orders
+  source: warehouse.core.fct_orders
+  primary_key: [order_id]
+  description: Orders
+  fields:
+  - {name: order_id, expression: {nonportable_dialects: [{dialect: ANSI_SQL, expression: order_id}]}, dimension: {is_time: false}}
+  - {name: customer_id, expression: {nonportable_dialects: [{dialect: ANSI_SQL, expression: customer_id}]}, dimension: {is_time: false}}
+  - {name: status, expression: {nonportable_dialects: [{dialect: ANSI_SQL, expression: status}]}, dimension: {is_time: false}}
+  - {name: placed_at, expression: {nonportable_dialects: [{dialect: ANSI_SQL, expression: placed_at_local}]}, dimension: {is_time: true}}
+  - {name: net_subtotal, expression: {nonportable_dialects: [{dialect: ANSI_SQL, expression: subtotal_cents - discount_cents}]}, dimension: {is_time: false}}
+- name: order_items
+  source: warehouse.core.fct_order_items
+  primary_key: [order_id, line_no]
+  fields:
+  - {name: quantity, expression: {nonportable_dialects: [{dialect: ANSI_SQL, expression: quantity}]}, dimension: {is_time: false}}
+- name: customers
+  source: warehouse.core.dim_customer
+  primary_key: [customer_id]
+  fields:
+  - {name: segment, expression: {nonportable_dialects: [{dialect: ANSI_SQL, expression: segment}]}, dimension: {is_time: false}}
+- name: couriers
+  source: warehouse.core.dim_courier
+  primary_key: [courier_id]
+  fields:
+  - {name: vehicle, expression: {nonportable_dialects: [{dialect: ANSI_SQL, expression: vehicle}]}, dimension: {is_time: false}}
+- name: zones
+  source: warehouse.core.dim_zone
+  primary_key: [zone_id]
+  fields:
+  - {name: region, expression: {nonportable_dialects: [{dialect: ANSI_SQL, expression: region}]}, dimension: {is_time: false}}
+- name: weather_hourly
+  source: warehouse.core.fct_weather_hourly
+  primary_key: [hour_local]
+  fields:
+  - {name: hour_local, expression: {nonportable_dialects: [{dialect: ANSI_SQL, expression: hour_local}]}, dimension: {is_time: true}}
+- name: menu_items
+  source: warehouse.core.dim_menu_item
+  primary_key: [restaurant_id]
+  fields:
+  - {name: category, expression: {nonportable_dialects: [{dialect: ANSI_SQL, expression: category}]}, dimension: {is_time: false}}
+- name: refunds
+  source: warehouse.core.fct_refunds
+  primary_key: [refund_id]
+  fields:
+  - {name: reason, expression: {nonportable_dialects: [{dialect: ANSI_SQL, expression: reason}]}, dimension: {is_time: false}}
+relationships:
+- {name: orders_to_customers, from: orders, to: customers, from_columns: [customer_id], to_columns: [customer_id]}
+- {name: orders_to_couriers, from: orders, to: couriers, from_columns: [customer_id], to_columns: [courier_id]}
+- {name: orders_to_order_items, from: orders, to: order_items, from_columns: [order_id], to_columns: [order_id]}
+- {name: order_items_to_zones, from: order_items, to: zones, from_columns: [quantity], to_columns: [zone_id]}
+- {name: order_items_to_menu_items, from: order_items, to: menu_items, from_columns: [restaurant_id], to_columns: [restaurant_id]}
+- {name: refunds_to_orders, from: refunds, to: orders, from_columns: [order_id], to_columns: [order_id], cardinality: OneToOne}
+metrics:
+- name: gmv
+  description: Delivered food subtotal
+  expression: {nonportable_dialects: [{dialect: ANSI_SQL, expression: "select sum(subtotal_cents) from core.fct_orders where status = 'delivered'"}]}
+- name: revenue
+  description: Order totals
+  expression: {nonportable_dialects: [{dialect: ANSI_SQL, expression: "SELECT SUM(total_cents) FROM core.fct_orders"}]}
+- name: refund_amount
+  description: Refunded cents
+  expression: {nonportable_dialects: [{dialect: ANSI_SQL, expression: "select sum(amount_cents) from fct_refunds"}]}
+- name: avg_basket
+  description: Average subtotal
+  expression: {nonportable_dialects: [{dialect: ANSI_SQL, expression: "select avg(subtotal_cents) from core.fct_orders"}]}
+- name: orders_by_status
+  description: Orders per status
+  expression: {nonportable_dialects: [{dialect: ANSI_SQL, expression: "select status, count(order_id) from core.fct_orders group by status"}]}
