@@ -381,8 +381,11 @@ def freshness(conn, table: str, column: str, max_age: timedelta, as_of: datetime
 def volume(conn, table: str, time_column: str, start: datetime, end: datetime, min_rows_per_hour: int) -> CheckResult
 def missing(conn, table: str, columns: Sequence[str], max_null_share: float, where: Composable | None = None) -> CheckResult
 def queue_depth(url: str, queue: str, max_ready: int) -> CheckResult
-def emit(results: Sequence[CheckResult], *, source: str, interval_start: datetime,
-         conn=None, webhook_url: str | None = None) -> int   # ops.alert + JSON log + webhook; dedup_key = source:name:interval_start
+def volume(...)   # start and end must be hour-aligned; ValueError otherwise
+def emit(results: Sequence[CheckResult], *, source: str, interval_start: datetime, dsn: str | None = None,
+         webhook_url: str | None = None, raised_at: datetime | None = None) -> int
+# own autocommit connection on dsn, so an alert survives the caller's rollback; ops.alert + JSON log + webhook
+# dedup_key = source:name:status:interval_start
 ```
 
 Table and column names are passed as `psycopg.sql.Identifier`-checked strings from code constants, never user input.
@@ -502,7 +505,8 @@ class Hop: from_model: str; relationship: str; to_model: str
 @dataclass(frozen=True)
 class JoinPath: from_model: str; hops: tuple[Hop, ...]; dimension: str; name: str   # roles + dimension joined by "__"
 @dataclass(frozen=True)
-class JoinGraph: edges: Mapping[str, tuple[Hop, ...]]
+class JoinGraph: edges: Mapping[str, tuple[Hop, ...]]; dimensions: Mapping[str, tuple[str, ...]]
+                 metric_models: Mapping[str, tuple[str, ...]]   # name -> reachable qualified dims; metric -> models
 @dataclass(frozen=True)
 class Filter: dimension: str; op: str; values: tuple[str, ...]
 @dataclass(frozen=True)
