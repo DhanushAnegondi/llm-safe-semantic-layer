@@ -1,0 +1,1 @@
+{"event_id":"00000000-0000-5000-8000-000000000002","event_time":"2026-12-12T17:41:00.000Z","event_type":"order_delivered","order_id":"aaaaaaaa-aaaa-5aaa-8aaa-aaaaaaaaaaaa","payload":{},"producer":"simulator/1","schema_version":1,"seq":2,"zone_id":17}
