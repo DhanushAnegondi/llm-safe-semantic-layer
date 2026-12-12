@@ -12,6 +12,7 @@ from foodflow.reference import dims, sample
 from foodflow.sources import SourceDown, datasf, latest_landed, mealdb, osm, weather
 
 SEED_FILE = Path("seed/restaurant_ids.csv")
+ZONE_IDS_FILE = Path("seed/zone_ids.csv")
 SAMPLE_SIZE = 300
 ARCHIVE_DAYS = 30
 
@@ -50,12 +51,22 @@ def as_of(response: Path) -> datetime:
     return datetime.fromisoformat(label.rsplit("_", 1)[1]).replace(tzinfo=UTC)
 
 
+def latest_weather(landing: Path, kind: str, today: date) -> Path:
+    found = sorted(p for p in (landing / "weather" / kind).glob("*/response.json") if as_of(p).date() <= today)
+    if not found:
+        raise SourceDown(f"no landed {kind} weather on or before {today}")
+    return found[-1]
+
+
 def load(dsn: str, landing: Path, today: date, seed: int) -> dict[str, int]:
-    paths = {name: latest_landed(landing, name, today) for name in ("osm", "datasf", "mealdb")} | {"ids": SEED_FILE}
+    paths = {name: latest_landed(landing, name, today) for name in ("osm", "datasf", "mealdb")} | {
+        "ids": SEED_FILE,
+        "zone_ids": ZONE_IDS_FILE,
+    }
     with psycopg.connect(dsn, autocommit=True) as conn:
         counts = dims.load_staging(conn, paths) | dims.build_dims(conn, seed)
         for kind in ("archive", "forecast"):
-            latest = sorted((landing / "weather" / kind).glob("*/response.json"))[-1]
+            latest = latest_weather(landing, kind, today)
             counts[f"weather_{kind}"] = weather.upsert_weather(conn, weather.weather_rows(latest, kind, as_of(latest)))
     return counts
 

@@ -28,7 +28,13 @@ def conn(warehouse):
 def paths(tmp_path, ids):
     ids_file = tmp_path / "restaurant_ids.csv"
     ids_file.write_text("osm_id,cuisine\n" + "".join(f"{i},x\n" for i in ids))
-    return {"osm": FIX / "osm.json", "datasf": FIX / "datasf.json", "mealdb": FIX / "mealdb.json", "ids": ids_file}
+    return {
+        "osm": FIX / "osm.json",
+        "datasf": FIX / "datasf.json",
+        "zone_ids": FIX / "zone_ids.csv",
+        "mealdb": FIX / "mealdb.json",
+        "ids": ids_file,
+    }
 
 
 def snapshot(conn):
@@ -62,9 +68,9 @@ def test_load_counts_and_reload_is_identical(conn, tmp_path):
 def test_zones_regions_and_restaurant_zone_assignment(conn, tmp_path):
     load(conn, tmp_path)
     zones = dict(conn.execute("select neighborhood, zone_id from core.dim_zone").fetchall())
-    assert zones == {"Unknown": 0, "Chinatown": 1, "Japantown": 2, "Tenderloin": 3}
+    assert zones == {"Unknown": 0, "Chinatown": 4, "Japantown": 13, "Tenderloin": 36}
     placed = dict(conn.execute("select restaurant_id, zone_id from core.dim_restaurant").fetchall())
-    assert placed[371011277] == 1 and placed[2501316103] == 2 and placed[380314308] == 3
+    assert placed[371011277] == 4 and placed[2501316103] == 13 and placed[380314308] == 36
     assert placed[286132370] == 0
     assert conn.execute("select region from core.dim_zone where zone_id = 0").fetchone() == ("unknown",)
 

@@ -49,6 +49,10 @@ LABELS = {
 }
 
 
+def is_rainy(precipitation_mm: Decimal | None) -> bool | None:
+    return None if precipitation_mm is None else precipitation_mm >= RAIN_MM
+
+
 def fetch_forecast(landing_dir: Path, fetch_hour: datetime, client: httpx.Client) -> Path:
     path = landing_dir / "weather" / "forecast" / f"fetch_hour={fetch_hour:%Y-%m-%dT%H}" / "response.json"
     if path.exists():
@@ -84,7 +88,7 @@ def upsert_weather(conn: psycopg.Connection, rows: list[WeatherRow]) -> int:
             r.precipitation_mm,
             r.weather_code,
             LABELS.get(r.weather_code),
-            (r.precipitation_mm or 0) >= RAIN_MM,
+            is_rainy(r.precipitation_mm),
             r.source,
             SOURCE_RANK[r.source],
             r.as_of_hour,
