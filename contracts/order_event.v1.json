@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foodflow.local/contracts/order_event.v1.json",
+  "title": "Order event v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "event_id", "event_type", "order_id", "seq", "event_time", "zone_id", "producer", "payload"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "event_id": {"$ref": "#/$defs/uuid"},
+    "event_type": {"enum": ["order_placed", "order_accepted", "order_rejected", "order_cancelled", "courier_assigned", "order_picked_up", "order_delivered", "order_refunded"]},
+    "order_id": {"$ref": "#/$defs/uuid"},
+    "seq": {"type": "integer", "minimum": 1},
+    "event_time": {"$ref": "#/$defs/utc"},
+    "zone_id": {"type": "integer", "minimum": 0, "maximum": 32767},
+    "producer": {"type": "string", "minLength": 1},
+    "payload": {"type": "object"}
+  },
+  "allOf": [
+    {"if": {"properties": {"event_type": {"const": "order_placed"}}}, "then": {"properties": {"payload": {"$ref": "#/$defs/placed"}}}},
+    {"if": {"properties": {"event_type": {"enum": ["order_accepted", "order_picked_up", "order_delivered"]}}}, "then": {"properties": {"payload": {"$ref": "#/$defs/empty"}}}},
+    {"if": {"properties": {"event_type": {"const": "order_rejected"}}}, "then": {"properties": {"payload": {"$ref": "#/$defs/rejected"}}}},
+    {"if": {"properties": {"event_type": {"const": "order_cancelled"}}}, "then": {"properties": {"payload": {"$ref": "#/$defs/cancelled"}}}},
+    {"if": {"properties": {"event_type": {"const": "courier_assigned"}}}, "then": {"properties": {"payload": {"$ref": "#/$defs/assigned"}}}},
+    {"if": {"properties": {"event_type": {"const": "order_refunded"}}}, "then": {"properties": {"payload": {"$ref": "#/$defs/refunded"}}}}
+  ],
+  "$defs": {
+    "uuid": {"type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"},
+    "utc": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"},
+    "cents": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+    "empty": {"type": "object", "maxProperties": 0},
+    "line": {
+      "type": "object", "additionalProperties": false,
+      "required": ["line_no", "menu_item_id", "quantity", "unit_price_cents"],
+      "properties": {
+        "line_no": {"type": "integer", "minimum": 1},
+        "menu_item_id": {"$ref": "#/$defs/uuid"},
+        "quantity": {"type": "integer", "minimum": 1},
+        "unit_price_cents": {"$ref": "#/$defs/cents"}
+      }
+    },
+    "placed": {
+      "type": "object", "additionalProperties": false,
+      "required": ["customer_id", "restaurant_id", "distance_m", "items", "subtotal_cents", "delivery_fee_cents", "service_fee_cents", "small_order_fee_cents", "discount_cents", "tip_cents", "total_cents", "promo_code"],
+      "properties": {
+        "customer_id": {"$ref": "#/$defs/uuid"},
+        "restaurant_id": {"type": "integer"},
+        "distance_m": {"type": "integer", "minimum": 0},
+        "items": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/line"}},
+        "subtotal_cents": {"$ref": "#/$defs/cents"},
+        "delivery_fee_cents": {"$ref": "#/$defs/cents"},
+        "service_fee_cents": {"$ref": "#/$defs/cents"},
+        "small_order_fee_cents": {"$ref": "#/$defs/cents"},
+        "discount_cents": {"$ref": "#/$defs/cents"},
+        "tip_cents": {"$ref": "#/$defs/cents"},
+        "total_cents": {"$ref": "#/$defs/cents"},
+        "promo_code": {"type": ["string", "null"]}
+      }
+    },
+    "rejected": {
+      "type": "object", "additionalProperties": false, "required": ["reason"],
+      "properties": {"reason": {"enum": ["closed", "too_busy", "item_unavailable"]}}
+    },
+    "cancelled": {
+      "type": "object", "additionalProperties": false, "required": ["by", "reason"],
+      "properties": {"by": {"enum": ["customer", "restaurant"]}, "reason": {"enum": ["changed_mind", "too_slow", "other"]}}
+    },
+    "assigned": {
+      "type": "object", "additionalProperties": false, "required": ["courier_id"],
+      "properties": {"courier_id": {"$ref": "#/$defs/uuid"}}
+    },
+    "refunded": {
+      "type": "object", "additionalProperties": false,
+      "required": ["refund_id", "amount_cents", "reason", "menu_item_id", "order_placed_at"],
+      "properties": {
+        "refund_id": {"$ref": "#/$defs/uuid"},
+        "amount_cents": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+        "reason": {"enum": ["missing_item", "late_delivery", "quality"]},
+        "menu_item_id": {"oneOf": [{"$ref": "#/$defs/uuid"}, {"type": "null"}]},
+        "order_placed_at": {"$ref": "#/$defs/utc"}
+      }
+    }
+  }
+}
