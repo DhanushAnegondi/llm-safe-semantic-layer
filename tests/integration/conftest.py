@@ -23,7 +23,7 @@ def load_migrate():
     return module
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="module")
 def warehouse():
     base_dsn = os.environ.get("PG_TEST_DSN")
     if not base_dsn:

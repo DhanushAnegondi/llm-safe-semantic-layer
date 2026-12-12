@@ -1,34 +1,14 @@
 import hashlib
-import importlib.util
-import sys
-import types
 from datetime import UTC, datetime
+from pathlib import Path
 
 import psycopg
 import pytest
 
+from semlayer import runner
+from semlayer.catalog import load_catalog
 from semlayer.model import Catalog, Compiled, Spec
-
-
-def real(name: str, attr: str) -> bool:
-    try:
-        return callable(getattr(importlib.import_module(name), attr, None))
-    except ModuleNotFoundError:
-        return False
-
-
-REAL_M19 = real("semlayer.compiler", "compile") and real("semlayer.catalog", "load_catalog")
-# M1.9 writes these in parallel; a placeholder lets the runner import before they land.
-for _name, _attrs in {"semlayer.compiler": ["compile"], "semlayer.graph": ["build_graph", "references"],
-                      "semlayer.spec": ["from_json"], "semlayer.validate": ["validate"]}.items():
-    if _name not in sys.modules and importlib.util.find_spec(_name) is None:
-        sys.modules[_name] = types.ModuleType(_name)
-    for _attr in _attrs:
-        if _name in sys.modules and not hasattr(sys.modules[_name], _attr):
-            setattr(sys.modules[_name], _attr, None)
-
-from semlayer import runner  # noqa: E402
-from semlayer.selector.select import Selection  # noqa: E402
+from semlayer.selector.select import Selection
 
 OIDS = [f"00000000-0000-0000-0000-00000000010{i}" for i in range(1, 6)]
 REGION_SQL = "select region, count(*)::int as orders from core.fct_orders group by region order by region"
@@ -167,6 +147,11 @@ def test_ask_audits_an_llm_failure(db, monkeypatch):
     assert row[3] == "error" and "llm down" in row[8]
 
 
-@pytest.mark.skipif(not REAL_M19, reason="semlayer.compiler/graph/catalog (M1.9) not merged into this branch yet")
-def test_real_compiler_policy_bypass(db):
-    pytest.fail("wire the M1.9 fixture catalog here once it lands: same spec as admin and analyst_northeast")
+def test_real_compiler_sql_cannot_bypass_region_policy(db):
+    catalog = load_catalog(Path(__file__).parents[1] / "unit" / "fixtures" / "semantic")
+    spec = Spec(("orders",), ("delivery_zone__region",), (), (), None, (), 1000)
+    analyst = runner.run_spec(spec, "analyst_northeast", catalog, db["runner"])
+    admin = runner.run_spec(spec, "admin", catalog, db["runner"])
+    assert analyst.sql_sha256 == admin.sql_sha256
+    assert sorted((r[0], int(r[1])) for r in analyst.rows) == [("northeast", 3)]
+    assert sorted((r[0], int(r[1])) for r in admin.rows) == [("northeast", 3), ("northwest", 2)]
