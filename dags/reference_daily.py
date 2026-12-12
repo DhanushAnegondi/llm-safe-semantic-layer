@@ -41,7 +41,9 @@ def reference_daily():
         from foodflow.sources import latest_landed
 
         landing = Path(os.environ["LANDING_DIR"])
+        seed = Path(os.environ["SEED_DIR"])
         paths = {s: latest_landed(landing, s, data_interval_end.date()) for s in SOURCES}
+        paths |= {"ids": seed / "restaurant_ids.csv", "zone_ids": seed / "zone_ids.csv"}
         with psycopg.connect(os.environ["WH_LOADER_DSN"]) as conn:
             return load(conn, paths)
 

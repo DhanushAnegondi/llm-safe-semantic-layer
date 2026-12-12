@@ -166,6 +166,21 @@ def test_reference_daily_run_goes_red_when_a_land_task_fails(bag):
     assert dag.get_task("load_staging").trigger_rule == "all_done"
 
 
+def test_reference_daily_load_staging_passes_the_committed_seeds(bag, monkeypatch):
+    load = MagicMock(return_value={})
+    fake(monkeypatch, "foodflow.reference.dims", load_staging=load)
+    fake(monkeypatch, "foodflow.sources", latest_landed=lambda landing, source, day: landing / source)
+    fake(monkeypatch, "psycopg", connect=MagicMock())
+    monkeypatch.setenv("LANDING_DIR", "/data/landing")
+    monkeypatch.setenv("SEED_DIR", "/opt/airflow/seed")
+    monkeypatch.setenv("WH_LOADER_DSN", "postgresql://x")
+    end = datetime(2026, 12, 12, 8, tzinfo=UTC)
+    bag.dags["reference_daily"].get_task("load_staging").python_callable(data_interval_end=end)
+    paths = load.call_args.args[1]
+    assert paths["ids"] == Path("/opt/airflow/seed/restaurant_ids.csv")
+    assert paths["zone_ids"] == Path("/opt/airflow/seed/zone_ids.csv")
+
+
 def test_weather_hourly_as_of_hour_is_interval_end(bag, monkeypatch):
     rows = MagicMock()
     fake(monkeypatch, "foodflow.sources.weather", weather_rows=rows, upsert_weather=MagicMock())
