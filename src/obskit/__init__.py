@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -7,6 +8,7 @@ from typing import Literal
 
 import httpx
 import pika
+import psycopg
 from psycopg import sql
 from psycopg.types.json import Jsonb
 
@@ -41,9 +43,15 @@ def freshness(conn, table: str, column: str, max_age: timedelta, as_of: datetime
     return CheckResult("freshness", "ok" if lag <= limit else "fail", lag, limit, details)
 
 
+def _hour_floor(moment: datetime) -> datetime:
+    return moment.replace(minute=0, second=0, microsecond=0)
+
+
 def volume(
     conn, table: str, time_column: str, start: datetime, end: datetime, min_rows_per_hour: int
 ) -> CheckResult:
+    if end <= start or start != _hour_floor(start) or end != _hour_floor(end):
+        raise ValueError(f"volume window must be hour-aligned with end after start, got {start} to {end}")
     col = sql.Identifier(time_column)
     query = sql.SQL(
         "select date_trunc('hour', {col}, 'UTC') as hour, count(*) as n from {tbl} "
@@ -96,17 +104,18 @@ def emit(
     *,
     source: str,
     interval_start: datetime,
-    conn=None,
+    dsn: str | None = None,
     webhook_url: str | None = None,
     raised_at: datetime | None = None,
 ) -> int:
     raised_at = raised_at or datetime.now(UTC)
+    webhook_url = webhook_url or os.environ.get("OBSKIT_WEBHOOK_URL")
     sent = 0
     for result in results:
         if result.status == "ok":
             continue
-        dedup_key = f"{source}:{result.name}:{interval_start.isoformat()}"
-        if conn is not None and not _insert_alert(conn, dedup_key, raised_at, source, result):
+        dedup_key = f"{source}:{result.name}:{result.status}:{interval_start.isoformat()}"
+        if dsn is not None and not _insert_alert(dsn, dedup_key, raised_at, source, result):
             continue
         payload = {
             "source": source,
@@ -124,14 +133,19 @@ def emit(
     return sent
 
 
-def _insert_alert(conn, dedup_key: str, raised_at: datetime, source: str, result: CheckResult) -> bool:
+def _insert_alert(dsn: str, dedup_key: str, raised_at: datetime, source: str, result: CheckResult) -> bool:
     message = f"{result.name} {result.status}: observed {result.observed}, threshold {result.threshold}"
-    cur = conn.execute(
-        "insert into ops.alert (dedup_key, raised_at, source, check_name, severity, message, details) "
-        "values (%s, %s, %s, %s, %s, %s, %s) on conflict (dedup_key) do nothing",
-        (dedup_key, raised_at, source, result.name, result.status, message, Jsonb(result.details)),
-    )
-    return cur.rowcount == 1
+    try:
+        with psycopg.connect(dsn, autocommit=True) as conn:
+            cur = conn.execute(
+                "insert into ops.alert (dedup_key, raised_at, source, check_name, severity, message, details) "
+                "values (%s, %s, %s, %s, %s, %s, %s) on conflict (dedup_key) do nothing",
+                (dedup_key, raised_at, source, result.name, result.status, message, Jsonb(result.details)),
+            )
+            return cur.rowcount == 1
+    except psycopg.Error as exc:
+        log.error("obskit ops.alert write failed: %s", type(exc).__name__)
+        return True
 
 
 def _post_webhook(url: str, payload: dict) -> None:
