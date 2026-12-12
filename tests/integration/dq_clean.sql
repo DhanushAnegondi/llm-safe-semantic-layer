@@ -44,3 +44,5 @@ insert into ops.batch_log (pipeline, interval_start, interval_end, attempt, stat
   '2026-12-12 19:00+00');
 set constraints all immediate;
 set constraints all deferred;
+create temp table batch_order_ids (order_id uuid primary key) on commit drop;
+insert into batch_order_ids (order_id) values ('00000000-0000-0000-0000-0000000000a1'), ('00000000-0000-0000-0000-0000000000a2');

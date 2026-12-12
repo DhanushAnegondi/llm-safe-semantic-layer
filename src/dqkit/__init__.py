@@ -56,6 +56,8 @@ def run(
 ) -> Report:
     folder = (checks_dir or Path(os.environ.get("DQ_CHECKS_DIR", "dq/checks"))) / pipeline
     registry = yaml.safe_load((folder / "checks.yaml").read_text())
+    if not registry:
+        raise ValueError(f"{pipeline}: checks.yaml lists no checks")
     outcomes = tuple(run_one(entry, folder, conn, start, end) for entry in registry)
     report = Report(pipeline, start, outcomes)
     if results_dsn:

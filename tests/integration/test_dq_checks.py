@@ -95,7 +95,7 @@ BROKEN = [
     ("empty_interval", log('{"landed_lines": 10, "parsed": 0, "parse_failed": 10}'), {("empty_interval", HOUR)}),
     (
         "empty_interval",
-        "update core.fct_orders set last_arrival_hour = '2026-12-12 17:00+00'",
+        "delete from batch_order_ids",
         {("empty_interval", HOUR)},
     ),
     (
@@ -122,6 +122,7 @@ BROKEN = [
         {("rls_missing", "fct_refunds")},
     ),
     ("rls_on_all_facts", "create table core.fct_new (id int, region text)", {("rls_missing", "fct_new")}),
+    ("rls_on_all_facts", "create table core.dim_new (id int, region text)", {("rls_missing", "dim_new")}),
     (
         "weather_hour_gaps",
         "delete from core.fct_weather_hourly where hour_utc = '2026-12-11 10:00+00'",
@@ -152,10 +153,30 @@ STAYS_CLEAN = [
     ("null_placed_at_stale", order("placed_at = null", O2)),
     (
         "empty_interval",
-        log('{"landed_lines": 0, "parsed": 0, "parse_failed": 0}') + ";"
-        "update core.fct_orders set last_arrival_hour = '2026-12-12 17:00+00'",
+        log('{"landed_lines": 0, "parsed": 0, "parse_failed": 0}') + ";delete from batch_order_ids",
     ),
     ("fold_counts", "delete from ops.batch_log where interval_start = '2026-12-12 18:00+00'"),
+    ("empty_interval", "update core.fct_orders set last_arrival_hour = '2026-12-12 19:00+00'"),
+    ("status_timestamps", order("status = 'refunded'")),
+    (
+        "status_timestamps",
+        order("status = 'accepted', placed_at = null, cancelled_at = null, accepted_at = '2026-12-12 18:11+00'", O2),
+    ),
+    (
+        "item_refund_orphans",
+        "insert into core.fct_refunds select '00000000-0000-0000-0000-0000000000e2', order_id, region,"
+        " delivery_zone_id,"
+        " menu_item_id, reason, amount_cents, '2026-12-18 09:00+00', '2026-12-18 01:00', '2026-12-18',"
+        " order_placed_at_local, order_placed_date_local from core.fct_refunds",
+    ),
+    (
+        "grain_unique",
+        "insert into core.fct_refunds select '00000000-0000-0000-0000-0000000000e2', order_id, region,"
+        " delivery_zone_id,"
+        " menu_item_id, reason, amount_cents, '2026-12-18 09:00+00', '2026-12-18 01:00', '2026-12-18',"
+        " order_placed_at_local, order_placed_date_local from core.fct_refunds",
+    ),
+    ("rls_on_all_facts", "alter table core.dim_zone enable row level security"),
 ]
 
 

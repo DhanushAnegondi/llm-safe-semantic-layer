@@ -12,8 +12,7 @@ manifest as (
 
 merged as (
     select count(*) as orders
-    from core.fct_orders
-    where last_arrival_hour = %(interval_start)s::timestamptz
+    from batch_order_ids
 )
 
 select 'no_manifest' as rule_id, h.label as key

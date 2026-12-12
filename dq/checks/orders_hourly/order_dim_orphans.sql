@@ -1,7 +1,7 @@
 with batch as (
-    select order_id, customer_id, restaurant_id, courier_id, delivery_zone_id
-    from core.fct_orders
-    where last_arrival_hour = %(interval_start)s::timestamptz
+    select o.order_id, o.customer_id, o.restaurant_id, o.courier_id, o.delivery_zone_id
+    from core.fct_orders as o
+    inner join batch_order_ids as k on k.order_id = o.order_id
 )
 
 select 'orphan_customer' as rule_id, b.order_id::text as key
