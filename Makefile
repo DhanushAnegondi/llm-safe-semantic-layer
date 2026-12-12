@@ -1,9 +1,17 @@
-.PHONY: env up down migrate check
+.PHONY: env ao-images up down migrate check
+
+AO_COMMIT := 7070611
 
 env:
 	bash docker/env.sh
 
-up: env
+ao-images:
+	[ -d vendor/auto-ontology ] || git clone -q https://github.com/NVIDIA/auto-ontology vendor/auto-ontology
+	git -C vendor/auto-ontology checkout -q $(AO_COMMIT)
+	docker image inspect auto-ontology:latest auto-ontology-frontend:latest >/dev/null 2>&1 || \
+	  (cd vendor/auto-ontology && docker compose --env-file .env.example build auto-ontology auto-ontology-frontend)
+
+up: env ao-images
 	mkdir -p data/landing data/staging data/sim data/secrets dags dq semantic
 	chmod 777 data/staging
 	@docker compose ps -q postgres | grep -q . || for p in 55432 55672 58080 3000; do \
