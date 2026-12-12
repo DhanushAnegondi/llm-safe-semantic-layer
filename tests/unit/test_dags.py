@@ -195,7 +195,7 @@ def test_weather_hourly_as_of_hour_is_interval_end(bag, monkeypatch):
 def test_semantic_nightly_day_is_the_previous_los_angeles_day(bag, monkeypatch):
     drift = MagicMock(return_value=[])
     fake(monkeypatch, "semlayer.drift", golden_drift=drift)
-    fake(monkeypatch, "semlayer.model", load_catalog=MagicMock())
+    fake(monkeypatch, "semlayer.catalog", load_catalog=MagicMock())
     fake(monkeypatch, "psycopg", connect=MagicMock())
     monkeypatch.setenv("SEMANTIC_DIR", "/s")
     monkeypatch.setenv("WH_LOADER_DSN", "postgresql://x")
@@ -225,7 +225,7 @@ def test_worst_case_run_fits_dagrun_timeout(bag, dag_id):
 def test_semantic_nightly_fails_on_nonzero_drift(bag, monkeypatch):
     row = types.SimpleNamespace(metric="gmv", delta=1)
     fake(monkeypatch, "semlayer.drift", golden_drift=MagicMock(return_value=[row]))
-    fake(monkeypatch, "semlayer.model", load_catalog=MagicMock())
+    fake(monkeypatch, "semlayer.catalog", load_catalog=MagicMock())
     fake(monkeypatch, "psycopg", connect=MagicMock())
     monkeypatch.setenv("SEMANTIC_DIR", "/s")
     monkeypatch.setenv("WH_LOADER_DSN", "postgresql://x")

@@ -1,6 +1,4 @@
-import importlib
 import json
-import sys
 import types
 from dataclasses import replace
 from datetime import date
@@ -22,22 +20,11 @@ from semlayer.model import (
     SpecError,
     TimeRange,
 )
-
-# M1.9 writes graph/spec/validate in parallel; a placeholder lets this module import before they land.
-for _name, _attrs in {"semlayer.graph": ["references"], "semlayer.spec": ["from_json"],
-                      "semlayer.validate": ["validate"]}.items():
-    try:
-        importlib.import_module(_name)
-    except ModuleNotFoundError:
-        sys.modules[_name] = types.ModuleType(_name)
-        for _attr in _attrs:
-            setattr(sys.modules[_name], _attr, None)
-
-from semlayer.selector import prompt, schema, select  # noqa: E402
+from semlayer.selector import prompt, schema, select
 
 REFS = ["customer__home_zone__region", "delivery_zone__region", "region", "restaurant__zone__region", "status"]
 AMBIGUOUS = ("customer__home_zone__region", "delivery_zone__region", "restaurant__zone__region")
-GRAPH = JoinGraph(edges={})
+GRAPH = JoinGraph(edges={}, dimensions={}, metric_models={})
 
 
 def metric(name, synonyms=(), unit="usd_cents", kind="simple", description="d"):
