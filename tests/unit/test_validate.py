@@ -78,7 +78,7 @@ def test_metric_filter_must_name_a_requested_metric():
 
 def test_grain_rules():
     assert kind_of({"metrics": ["gmv"], "group_by": ["metric_time__hour"]}) == "bad_grain"
-    assert kind_of({"metrics": ["gmv_rolling_2d"], "group_by": ["metric_time__week"]}) == "bad_grain"
+    assert kind_of({"metrics": ["gmv_rolling_2d"], "group_by": ["metric_time__week"]}) == "bad_cumulative"
     assert kind_of({"metrics": ["gmv"], "group_by": ["placed_at"]}) == "bad_grain"
 
 
@@ -135,3 +135,37 @@ def test_cache_key_depends_on_spec_version_and_dialect():
     key = cache_key(spec, "sha256:a", "postgres")
     assert key == cache_key(check({"metrics": ["GMV"]}), "sha256:a", "postgres")
     assert len({key, cache_key(spec, "sha256:b", "postgres"), cache_key(spec, "sha256:a", "bigquery")}) == 3
+
+
+CUMULATIVE_RANGE = {"start": "2026-12-02", "end": "2026-12-05"}
+
+
+@pytest.mark.parametrize("spec", [
+    {"metrics": ["gmv_rolling_2d"], "group_by": ["metric_time__day", "metric_time__month"],
+     "time_range": CUMULATIVE_RANGE},
+    {"metrics": ["gmv_rolling_2d"], "group_by": ["metric_time__day", "restaurant__name"],
+     "time_range": CUMULATIVE_RANGE},
+    {"metrics": ["gmv_rolling_2d"], "group_by": ["metric_time__day"]},
+    {"metrics": ["gmv_rolling_2d"], "time_range": CUMULATIVE_RANGE},
+])
+def test_cumulative_needs_time_range_and_day_only(spec):
+    assert kind_of(spec) == "bad_cumulative"
+
+
+def test_time_filter_takes_business_dates_only():
+    for text in ("2026-12-02T00:00:00Z", "2026-12-02T08:00", "2026-12-02 00:00+00:00"):
+        with pytest.raises(SpecError) as caught:
+            check({"metrics": ["orders"], "filters": [{"dimension": "placed_at", "op": "gte", "values": [text]}]})
+        assert caught.value.kind == "bad_filter_value" and "time_range" in caught.value.message
+    assert check({"metrics": ["orders"], "filters": [{"dimension": "placed_at", "op": "gte",
+                                                    "values": ["2026-12-02"]}]}).filters
+
+
+@pytest.mark.parametrize("text", ["NaN", "Infinity", "-Infinity", "sNaN"])
+def test_non_finite_numbers_rejected(text):
+    assert kind_of({"metrics": ["gmv"], "metric_filters": [{"metric": "gmv", "op": "gt", "value": text}]}) == (
+        "bad_metric_filter"
+    )
+    assert kind_of({"metrics": ["gmv"], "filters": [{"dimension": "distance_m", "op": "gt", "values": [text]}]}) == (
+        "bad_filter_value"
+    )

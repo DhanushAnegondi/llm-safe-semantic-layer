@@ -1,3 +1,4 @@
+import dataclasses
 import functools
 import hashlib
 from collections import OrderedDict
@@ -23,25 +24,23 @@ _cache: OrderedDict[str, Compiled] = OrderedDict()  # design 7 step 2: in-proces
 
 
 def compile(spec: Spec, catalog: Catalog, dialect: Literal["postgres", "bigquery"] = "postgres") -> Compiled:
-    key = cache_key(spec, catalog.definitions_version, dialect)
-    if key in _cache:
-        _cache.move_to_end(key)
-        return _cache[key]
     graph = build_graph(catalog)
     spec = validate(spec, catalog, graph, None)
-    if dialect == "bigquery" and any(catalog.metrics[m].type == "cumulative" for m in spec.metrics):
-        raise SpecError("unsupported_for_dialect", "cumulative metrics need a numeric RANGE order on BigQuery")
-    sql = _query(spec, catalog, graph).sql(dialect=dialect, identify=True)
-    result = Compiled(
-        sql=sql,
-        sql_sha256=hashlib.sha256(sql.encode()).hexdigest(),
-        metric_versions={m: catalog.metrics[m].version for m in spec.metrics},
-        definitions_version=catalog.definitions_version,
-    )
-    _cache[key] = result
-    if len(_cache) > CACHE_SIZE:
-        _cache.popitem(last=False)
-    return result
+    key = cache_key(spec, catalog.definitions_version, dialect)
+    if key not in _cache:
+        if dialect == "bigquery" and any(catalog.metrics[m].type == "cumulative" for m in spec.metrics):
+            raise SpecError("unsupported_for_dialect", "cumulative metrics need a numeric RANGE order on BigQuery")
+        sql = _query(spec, catalog, graph).sql(dialect=dialect, identify=True)
+        _cache[key] = Compiled(
+            sql=sql,
+            sql_sha256=hashlib.sha256(sql.encode()).hexdigest(),
+            metric_versions={m: catalog.metrics[m].version for m in spec.metrics},
+            definitions_version=catalog.definitions_version,
+        )
+        if len(_cache) > CACHE_SIZE:
+            _cache.popitem(last=False)
+    _cache.move_to_end(key)
+    return dataclasses.replace(_cache[key], metric_versions=dict(_cache[key].metric_versions))
 
 
 def _query(spec: Spec, catalog: Catalog, graph: JoinGraph) -> exp.Select:
@@ -66,8 +65,15 @@ def _query(spec: Spec, catalog: Catalog, graph: JoinGraph) -> exp.Select:
         aggregated = exp.select(*map(exp.column, keys), *(exp.Max(this=exp.column(c)).as_(c) for c in columns))
         aggregated = aggregated.from_("combined")
         query = query.with_("aggregated", as_=aggregated.group_by(*map(exp.column, keys)) if keys else aggregated)
-    metrics = exp.select(*map(exp.column, keys), *(_metric(spec, catalog, m).as_(m) for m in spec.metrics))
-    query = query.with_("metrics", as_=metrics.from_(source))
+    metric_columns = [_metric(catalog, m).as_(m) for m in spec.metrics]
+    if any(catalog.metrics[m].type == "cumulative" for m in spec.metrics):
+        query = query.with_("days", as_=exp.select(_day_spine(spec, catalog).as_(CUMULATIVE_KEY)))
+        on = exp.column(CUMULATIVE_KEY, "days").eq(exp.column(CUMULATIVE_KEY, source))
+        metrics = exp.select(exp.column(CUMULATIVE_KEY, "days").as_(CUMULATIVE_KEY), *metric_columns)
+        metrics = metrics.from_("days").join(exp.to_identifier(source), on=on, join_type="left")
+    else:
+        metrics = exp.select(*map(exp.column, keys), *metric_columns).from_(source)
+    query = query.with_("metrics", as_=metrics)
     outer = query.select(*map(exp.column, keys + list(spec.metrics))).from_("metrics")
     for f in spec.metric_filters:
         outer = outer.where(COMPARISONS[f.op](this=exp.column(f.metric), expression=exp.convert(f.value)))
@@ -111,10 +117,10 @@ def _model_cte(
     conditions = []
     for f in spec.filters:
         column, dimension_type = column_for(f.dimension)
+        column = exp.cast(column, "date") if dimension_type == "time" else column
         conditions.append(_condition(column, f.op, tuple(typed_value(dimension_type, v) for v in f.values)))
     if spec.time_range:
-        widen = max((catalog.metrics[m].window_days or 1) for m in spec.metrics) - 1
-        start = spec.time_range.start - timedelta(days=widen)
+        start = spec.time_range.start - timedelta(days=_widening(spec, catalog))
         conditions.append(_in_range(time_column.copy(), start, spec.time_range.end))
     cte = exp.select(
         *(k.as_(name) for k, name in zip(keys, spec.group_by)),
@@ -145,13 +151,15 @@ def _as_tuple(value: Scalar | tuple[Scalar, ...]) -> tuple[Scalar, ...]:
     return value if isinstance(value, tuple) else (value,)
 
 
-def _condition(column: exp.Column, op: str, values: tuple[Scalar, ...]) -> exp.Expression:
+def _condition(column: exp.Expression, op: str, values: tuple[Scalar, ...]) -> exp.Expression:
     literals = [exp.convert(v) for v in values]
     match op:
         case "in":
             return column.isin(*literals)
         case "not_in":
-            return exp.not_(column.isin(*literals))
+            return exp.or_(exp.not_(column.isin(*literals)), column.copy().is_(exp.null()))
+        case "ne":
+            return exp.NullSafeNEQ(this=column, expression=literals[0])
         case "between":
             return column.between(*literals)
     return COMPARISONS[op](this=column, expression=literals[0])
@@ -162,23 +170,40 @@ def _in_range(column: exp.Expression, start, end) -> exp.Expression:
                     exp.LT(this=column.copy(), expression=exp.convert(end)))
 
 
-def _metric(spec: Spec, catalog: Catalog, name: str) -> exp.Expression:
+def _widening(spec: Spec, catalog: Catalog) -> int:
+    return max((catalog.metrics[m].window_days or 1) for m in spec.metrics) - 1
+
+
+def _day_spine(spec: Spec, catalog: Catalog) -> exp.Expression:
+    first = spec.time_range.start - timedelta(days=_widening(spec, catalog))
+    last = spec.time_range.end - timedelta(days=1)
+    return exp.GenerateSeries(
+        start=exp.cast(exp.convert(first), "timestamp"),
+        end=exp.cast(exp.convert(last), "timestamp"),
+        step=exp.Interval(this=exp.Literal.string("1"), unit=exp.var("DAY")),
+    )
+
+
+def _divided(numerator: exp.Expression, divisor: exp.Expression) -> exp.Div:
+    return exp.Div(this=exp.cast(numerator, "numeric"), expression=exp.Nullif(this=divisor, expression=exp.convert(0)))
+
+
+def _metric(catalog: Catalog, name: str) -> exp.Expression:
     metric = catalog.metrics[name]
     match metric.type:
         case "ratio":
-            numerator = exp.cast(exp.column(_alias(metric.numerator)), "numeric")
-            return exp.Div(this=numerator, expression=exp.Nullif(this=exp.column(_alias(metric.denominator)),
-                                                                   expression=exp.convert(0)))
+            return _divided(exp.column(_alias(metric.numerator)), exp.column(_alias(metric.denominator)))
         case "derived":
             tree = sqlglot.parse_one(metric.expr, dialect="postgres")
             stray = [n for n in tree.walk() if not isinstance(n, DERIVED_NODES)]
             parts = {c.name for c in tree.find_all(exp.Column)}
             if stray or not parts <= set(metric.metrics):
                 raise ValueError(f"derived metric {name}: expr may use + - * / numbers and {metric.metrics} only")
-            return tree.transform(
-                lambda n: exp.Coalesce(this=_metric(spec, catalog, n.name), expressions=[exp.convert(0)])
+            tree = tree.transform(
+                lambda n: exp.Coalesce(this=_metric(catalog, n.name), expressions=[exp.convert(0)])
                 if isinstance(n, exp.Column) else n
             )
+            return tree.transform(lambda n: _divided(n.this, n.expression) if isinstance(n, exp.Div) else n)
         case "cumulative":
             window = exp.WindowSpec(
                 kind="RANGE", start_side="PRECEDING", end="CURRENT ROW",
@@ -186,8 +211,7 @@ def _metric(spec: Spec, catalog: Catalog, name: str) -> exp.Expression:
             )
             return exp.Window(
                 this=exp.Sum(this=exp.column(_alias(metric.measure))),
-                partition_by=[exp.column(k) for k in spec.group_by if k != CUMULATIVE_KEY],
-                order=exp.Order(expressions=[exp.Ordered(this=exp.column(CUMULATIVE_KEY))]),
+                order=exp.Order(expressions=[exp.Ordered(this=exp.column(CUMULATIVE_KEY, "days"))]),
                 spec=window,
             )
     return exp.column(_alias(metric.measure))

@@ -6,6 +6,7 @@ import pytest
 import sqlglot
 from sqlglot import exp
 
+from semlayer import compiler as compiler_module
 from semlayer.catalog import load_catalog
 from semlayer.compiler import compile
 from semlayer.graph import build_graph
@@ -149,10 +150,10 @@ def test_compiled_stamp():
 def test_compile_cache_keyed_by_normalized_spec_and_definitions_version():
     first = compiled({"metrics": ["gmv", "refund_amount"], "group_by": ["restaurant__zone__region"]})
     again = compiled({"metrics": ["REFUND_AMOUNT", "gmv"], "group_by": ["zone__region"]})
-    assert again is first
+    assert again == first
     bumped = dataclasses.replace(CATALOG, definitions_version="sha256:other")
     other = compiled({"metrics": ["gmv", "refund_amount"], "group_by": ["zone__region"]}, catalog=bumped)
-    assert other is not first and other.sql == first.sql
+    assert other.definitions_version != first.definitions_version and other.sql == first.sql
 
 
 def test_bigquery_render_parses():
@@ -163,5 +164,42 @@ def test_bigquery_render_parses():
 
 def test_cumulative_unsupported_on_bigquery():
     with pytest.raises(SpecError) as caught:
-        compiled({"metrics": ["gmv_rolling_2d"], "group_by": ["metric_time__day"]}, "bigquery")
+        compiled({"metrics": ["gmv_rolling_2d"], "group_by": ["metric_time__day"],
+                  "time_range": {"start": "2026-12-01", "end": "2026-12-03"}}, "bigquery")
     assert caught.value.kind == "unsupported_for_dialect"
+
+
+def test_cache_never_serves_a_metric_the_catalog_does_not_certify():
+    with_drafts = load_catalog(FIXTURE, frozenset({"certified", "draft"}))
+    compile(from_json({"metrics": ["draft_metric"]}), with_drafts)
+    with pytest.raises(SpecError) as caught:
+        compile(from_json({"metrics": ["draft_metric"]}), CATALOG)
+    assert caught.value.kind == "unknown_name"
+
+
+def test_cache_keys_the_canonical_spec_and_hands_out_copies():
+    first = compile(from_json({"metrics": ["gmv", "orders"], "group_by": ["DELIVERY_ZONE__REGION"]}), CATALOG)
+    first.metric_versions["gmv"] = 99
+    cached = len(compiler_module._cache)
+    again = compile(from_json({"metrics": ["orders", "gmv"], "group_by": ["delivery_zone__region"]}), CATALOG)
+    assert again.sql == first.sql and again.metric_versions == {"gmv": 3, "orders": 1}
+    assert len(compiler_module._cache) == cached
+
+
+def test_derived_division_is_numeric_and_null_on_zero():
+    sql = compiled({"metrics": ["order_share"], "group_by": ["restaurant__name"]}).sql
+    assert ('CAST(COALESCE("orders__delivered_count", 0) AS DECIMAL) / NULLIF(COALESCE("orders__order_count", 0), 0)'
+            in sql)
+
+
+def test_ne_and_not_in_keep_null_keys():
+    ne = compiled({"metrics": ["orders"], "filters": [{"dimension": "status", "op": "ne", "values": ["x"]}]}).sql
+    assert "\"orders\".\"status\" IS DISTINCT FROM 'x'" in ne
+    not_in = {"dimension": "status", "op": "not_in", "values": ["x"]}
+    assert "OR \"orders\".\"status\" IS NULL" in compiled({"metrics": ["orders"], "filters": [not_in]}).sql
+
+
+def test_cumulative_reads_a_day_spine():
+    sql = compiled({"metrics": ["gmv_rolling_2d"], "group_by": ["metric_time__day"],
+                    "time_range": {"start": "2026-12-02", "end": "2026-12-05"}}).sql
+    assert "GENERATE_SERIES(CAST(CAST('2026-12-01' AS DATE) AS TIMESTAMP), CAST(CAST('2026-12-04' AS DATE)" in sql

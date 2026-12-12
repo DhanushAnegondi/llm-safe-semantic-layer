@@ -23,3 +23,6 @@ metrics:
      owner: finance, status: certified, version: 1, origin: auto-ontology, description: gmv over 2 days., synonyms: []}
   - {name: draft_metric, type: simple, measure: orders.order_count, unit: count, owner: ops, status: draft,
      version: 1, origin: auto-ontology, description: Not certified; never loaded by default., synonyms: []}
+  - {name: order_share, type: derived, expr: "delivered_orders / orders", metrics: [delivered_orders, orders],
+     unit: ratio, owner: ops, status: certified, version: 1, origin: human, origin_reason: fixture division,
+     description: Delivered share of placed orders., synonyms: []}

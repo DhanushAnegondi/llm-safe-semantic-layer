@@ -122,3 +122,29 @@ def test_hostile_value_is_one_literal(run):
     hostile = {"dimension": "status", "op": "eq", "values": ["it's\\; drop table core.fct_orders; --"]}
     assert run({"metrics": ["orders"], "filters": [hostile]}) == [(0,)]
     assert run({"metrics": ["orders"]}) == [(5,)]
+
+
+def test_cumulative_has_a_row_for_every_day_in_range(run):
+    window = {"start": "2026-12-02", "end": "2026-12-05"}
+    alone = run({"metrics": ["gmv_rolling_2d"], "group_by": ["metric_time__day"], "time_range": window})
+    assert [(r[0].day, r[1]) for r in alone] == [(2, 3000 + 1500), (3, 1500 + 800), (4, 800)]
+    together = run({"metrics": ["gmv_rolling_2d", "refund_amount"], "group_by": ["metric_time__day"],
+                    "time_range": window})
+    assert [(r[0].day, r[1]) for r in together] == [(r[0].day, r[1]) for r in alone]
+
+
+def test_derived_division_by_restaurant(run):
+    assert run({"metrics": ["order_share"], "group_by": ["restaurant__name"]}) == [
+        ("Pho Place", Decimal(1) / 2), ("Taqueria", 1), (None, 1)
+    ]
+
+
+def test_ne_and_not_in_keep_the_null_restaurant(run):
+    for op in ("ne", "not_in"):
+        spec = {"metrics": ["orders"], "filters": [{"dimension": "restaurant__name", "op": op, "values": ["Taqueria"]}]}
+        assert run(spec) == [(2 + 1,)]
+
+
+def test_time_filter_is_a_business_date(run):
+    spec = {"metrics": ["orders"], "filters": [{"dimension": "placed_at", "op": "gte", "values": ["2026-12-02"]}]}
+    assert run(spec) == [(3,)]

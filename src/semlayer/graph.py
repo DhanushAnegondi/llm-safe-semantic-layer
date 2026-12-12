@@ -16,6 +16,11 @@ def build_graph(catalog: Catalog) -> JoinGraph:
             for r in model.relationships
             if r.cardinality in TRAVERSABLE and r.to in catalog.models
         )
+        for hop in edges[model.name]:
+            key = catalog.models[hop.to_model].primary_key
+            if len(key) != 1:
+                raise ValueError(f"{model.name}.{hop.relationship} joins one column but {hop.to_model} has "
+                                 f"primary key {key}: not many_to_one")
     for start in edges:
         _reject_cycle(edges, start, (start,))
     return JoinGraph(

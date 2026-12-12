@@ -48,9 +48,12 @@ def _number(value: object) -> Decimal:
     if isinstance(value, bool) or not isinstance(value, int | float | str):
         raise SpecError("bad_metric_filter", f"metric filter value must be a number, got {value!r}")
     try:
-        return Decimal(str(value))
+        number = Decimal(str(value))
     except InvalidOperation as err:
         raise SpecError("bad_metric_filter", f"metric filter value {value!r} is not a number") from err
+    if not number.is_finite():
+        raise SpecError("bad_metric_filter", f"metric filter value {value!r} is not a finite number")
+    return number
 
 
 def _time_range(obj: dict | None) -> TimeRange | None:

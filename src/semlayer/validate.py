@@ -1,5 +1,5 @@
 import dataclasses
-from datetime import datetime
+from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from semlayer.catalog import metric_measures
@@ -8,6 +8,7 @@ from semlayer.model import Catalog, DimensionDef, Filter, JoinGraph, JoinPath, S
 from semlayer.spec import METRIC_TIME, normalize
 
 MAX_LIMIT = 1000
+CUMULATIVE_KEY = METRIC_TIME + "day"
 GRAINS = ("hour", "day", "week", "month")
 OPS_BY_TYPE = {
     "categorical": ("eq", "ne", "in", "not_in"),
@@ -33,8 +34,9 @@ def validate(spec: Spec, catalog: Catalog, graph: JoinGraph, values: ValueIndex 
             _check_grain(catalog, measures, ref.removeprefix(METRIC_TIME))
         elif _dimension(catalog, graph, models, ref).type == "time":
             raise SpecError("bad_grain", f"group time by metric_time__<grain>, not {ref}")
-    if any(catalog.metrics[m].type == "cumulative" for m in spec.metrics) and "metric_time__day" not in spec.group_by:
-        raise SpecError("bad_grain", "a cumulative metric needs metric_time__day in group_by")
+    cumulative = [m for m in spec.metrics if catalog.metrics[m].type == "cumulative"]
+    if cumulative and (spec.time_range is None or spec.group_by != (CUMULATIVE_KEY,)):
+        raise SpecError("bad_cumulative", f"{cumulative} need a time_range and group_by exactly [{CUMULATIVE_KEY}]")
     filters = tuple(_checked_filter(f, _dimension(catalog, graph, models, f.dimension), values) for f in spec.filters)
     _check_outputs(spec)
     return normalize(dataclasses.replace(spec, filters=filters), graph)
@@ -101,16 +103,21 @@ def typed_value(dimension_type: str, text: str) -> Scalar:
         raise SpecError("bad_filter_value", "filter values may not contain NUL")
     try:
         match dimension_type:
-            case "number":
+            case "number" if Decimal(text).is_finite():
                 return Decimal(text)
+            case "number":
+                raise ValueError(f"{text!r} is not finite")
             case "time":
-                return datetime.fromisoformat(text)
+                return date.fromisoformat(text)
             case "boolean" if text in ("true", "false"):
                 return text == "true"
             case "boolean":
                 raise ValueError(f"{text!r} is not true or false")
     except (ValueError, InvalidOperation) as err:
-        raise SpecError("bad_filter_value", f"{text!r} is not a {dimension_type} value") from err
+        hint = ": time filters take a business-local date YYYY-MM-DD; use time_range for metric_time" * (
+            dimension_type == "time"
+        )
+        raise SpecError("bad_filter_value", f"{text!r} is not a {dimension_type} value{hint}") from err
     return text
 
 
