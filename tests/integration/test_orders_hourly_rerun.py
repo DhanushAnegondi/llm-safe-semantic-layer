@@ -14,6 +14,7 @@ from foodflow.load.merge import merge_hour, rebuild
 from foodflow.spark.fold import closed_files, fold_hour
 
 ROOT = Path(__file__).resolve().parents[2]
+CHECKS = ROOT / "dq" / "checks"
 LANDING = ROOT / "tests" / "fixtures" / "landing"
 HOURS = [datetime(2026, 12, 12, 17, tzinfo=UTC), datetime(2026, 12, 12, 18, tzinfo=UTC),
          datetime(2026, 12, 12, 19, tzinfo=UTC), datetime(2026, 12, 18, 9, tzinfo=UTC)]
@@ -140,3 +141,19 @@ def test_rebuild_equals_incremental_merge(conn, folds, spark, staging):
 
     assert fingerprint(conn, "core_rebuild") == fingerprint(conn)
     assert conn.execute("select count(*) from core_rebuild.fct_orders").fetchone() == (4,)
+
+
+def test_dq_gate_passes_on_first_merge_and_on_rerun_after_a_later_hour_touched_the_order(conn, folds):
+    from dqkit import gate, run
+
+    def gated(hour):
+        out, stats = folds[hour]
+        end = hour + timedelta(hours=1)
+        return merge_hour(conn, hour, end, out, stats, lambda c: gate(run("orders_hourly", c, hour, end, CHECKS)))
+
+    for h in HOURS:
+        gated(h)
+    moved = conn.execute("select count(*) from core.fct_orders where last_arrival_hour > placed_hour_utc").fetchone()
+    assert moved[0] >= 1
+    for h in HOURS:
+        assert gated(h) == {"orders": 0, "items": 0, "refunds": 0}

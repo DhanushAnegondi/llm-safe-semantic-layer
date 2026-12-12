@@ -66,6 +66,13 @@ def test_unknown_pipeline_is_an_error(tmp_path):
         run("missing", FakeConn(), START, END, checks_dir=tmp_path)
 
 
+@pytest.mark.parametrize("registry", ["[]\n", ""])
+def test_empty_registry_fails_closed(tmp_path, registry):
+    write_checks(tmp_path, "p", registry, {})
+    with pytest.raises(ValueError):
+        run("p", FakeConn(), START, END, checks_dir=tmp_path)
+
+
 def test_bad_severity_is_rejected(tmp_path):
     write_checks(tmp_path, "p", "- {name: one, file: one.sql, severity: fatal, max_rows: 0}\n", {"one.sql": "select 1"})
     with pytest.raises(ValueError):

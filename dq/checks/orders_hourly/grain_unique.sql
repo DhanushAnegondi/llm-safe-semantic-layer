@@ -1,7 +1,6 @@
 with batch as (
     select order_id
-    from core.fct_orders
-    where last_arrival_hour = %(interval_start)s::timestamptz
+    from batch_order_ids
 )
 
 select 'grain_orders' as rule_id, o.order_id::text as key

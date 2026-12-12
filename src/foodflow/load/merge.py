@@ -79,6 +79,7 @@ def merge_hour(
         conn.execute(read_sql("merge_stage"))
         for table, (folder, columns) in COPY_COLUMNS.items():
             copy_csv(conn, table, columns, sorted((fold_dir / folder).glob("part-*.csv")))
+        conn.execute(read_sql("batch_order_ids"))
         conn.execute(read_sql("batch_log_running"), {**params, "rows_in": Jsonb(rows_in), "now": datetime.now(UTC)})
         changed = {}
         for key, fact in zip(("orders", "items", "refunds"), FACTS, strict=True):
