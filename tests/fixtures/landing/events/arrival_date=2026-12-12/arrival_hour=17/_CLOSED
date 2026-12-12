@@ -1,0 +1,1 @@
+{"arrival_hour": "2026-12-12T17:00:00Z", "collector_id": "c1", "files": [{"name": "part-c1-1765558800-00000.jsonl", "lines": 2, "bytes": 983, "sha256": "fa46e42fc0cfd83905942fe4c304e88e715f77e64d5380955ca39daff30ed0ff"}, {"name": "part-c1-1765558800-00001.jsonl", "lines": 1, "bytes": 251, "sha256": "a348ea8f4e0940eebd663145e0909ea27979bc80f9a36f946218e5e23b3a9f82"}]}
