@@ -1,6 +1,5 @@
 import os
 from datetime import UTC, datetime, timedelta
-from importlib import import_module
 from pathlib import Path
 
 from airflow.sdk import dag, task
@@ -22,17 +21,22 @@ def reference_daily():
         def land_source(data_interval_end=None):
             import httpx
 
+            from foodflow.sources import datasf, mealdb, osm
+
+            fetch = {"osm": osm, "datasf": datasf, "mealdb": mealdb}[source].fetch
             with httpx.Client(timeout=60) as client:
-                path = import_module(f"foodflow.sources.{source}").fetch(
-                    Path(os.environ["LANDING_DIR"]), data_interval_end.date(), client
-                )
-            return str(path)
+                return str(fetch(Path(os.environ["LANDING_DIR"]), data_interval_end.date(), client))
 
         return land_source()
+
+    @task
+    def all_landed():
+        pass
 
     @task(trigger_rule="all_done")
     def load_staging(data_interval_end=None):
         import psycopg
+
         from foodflow.reference.dims import load_staging as load
         from foodflow.sources import latest_landed
 
@@ -44,6 +48,7 @@ def reference_daily():
     @task
     def build_dims():
         import psycopg
+
         from foodflow.reference.dims import build_dims as build
 
         with psycopg.connect(os.environ["WH_LOADER_DSN"]) as conn:
@@ -74,7 +79,9 @@ def reference_daily():
                 webhook_url=os.environ.get("OBSKIT_WEBHOOK_URL") or None,
             )
 
-    [land(s) for s in SOURCES] >> load_staging() >> build_dims() >> dq_gate() >> obskit()
+    lands = [land(s) for s in SOURCES]
+    lands >> load_staging() >> build_dims() >> dq_gate() >> obskit()
+    lands >> all_landed()
 
 
 reference_daily()

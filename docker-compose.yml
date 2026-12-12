@@ -25,6 +25,7 @@ x-airflow: &airflow
     AO_API_URL: ${AO_API_URL}
     AO_TOKEN_FILE: ${AO_TOKEN_FILE}
     SEMANTIC_DIR: /opt/airflow/semantic
+    SEMANTIC_DRAFTS_DIR: ${SEMANTIC_DRAFTS_DIR}
     DQ_CHECKS_DIR: /opt/airflow/dq/checks
     OBSKIT_WEBHOOK_URL: ${OBSKIT_WEBHOOK_URL:-}
   volumes:

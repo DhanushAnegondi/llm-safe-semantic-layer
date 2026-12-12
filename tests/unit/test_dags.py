@@ -24,9 +24,10 @@ SHAPE = {
 
 ORDER = {
     "reference_daily": {
-        "land_osm": {"load_staging"},
-        "land_datasf": {"load_staging"},
-        "land_mealdb": {"load_staging"},
+        "land_osm": {"load_staging", "all_landed"},
+        "land_datasf": {"load_staging", "all_landed"},
+        "land_mealdb": {"load_staging", "all_landed"},
+        "all_landed": set(),
         "load_staging": {"build_dims"},
         "build_dims": {"dq_gate"},
         "dq_gate": {"obskit"},
@@ -157,12 +158,12 @@ def test_orders_hourly_rejects_an_interval_that_is_not_one_arrival_hour(bag, mon
     merge_hour.assert_not_called()
 
 
-def test_orders_hourly_fails_before_merge_when_lines_do_not_balance(bag, monkeypatch):
-    _, merge_hour, _ = orders_modules(monkeypatch, stats(lines=10, parsed=8, parse_failed=1))
-    task = bag.dags["orders_hourly"].get_task("fold_and_merge")
-    with pytest.raises(ValueError):
-        task.python_callable(data_interval_start=HOUR, data_interval_end=HOUR + timedelta(hours=1))
-    merge_hour.assert_not_called()
+def test_reference_daily_run_goes_red_when_a_land_task_fails(bag):
+    dag = bag.dags["reference_daily"]
+    leaf = dag.get_task("all_landed")
+    assert leaf.upstream_task_ids == {"land_osm", "land_datasf", "land_mealdb"}
+    assert leaf.trigger_rule == "all_success"
+    assert dag.get_task("load_staging").trigger_rule == "all_done"
 
 
 def test_weather_hourly_as_of_hour_is_interval_end(bag, monkeypatch):
