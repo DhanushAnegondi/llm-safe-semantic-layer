@@ -1,5 +1,8 @@
+import random
+import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 
@@ -60,3 +63,39 @@ class WeatherRow:
     weather_code: int | None
     source: str
     as_of_hour: datetime
+
+
+
+CUSTOMERS = 1500
+COURIERS = 150
+SEGMENTS = (("new", 3), ("regular", 5), ("power", 2))
+VEHICLES = (("bike", 4), ("scooter", 3), ("car", 3))
+
+
+def population(seed: int, zones: Sequence[Zone]) -> tuple[tuple[Customer, ...], tuple[Courier, ...]]:
+    rng = random.Random(seed)
+    homes = [z for z in zones if z.zone_id != 0]
+    weights = [z.area_km2 for z in homes]
+
+    def uid(kind: str, i: int) -> str:
+        return str(uuid.uuid5(uuid.NAMESPACE_OID, f"{kind}:{seed}:{i}"))
+
+    customers = tuple(
+        Customer(
+            uid("customer", i),
+            rng.choices(homes, weights)[0].zone_id,
+            rng.choices([s for s, _ in SEGMENTS], [w for _, w in SEGMENTS])[0],
+            date(2026, 1, 1) + timedelta(days=rng.randrange(345)),
+        )
+        for i in range(CUSTOMERS)
+    )
+    couriers = tuple(
+        Courier(
+            uid("courier", i),
+            rng.choices([v for v, _ in VEHICLES], [w for _, w in VEHICLES])[0],
+            rng.choices(homes, weights)[0].zone_id,
+            date(2025, 6, 1) + timedelta(days=rng.randrange(500)),
+        )
+        for i in range(COURIERS)
+    )
+    return customers, couriers
