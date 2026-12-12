@@ -78,3 +78,7 @@ url: https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/executo
 version: 3.4.1
 fetched: 2026-12-12
 quote: "LocalExecutor runs tasks by spawning processes in a controlled fashion on the scheduler node."
+
+AF-L (lead, 2026-12-12). The official 3.4 compose is CeleryExecutor only (fact-check M0.2). LocalExecutor with
+api-server, scheduler and dag-processor is proven on this machine: replay-engine runs `apache/airflow:3.4.1-python3.12`
+with `AIRFLOW__CORE__EXECUTOR: LocalExecutor`, all three containers healthy for 19 h (`docker ps`, 18:00 UTC).

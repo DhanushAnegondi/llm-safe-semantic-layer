@@ -7,7 +7,7 @@ Format per claim: claim / source / quote (verbatim, under 40 words). C-n ids are
 
 ## A. Services, images, ports
 
-C-1. Compose defines six long-lived or one-shot services: `postgres`, `pgadmin`, `auto-ontology` (backend), `ingestion-service`, `auto-ontology-migrate` (one-shot), `frontend-migrate` (one-shot), `auto-ontology-frontend`.
+C-1. Compose defines seven long-lived or one-shot services: `postgres`, `pgadmin`, `auto-ontology` (backend), `ingestion-service`, `auto-ontology-migrate` (one-shot), `frontend-migrate` (one-shot), `auto-ontology-frontend`.
 source: `docker-compose.yml` (service keys)
 quote: "image: pgvector/pgvector:pg17" (postgres); "image: dpage/pgadmin4:latest" (pgadmin)
 
@@ -52,7 +52,7 @@ source: `docs/connections.md`
 quote: "Use one per deployment, because the two code paths order them differently"
 
 C-11. Schema scoping needs a UI-managed connection (REST): a `schemas` allowlist plus `table_allow_regex`/`table_deny_regex` (deny wins, names unqualified, case-sensitive). `CONNECTION_STRINGS` has neither. Table-level exclusion is not guaranteed end-to-end (issue #255): skills say tables that "must never be catalogued, sampled, or embedded" cannot be promised.
-source: `docs/connections.md` ("Connections added in the UI"); `connectors/registry.py:129` (`schema_filter` reads `connection["schemas"]`); `skills/nvidia-ontology-setup/SKILL.md` ("Connect a source")
+source: `docs/connections.md` ("Connections added in the UI"); `auto_ontology/connectors/registry.py:129` (`schema_filter` reads `connection["schemas"]`); `skills/nvidia-ontology-setup/SKILL.md` ("Connect a source")
 quote: "Each connection can be scoped with a schema allowlist plus `table_allow_regex` / `table_deny_regex`, applied at catalog extraction. Deny wins"
 
 C-12. REST connection body for Postgres: `POST /api/connections/test` then `POST /api/connections`, body `{"connection": {...}}` with required keys `type` ("postgresql"|"postgres"), `host`, `user`, `password`, `database`, optional `port` (default 5432), plus optional `schemas` (list), `table_allow_regex`, `table_deny_regex`. Test returns `{success, schemas[]}`. Admin only (`connection:manage`). 201 only means saved; ingest is triggered best-effort.
@@ -78,8 +78,8 @@ source: `docs/authentication.md`
 quote: "Tokens cannot manage tokens. Creating and revoking tokens requires a signed-in session"
 
 C-17. Call the web app (port 3000), not FastAPI 3001, for every `/api` call.
-source: `docs/conversation-api.md` ("Trust boundary"); `skills/nvidia-ontology-management/references/write-api.md`
-quote: "Call the Next.js gateway (`APP_URL`, port 3000 in Docker Compose)."
+source: `skills/nvidia-ontology-query/references/stack.md:62`
+quote: "Partners call the Next.js gateway (`APP_URL` / `:3000`), never public FastAPI `:3001`."
 
 ## E. Trigger and await ingest + compile
 
