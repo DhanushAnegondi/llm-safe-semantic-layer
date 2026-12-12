@@ -374,11 +374,14 @@ Compiler algorithm (`semlayer.compiler.compile(spec, catalog, dialect)`):
    certified columns via `exp.column(...).eq(exp.column(...))` (SG-4 note); dimension filters and the `metric_time`
    range in `where` (pushed below aggregation); `group by` the group keys; select keys and aggregates, every projection
    aliased (SG-13 note).
-6. Key spine (M1): `keys as (select k1, k2 from c1 union select k1, k2 from c2 union ...)` holds each distinct
-   group-key tuple once (`union` treats NULLs as equal), then `from keys left join c_i on keys.k is not distinct from
-   c_i.k` for every key and every CTE. `full join` is not used: Postgres 17 rejects FULL JOIN on `is not distinct
-   from` (review M0.3-sonnet 1, reproduced on 17.12), and chained full joins split a key or double count a NULL group
-   (reviews sonnet 2, opus 3). One CTE: no spine. No group keys: the single-row CTEs are cross joined.
+6. Combine (M1, re-check M0.3-recheck.md): each per-model CTE selects every group key plus its own measures and
+   `null` for every other model's measures; `combined as (select ... from c1 union all select ... from c2 ...)`, then
+   `select k1, k2, max(m1) as m1, max(m2) as m2 ... from combined group by k1, k2`. Exact because each CTE has at
+   most one row per key tuple and `group by` puts NULL keys in one group. Not used: FULL JOIN on `is not distinct
+   from` (rejected by Postgres 17, review sonnet 1); chained full joins (split keys, double-counted NULL group, sonnet 2,
+   opus 3); a `union` key spine with `is not distinct from` left joins (correct but nested-loop only: 25,028 ms on a
+   9,000-tuple, 3-model spec vs 224 ms for this form, measured on 17.12 in the re-check). One CTE: no combine step.
+   No group keys: the single-row CTEs are cross joined.
 7. Outer select: simple = measure column; ratio = `numerator::numeric / nullif(denominator, 0)`; derived = expression
    tree over metric columns with `coalesce(m, 0)` for additive parts; cumulative = `sum(m) over (partition by other keys
    order by metric_time range between interval '<n-1> days' preceding and current row)` with the CTE time filter
@@ -426,7 +429,7 @@ declared in the warehouse are required evidence.
 | Object | accepted when | otherwise | Evidence |
 |---|---|---|---|
 | primary key | `pg_constraint` declares PRIMARY KEY or UNIQUE on exactly these columns AND `count(*) = count(distinct key)`, no null | rejected `no_constraint` or `duplicates` | constraint name, counts |
-| relationship | a FOREIGN KEY from exactly `column` to the target's accepted key exists AND orphans = 0 AND the inferred cardinality (from-side unique -> one_to_one, else many_to_one) equals the declared one | `proposed` when data agree but no FK exists (a person decides, never auto-certified); rejected `many_to_many`, `orphans` or `cardinality_mismatch` | FK name, distinct and orphan counts |
+| relationship | a FOREIGN KEY from exactly `column` to the target's accepted key exists AND orphans = 0 AND the declared cardinality agrees: one_to_one only when a UNIQUE/PRIMARY KEY constraint covers the from columns, otherwise many_to_one (data that happen to be unique, e.g. at most one refund per order, never make an edge one_to_one: re-check M0.3) | `proposed` when data agree but no FK exists (a person decides, never auto-certified); rejected `many_to_many`, `orphans` or `cardinality_mismatch` | FK name, distinct and orphan counts |
 | measure / metric | `semantic/golden/reference/<metric>.sql` exists and the compiled draft (or AO SQL run read-only, 10 s timeout) equals its value on the fixture, exact in numeric | rejected `no_reference` without the file; rejected `value_mismatch` with the delta | both values, delta |
 | draft vs certified | same name and definition -> `agrees` | certified object contradicted -> alert | diff |
 
