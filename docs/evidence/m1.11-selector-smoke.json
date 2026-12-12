@@ -1,0 +1,98 @@
+{
+  "run_at": "2026-12-12T22:53:37+00:00",
+  "requested_model": "claude-haiku-5-5",
+  "catalog": "tests/unit/fixtures/semantic",
+  "definitions_version": "sha256:0a9bc1ec5e769b04315d60b96b26c478d86cce64febadd5934bccc471ce5bab9",
+  "schema_bytes": 5253,
+  "schema_enum_sizes": {
+    "metrics": 11,
+    "group_by": 44,
+    "order_by_field": 55
+  },
+  "calls": [
+    {
+      "http_status": 200,
+      "request_id": "req_011Chxes8CK91b5StXujddCW",
+      "model": "claude-haiku-5-5",
+      "stop_reason": "end_turn",
+      "latency_ms": 2679,
+      "input_tokens": 34,
+      "output_tokens": 116,
+      "cache_creation_input_tokens": 4262,
+      "cache_read_input_tokens": 0
+    },
+    {
+      "http_status": 200,
+      "request_id": "req_011ChxesKVTzwMFHtcDnxzWB",
+      "model": "claude-haiku-5-5",
+      "stop_reason": "end_turn",
+      "latency_ms": 1468,
+      "input_tokens": 41,
+      "output_tokens": 112,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 4262
+    }
+  ],
+  "second_call_cache_hit": true,
+  "selections": [
+    {
+      "question": "gmv by week for november 2026",
+      "action": "query",
+      "attempts": 1,
+      "message": null,
+      "spec": {
+        "metrics": [
+          "gmv"
+        ],
+        "group_by": [
+          "metric_time__week"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [
+          {
+            "field": "metric_time__week",
+            "direction": "asc"
+          }
+        ],
+        "limit": 1000
+      }
+    },
+    {
+      "question": "delivered orders in Northeast by delivery zone region",
+      "action": "query",
+      "attempts": 1,
+      "message": null,
+      "spec": {
+        "metrics": [
+          "delivered_orders"
+        ],
+        "group_by": [
+          "delivery_zone__region"
+        ],
+        "filters": [
+          {
+            "dimension": "delivery_zone__region",
+            "op": "eq",
+            "values": [
+              "northeast"
+            ]
+          }
+        ],
+        "metric_filters": [],
+        "time_range": null,
+        "order_by": [
+          {
+            "field": "delivery_zone__region",
+            "direction": "asc"
+          }
+        ],
+        "limit": 1000
+      }
+    }
+  ]
+}
