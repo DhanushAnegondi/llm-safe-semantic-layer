@@ -1,0 +1,11 @@
+- {name: grain_unique, file: grain_unique.sql, severity: block, max_rows: 0}
+- {name: item_refund_orphans, file: item_refund_orphans.sql, severity: block, max_rows: 0}
+- {name: order_dim_orphans, file: order_dim_orphans.sql, severity: block, max_rows: 0}
+- {name: money_identity, file: money_identity.sql, severity: block, max_rows: 0}
+- {name: delivered_after_placed, file: delivered_after_placed.sql, severity: block, max_rows: 0}
+- {name: status_timestamps, file: status_timestamps.sql, severity: block, max_rows: 0}
+- {name: empty_interval, file: empty_interval.sql, severity: block, max_rows: 0}
+- {name: fold_counts, file: fold_counts.sql, severity: block, max_rows: 0}
+- {name: rls_on_all_facts, file: rls_on_all_facts.sql, severity: block, max_rows: 0}
+- {name: null_placed_at_stale, file: null_placed_at_stale.sql, severity: warn, max_rows: 0}
+- {name: batch_log_gaps, file: batch_log_gaps.sql, severity: warn, max_rows: 0}
