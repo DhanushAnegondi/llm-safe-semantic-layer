@@ -1,3 +1,4 @@
+import hashlib
 import json
 from dataclasses import replace
 from datetime import date
@@ -15,8 +16,6 @@ from semlayer.ontology.verify import verify
 
 OSSIE = (Path(__file__).parents[1] / "fixtures" / "ossie" / "foodflow.ossie.yaml").read_text()
 
-# 5 zones, 3 orders (o1, o2 delivered 1000 + 2000; o3 cancelled 500), 4 items with quantities 1..3,
-# restaurant 101 has two menu items, one refund per order (late 300 on o1, missing_item 200 on o2).
 SEED = """
 insert into core.dim_zone (zone_id, neighborhood, region) values
   (1, 'Mission', 'southeast'), (2, 'SoMa', 'southeast'), (3, 'Marina', 'northwest'),
@@ -119,7 +118,7 @@ def test_ai_drafts_are_verified_against_constraints_and_data(conn, reference):
     ev = {(v.object_kind, v.name): v.evidence for v in report.verdicts}
     assert ev["key", "orders"].items() >= {
         "constraint": "fct_orders_pkey", "rows": 3, "distinct": 3, "nulls": 0}.items()
-    assert ev["key", "weather_hourly"]["distinct"] == 3  # unique in data, still not a key
+    assert ev["key", "weather_hourly"]["distinct"] == 3
     assert ev["relationship", "orders.orders_to_customers"].items() >= {
         "fk": "fct_orders_customer_id_fkey", "orphans": 0, "cardinality": "many_to_one"}.items()
     assert ev["relationship", "orders.orders_to_couriers"]["orphans"] == 3
@@ -159,7 +158,6 @@ def test_draft_against_certified_agrees_or_reports_changed_definition(conn, refe
     changed = got["metric", "gmv"]
     assert (changed.verdict, changed.reason) == ("rejected", "definition_changed")
     assert changed.evidence["certified"]["filter"] != changed.evidence["draft"]["filter"]
-    # the key and the 3 relationships copied into certified orders agree
     assert report.summary["agrees"] == 4 and report.summary["human_added"] == 1
 
 
@@ -211,3 +209,46 @@ def test_refresh_compiles_exports_converts_verifies_and_writes_drafts(conn, refe
     assert json.loads((day / "verify_report.json").read_text())["summary"] == report.summary
     assert (day / "export.ossie.yaml").read_text() == OSSIE
     assert {p.name for p in day.glob("*.yaml")} >= {"orders.yaml", "metrics.yaml", "weather_hourly.yaml"}
+    assert report.drafts_sha256["orders.yaml"] == hashlib.sha256((day / "orders.yaml").read_bytes()).hexdigest()
+
+
+def test_certified_key_on_a_missing_table_is_rejected_not_agrees(conn, reference):
+    models, _, _ = ossie_to_drafts(OSSIE)
+    orders = {m.name: m for m in models}["orders"]
+    catalog = Catalog({"orders": replace(orders, status="certified", origin="human")}, {}, "v1")
+    report = verify([replace(orders, table="core.no_such_table", relationships=())], [], conn, catalog, reference)
+    (key,) = report.verdicts
+    assert (key.verdict, key.reason) == ("rejected", "no_constraint")
+
+
+def test_draft_without_primary_key_is_rejected_and_the_run_continues(conn, reference):
+    models = {m.name: m for m in ossie_to_drafts(OSSIE)[0]}
+    report = verify([replace(models["zones"], primary_key=()), models["customers"]], [], conn, None, reference)
+    assert table(report) == {("key", "zones"): ("rejected", "no_constraint"), ("key", "customers"): ("accepted", None)}
+
+
+def test_empty_measure_is_no_evidence_never_null_equals_null(conn, reference):
+    models, metrics, _ = ossie_to_drafts(OSSIE)
+    conn.execute("delete from core.fct_refunds")
+    report = verify(models, [m for m in metrics if m.name == "refund_amount"], conn, None, reference)
+    assert table(report)["metric", "refund_amount"] == ("rejected", "no_evidence")
+
+
+def test_fk_matching_survives_search_path(conn, reference):
+    models, _, _ = ossie_to_drafts(OSSIE)
+    conn.execute("set search_path = core, public")
+    got = table(verify(models, [], conn, None, reference))
+    assert got["relationship", "orders.orders_to_customers"] == ("accepted", None)
+    assert got["relationship", "refunds.refunds_to_orders"] == ("rejected", "cardinality_mismatch")
+    assert got["relationship", "orders.orders_to_order_items"] == ("rejected", "cardinality_mismatch")
+
+
+def test_drift_with_both_values_null_is_an_empty_day_not_drift(conn, reference):
+    models, metrics, _ = ossie_to_drafts(OSSIE)
+    catalog = Catalog({m.name: m for m in models}, {m.name: m for m in metrics if m.name == "refund_amount"}, "v1")
+
+    def empty(spec, cat):
+        return Compiled("select sum(amount_cents) from core.fct_refunds where false", "x", {}, "v1")
+
+    (row,) = golden_drift(conn, catalog, reference, date(2026, 12, 11), compile_fn=empty)
+    assert (row.compiled_value, row.reference_value, row.delta) == (None, None, Decimal(0))

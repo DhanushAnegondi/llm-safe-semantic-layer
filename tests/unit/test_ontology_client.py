@@ -18,9 +18,9 @@ def status(running, success, failure=None, calculated=True):
     ("body", "ready"),
     [
         (status(False, "2026-12-12T10:05:00Z"), True),
-        (status(False, "2026-12-12T10:05:00"), True),  # no offset: read as UTC
+        (status(False, "2026-12-12T10:05:00"), True),
         (status(True, "2026-12-12T10:05:00Z"), False),
-        (status(False, "2026-12-12T09:00:00Z"), False),  # last success predates enabling: stale
+        (status(False, "2026-12-12T09:00:00Z"), False),
         (status(False, None), False),
         (status(False, "2026-12-12T10:05:00Z", "2026-12-12T10:06:00Z"), False),
         (status(False, "2026-12-12T10:05:00Z", calculated=False), False),

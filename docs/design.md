@@ -445,7 +445,9 @@ fct_weather_hourly` (a missing weather hour must not block an order merge); that
 certified by a person. `verify_report.json` = verdicts plus `summary {accepted, proposed, rejected, agrees,
 human_added}`; `human_added` counts `origin: human` objects in `semantic/`. These counts feed the README (M5).
 
-Certification (R1, M5): drafts never reach the LLM. `semlayer certify <kind>:<name> --owner <o> [--reviewed-by <p>
+Metric without evidence (measure row count 0 or a NULL value on either side) -> rejected `no_evidence`; a draft whose table is missing or has no primary key -> rejected `no_constraint`; a draft that contradicts a certified object -> rejected `definition_changed`; computed field -> rejected `expression_field` (kind `dimension`). FK targets are compared schema-qualified (pg_namespace), independent of search_path.
+
+Certification (R1, M5): drafts never reach the LLM. Certify never overwrites a human-origin object (refused: edit by hand), refuses `agrees` as already certified, refuses drafts whose sha256 differs from the verified report, and certifying a relationship touches only that relationship and the version (`--reviewed-by`/`--origin-reason` gate a proposed edge; the schema has no per-edge origin field, so the PR records them). `semlayer certify <kind>:<name> --owner <o> [--reviewed-by <p>
 --origin-reason <text>]` (M1.10) writes the object into `semantic/` with `status: certified`, `origin:
 auto-ontology` and a bumped `version`. It refuses `rejected` objects, refuses `proposed` objects without
 `--reviewed-by` and `--origin-reason`, and refuses a metric without its reference SQL file and `values.yaml` row

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import psycopg
 
+from semlayer.compiler import compile
 from semlayer.model import Catalog, Compiled, Spec, TimeRange
 from semlayer.ontology.verify import reference_value
 
@@ -28,9 +29,7 @@ class DriftRow:
 
 
 def golden_drift(conn: psycopg.Connection, catalog: Catalog, reference_sql_dir: Path, day: date,
-                 compile_fn: Callable[[Spec, Catalog], Compiled] | None = None) -> list[DriftRow]:
-    if compile_fn is None:
-        from semlayer.compiler import compile as compile_fn  # M1.9 module; imported late so drift loads without it
+                 compile_fn: Callable[[Spec, Catalog], Compiled] = compile) -> list[DriftRow]:
     end = day + timedelta(days=1)
     rows = []
     for name in sorted(catalog.metrics):
@@ -39,7 +38,8 @@ def golden_drift(conn: psycopg.Connection, catalog: Catalog, reference_sql_dir: 
         compiled = None if value is None else Decimal(value)
         path = reference_sql_dir / f"{name}.sql"
         reference = reference_value(conn, path, day, end) if path.exists() else None
-        delta = None if compiled is None or reference is None else compiled - reference
+        delta = (Decimal(0) if compiled is None and reference is None
+                 else None if compiled is None or reference is None else compiled - reference)
         rows.append(DriftRow(name, day, compiled, reference, delta))
         conn.execute(UPSERT, (name, day, compiled, reference, delta, catalog.definitions_version))
     return rows

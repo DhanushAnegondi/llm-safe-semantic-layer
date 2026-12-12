@@ -134,8 +134,8 @@ data/landing/weather/{forecast,archive}/fetch_hour=YYYY-MM-DDTHH/response.json
 data/staging/fold/arrival_hour=YYYY-MM-DDTHH/{orders,items,refunds}/part-*.csv   Spark output, overwritten per run, COPYed by the task
 data/sim/schedule/sim_date=YYYY-MM-DD.jsonl        one Event JSON + "emit_time" per line, sorted by emit_time
 data/sim/cursor.json                               {"sim_date=YYYY-MM-DD.jsonl": <lines confirmed>, ...}
-data/semantic/ossie/YYYY-MM-DD.yaml                raw Auto Ontology export
-data/semantic/drafts/YYYY-MM-DD/<model>.yaml, verify_report.json
+data/semantic/drafts/YYYY-MM-DD/export.ossie.yaml raw Auto Ontology export (refresh output, M1.10)
+data/semantic/drafts/YYYY-MM-DD/<model>.yaml, metrics.yaml, verify_report.json (with drafts_sha256)
 data/secrets/ao_token
 ```
 
@@ -477,8 +477,9 @@ class DriftRow: metric: str; day: date; compiled_value: Decimal | None; referenc
 def golden_drift(conn, catalog: Catalog, reference_sql_dir: Path, day: date) -> list[DriftRow]   # upserts ops.metric_drift
 ```
 
-Verdict reasons: `no_constraint`, `duplicates`, `orphans`, `many_to_many`, `cardinality_mismatch`, `no_reference`,
-`value_mismatch`, `unconvertible_sql`, `expression_field` (design 8).
+Verdict reasons: `no_constraint` (also: draft table missing or empty `primary_key`), `duplicates`, `orphans`, `many_to_many`, `cardinality_mismatch`, `no_reference`, `value_mismatch`, `no_evidence` (measure row count 0 or either value NULL), `unconvertible_sql`, `expression_field`, `definition_changed` (draft contradicts a certified object) (design 8).
+
+As built in M1.10 (accepted by the lead): `Verdict.object_kind` also takes `dimension` (for `expression_field`); `VerifyReport.drafts_sha256: dict[str, str]` (draft file name -> sha256, written by `refresh`; certify refuses a draft whose bytes differ); `golden_drift(..., compile_fn=semlayer.compiler.compile)` test seam, a metric whose compiled and reference values are both NULL has delta 0, exactly one NULL has delta NULL (drift); `AOClient(..., transport: httpx.BaseTransport | None = None)` and `mint_token(..., transport=None)` test seams; `is_ready(status, t0) -> bool` (running false, calculated true, last_success_at > t0, no later failure; a time without offset is UTC); `refresh` writes everything to `out_dir/<day>/` including `export.ossie.yaml`. Reference SQL returns one value and takes `%(start)s`/`%(end)s` (a literal `%` is written `%%`). Certify refuses `agrees` (already certified) and any human-origin model or metric in `semantic/` (edit by hand); certifying a relationship changes only that relationship and the model version.
 
 ### 7.10 semlayer core (M1.9; `model.py` first)
 

@@ -3,7 +3,7 @@ import json
 import os
 import sys
 import time
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -12,6 +12,7 @@ import httpx
 import psycopg
 import yaml
 
+from semlayer.ontology.certify import digest
 from semlayer.ontology.convert import ossie_to_drafts
 from semlayer.ontology.verify import VerifyReport, report, verify
 
@@ -24,7 +25,6 @@ def utc(value: str) -> datetime:
 
 
 def is_ready(status: dict, t0: datetime) -> bool:
-    """Ready = a compile pass finished after t0 and nothing failed after it (ruling Opus 8, C-20)."""
     success, failure = (status.get(k) and utc(status[k]) for k in ("last_success_at", "last_failure_at"))
     return (not status["running"] and status["calculated"] and bool(success) and success > t0
             and (not failure or failure <= success))
@@ -119,6 +119,8 @@ def refresh(client: AOClient, conn: psycopg.Connection, out_dir: Path, day: date
         (target / f"{m.name}.yaml").write_text(yaml.safe_dump(plain(asdict(m)), sort_keys=False))
     (target / "metrics.yaml").write_text(yaml.safe_dump({"metrics": plain([asdict(m) for m in metrics])},
                                                         sort_keys=False))
+    result = replace(result, drafts_sha256={p.name: digest(p) for p in sorted(target.glob("*.yaml"))
+                                            if p.name != "export.ossie.yaml"})
     (target / "verify_report.json").write_text(json.dumps(plain(asdict(result)), indent=1))
     return result
 

@@ -1,7 +1,9 @@
+from dataclasses import replace
+
 import pytest
 import yaml
 
-from semlayer.ontology.certify import CertifyRefused, certify
+from semlayer.ontology.certify import CertifyRefused, certify, digest
 from semlayer.ontology.verify import Verdict, VerifyReport
 
 ORDERS_DRAFT = {
@@ -38,9 +40,13 @@ REPORT = VerifyReport(
         v("relationship", "orders.orders_to_zones", "proposed", cardinality="many_to_one"),
         v("metric", "gmv", "accepted", measure="orders.gmv"),
         v("metric", "revenue", "rejected", "no_reference", measure="orders.revenue"),
+        v("key", "zones", "agrees"),
+        v("relationship", "orders.orders_to_restaurants", "agrees"),
     ),
     summary={},
 )
+HUMAN_ORDERS = ORDERS_DRAFT | {"status": "certified", "version": 3, "origin": "human", "owner": "ops",
+                               "origin_reason": "hand-written by ops", "relationships": [], "measures": []}
 
 
 @pytest.fixture
@@ -50,12 +56,52 @@ def dirs(tmp_path):
     reference.mkdir(parents=True)
     (drafts / "orders.yaml").write_text(yaml.safe_dump(ORDERS_DRAFT))
     (drafts / "metrics.yaml").write_text(yaml.safe_dump({"metrics": [GMV_DRAFT]}))
-    return drafts, semantic, reference
+    report = replace(REPORT, drafts_sha256={p.name: digest(p) for p in drafts.glob("*.yaml")})
+    return drafts, semantic, reference, report
 
 
 def run(dirs, ref, **kw):
-    drafts, semantic, reference = dirs
-    return certify(ref, REPORT, drafts, semantic, kw.pop("owner", "ops-analytics"), reference, **kw)
+    drafts, semantic, reference, report = dirs
+    return certify(ref, report, drafts, semantic, kw.pop("owner", "ops-analytics"), reference, **kw)
+
+
+def write_certified(semantic, doc):
+    (semantic / "models").mkdir(parents=True, exist_ok=True)
+    (semantic / "models" / "orders.yaml").write_text(yaml.safe_dump(doc))
+
+
+def test_human_model_or_metric_is_never_overwritten(dirs):
+    _, semantic, reference, _ = dirs
+    write_certified(semantic, HUMAN_ORDERS)
+    with pytest.raises(CertifyRefused, match="human"):
+        run(dirs, "model:orders")
+    (reference / "gmv.sql").write_text("select 1")
+    (reference.parent / "values.yaml").write_text(yaml.safe_dump([{"metric": "gmv", "slice": "all", "value": 1}]))
+    (semantic / "metrics.yaml").write_text(yaml.safe_dump({"metrics": [GMV_DRAFT | {"origin": "human"}]}))
+    with pytest.raises(CertifyRefused, match="human"):
+        run(dirs, "metric:gmv", owner="finance")
+    assert yaml.safe_load((semantic / "models" / "orders.yaml").read_text()) == HUMAN_ORDERS
+
+
+def test_agrees_is_refused_as_already_certified(dirs):
+    write_certified(dirs[1], HUMAN_ORDERS)
+    for ref in ("model:zones", "relationship:orders.orders_to_restaurants"):
+        with pytest.raises(CertifyRefused, match="already certified"):
+            run(dirs, ref)
+
+
+def test_relationship_certify_leaves_the_model_origin_alone(dirs):
+    write_certified(dirs[1], HUMAN_ORDERS)
+    doc = yaml.safe_load(run(dirs, "relationship:orders.orders_to_customers").read_text())
+    assert doc == HUMAN_ORDERS | {"version": 4, "relationships": [
+        {"name": "orders_to_customers", "column": "customer_id", "to": "customers", "cardinality": "many_to_one"}]}
+
+
+def test_refuses_when_drafts_changed_after_verify(dirs):
+    drafts = dirs[0]
+    (drafts / "orders.yaml").write_text(yaml.safe_dump(ORDERS_DRAFT | {"table": "core.no_such_table"}))
+    with pytest.raises(CertifyRefused, match="changed"):
+        run(dirs, "model:orders")
 
 
 def test_model_certified_with_only_accepted_edges_and_measures_and_version_bumps(dirs):
@@ -90,7 +136,7 @@ def test_reviewed_proposed_relationship_lands_with_reason(dirs):
     assert doc["version"] == 2
     assert doc["relationships"][-1] == {"name": "orders_to_zones", "column": "delivery_zone_id", "to": "zones",
                                         "cardinality": "many_to_one"}
-    assert doc["origin_reason"] == "zone FK missing by design (reviewed by ana)"
+    assert doc["origin_reason"] is None
 
 
 def test_relationship_needs_a_certified_model(dirs):
@@ -99,7 +145,7 @@ def test_relationship_needs_a_certified_model(dirs):
 
 
 def test_metric_needs_reference_sql_and_values_row(dirs):
-    _, semantic, reference = dirs
+    _, semantic, reference, _ = dirs
     with pytest.raises(CertifyRefused):
         run(dirs, "metric:gmv", owner="finance")
     (reference / "gmv.sql").write_text("select 1")

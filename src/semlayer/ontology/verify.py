@@ -1,5 +1,5 @@
 from collections import Counter
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -19,7 +19,8 @@ CONSTRAINTS = """
 select c.conname, c.contype,
        array(select a.attname::text from unnest(c.conkey) k join pg_attribute a
              on a.attrelid = c.conrelid and a.attnum = k) as cols,
-       c.confrelid::regclass::text as ref_table,
+       (select n.nspname || '.' || r.relname from pg_class r join pg_namespace n on n.oid = r.relnamespace
+        where r.oid = c.confrelid) as ref_table,
        array(select a.attname::text from unnest(c.confkey) k join pg_attribute a
              on a.attrelid = c.confrelid and a.attnum = k) as ref_cols
 from pg_constraint c
@@ -40,6 +41,7 @@ class Verdict:
 class VerifyReport:
     verdicts: tuple[Verdict, ...]
     summary: dict[str, int]
+    drafts_sha256: dict[str, str] = field(default_factory=dict)
 
 
 def report(verdicts: list[Verdict], certified: Catalog | None) -> VerifyReport:
@@ -59,6 +61,8 @@ def constraints(conn: psycopg.Connection, table: str, types: str) -> list[tuple]
 
 
 def check_key(conn: psycopg.Connection, m: ModelDef) -> Verdict:
+    if not m.primary_key or conn.execute("select to_regclass(%s)", (m.table,)).fetchone()[0] is None:
+        return Verdict("key", m.name, "rejected", "no_constraint", {"table": m.table, "primary_key": m.primary_key})
     cols = sql.SQL(", ").join(map(sql.Identifier, m.primary_key))
     null_any = sql.SQL(" or ").join(sql.SQL("{} is null").format(sql.Identifier(c)) for c in m.primary_key)
     rows, distinct, nulls = conn.execute(sql.SQL(
@@ -106,16 +110,16 @@ def check_relationship(conn: psycopg.Connection, m: ModelDef, r: RelationshipDef
     return Verdict("relationship", name, "accepted", None, evidence)
 
 
-def measure_value(conn: psycopg.Connection, m: ModelDef, measure: MeasureDef) -> Decimal | None:
-    query = sql.SQL("select {agg} from {t}").format(
+def measure_value(conn: psycopg.Connection, m: ModelDef, measure: MeasureDef) -> tuple[Decimal | None, int]:
+    query = sql.SQL("select {agg}, count(*) from {t}").format(
         agg=sql.SQL(AGG_SQL[measure.agg]).format(sql.Identifier(measure.column)), t=ident(m.table))
     params = []
     if measure.filter:
         query += sql.SQL(" where ") + sql.SQL(" and ").join(
             sql.SQL(FILTER_SQL[f.op]).format(sql.Identifier(f.column)) for f in measure.filter)
         params = [list(f.value) if f.op == "in" else f.value for f in measure.filter]
-    value = conn.execute(query, params).fetchone()[0]
-    return None if value is None else Decimal(value)
+    value, rows = conn.execute(query, params).fetchone()
+    return (None if value is None else Decimal(value)), rows
 
 
 def reference_value(conn: psycopg.Connection, path: Path, start: date, end: date) -> Decimal | None:
@@ -134,10 +138,12 @@ def check_metric(conn: psycopg.Connection, metric: MetricDef, models: dict[str, 
     path = ref_dir / f"{metric.name}.sql"
     if not path.exists():
         return Verdict("metric", metric.name, "rejected", "no_reference", evidence)
-    draft = measure_value(conn, model, measure)
+    draft, rows = measure_value(conn, model, measure)
     reference = reference_value(conn, path, **WHOLE_FIXTURE)
     delta = None if draft is None or reference is None else draft - reference
-    evidence |= {"draft": draft, "reference": reference, "delta": delta}
+    evidence |= {"draft": draft, "reference": reference, "delta": delta, "rows": rows}
+    if not rows or draft is None or reference is None:
+        return Verdict("metric", metric.name, "rejected", "no_evidence", evidence)
     if draft != reference:
         return Verdict("metric", metric.name, "rejected", "value_mismatch", evidence)
     return Verdict("metric", metric.name, "accepted", None, evidence)
@@ -163,7 +169,9 @@ def verify(models: list[ModelDef], metrics: list[MetricDef], conn: psycopg.Conne
     verdicts = []
     for m in models:
         cm = known.get(m.name)
-        verdicts.append(compare("key", m.name, m.primary_key, cm.primary_key) if cm else check_key(conn, m))
+        key = check_key(conn, m)
+        verdicts.append(compare("key", m.name, (m.table, m.primary_key), (cm.table, cm.primary_key))
+                        if cm and key.verdict == "accepted" else key)
         certified_rels = {r.name: r for r in cm.relationships} if cm else {}
         for r in m.relationships:
             if r.name in certified_rels:
