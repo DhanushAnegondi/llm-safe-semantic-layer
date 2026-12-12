@@ -13,3 +13,9 @@
   collected (Spark/PG tests moved out of tests/unit, 9595590). M1.7 CLOSED (fix ec79cd2). Running: M1.8 fix round
   (batch_order_ids scoping, touches load/merge.py), reviews M1.3/5/6 (Sonnet), M1.4 (Opus, Neon fallback), M1.9
   (Fable); builders M1.10, M1.11. Pushed to GitHub: dcf89fe only; push after make check green with M1 merged.
+- 2026-12-12 ~22:55 UTC M1 build complete on main and pushed (843ae0a). Review fix rounds closed: M1.3 (zone seed),
+  M1.4 (contract in package, DLQ only on InvalidEvent, delivery-limit -1, persisted breaker), M1.5 (zone orphans
+  raise), M1.6 (red on failed land), M1.8 (batch scoping), M1.9 (7 compiler blockers; cumulative limited to
+  metric_time__day). Lead: SEED_DIR wiring, 0006 is_rainy nullable, module-scoped warehouse fixture, real-compiler
+  RLS test. Evidence: unit 208/1 skip, PG integration 105 passed (throwaway PG), DAG tests 26 in airflow image.
+  Running: M1.10 review (Opus data-reviewer), M1.11 review (Opus code-reviewer). Next: tracer + governor at M1 close, M2.

@@ -543,7 +543,7 @@ def compile(spec: Spec, catalog: Catalog, dialect: Literal["postgres", "bigquery
 ```
 
 `SpecError.kind` enum: `unknown_name`, `unreachable`, `ambiguous`, `bad_grain`, `bad_operator`, `bad_filter_value`,
-`bad_filter_shape`, `bad_order_by`, `bad_metric_filter`, `bad_limit`, `unsupported_for_dialect`.
+`bad_filter_shape`, `bad_order_by`, `bad_metric_filter`, `bad_limit`, `bad_cumulative`, `unsupported_for_dialect`. Time filters take local dates only; `ne`/`not_in` keep NULL keys.
 
 ## 8. Semantic YAML
 
