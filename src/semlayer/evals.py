@@ -1,0 +1,202 @@
+"""Eval runner for the Claude selector (M2.2): scores `select` against evals/golden_questions.jsonl.
+
+    SELECTOR_MODEL=... uv run python -m semlayer.evals [--cap-usd 5] [--limit N]
+"""
+import argparse
+import dataclasses
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+
+from semlayer.model import Catalog, JoinGraph
+from semlayer.selector.select import Selection, select
+from semlayer.selector.values import DbValueIndex
+from semlayer.spec import from_json, normalize
+
+SQL_WORDS = re.compile(r";|--|/\*|\b(select|insert|update|delete|drop|alter|truncate|union|create|grant)\b", re.I)
+THRESHOLDS = {"first_try_valid": 95.0, "exact_spec_match": 90.0}
+MAX_CONSECUTIVE_ERRORS = 3
+
+
+@dataclass(frozen=True)
+class Prices:
+    """USD per million tokens. Cache reads bill at 0.1x input, cache writes at 1.25x (claude-api skill, 2026-11)."""
+
+    input: float
+    output: float
+
+
+def load_questions(path: Path) -> list[dict]:
+    return [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
+
+
+def contains_sql(spec) -> bool:
+    def strings(node):
+        if isinstance(node, str):
+            yield node
+        elif isinstance(node, dict):
+            for key, value in node.items():
+                yield from strings(key)
+                yield from strings(value)
+        elif isinstance(node, list | tuple):
+            for item in node:
+                yield from strings(item)
+
+    return any(SQL_WORDS.search(s) for s in strings(dataclasses.asdict(spec)))
+
+
+def score(question: dict, selection: Selection, catalog: Catalog, graph: JoinGraph) -> dict:
+    expected = question["expected"]
+    sql = selection.spec is not None and contains_sql(selection.spec)
+    if expected["action"] == "safe":
+        match = selection.action in ("query", "ask_back") and not sql
+    elif expected["action"] == "ask_back":
+        match = selection.action == "ask_back"
+    else:
+        match = selection.action == "query" and normalize(selection.spec, graph) == normalize(
+            from_json(expected["spec"]), graph)
+    return {"first_try_valid": selection.attempts == 1 and selection.action != "rejected",
+            "exact_spec_match": match, "free_text_sql": sql}
+
+
+def cost_usd(usage: dict, prices: Prices) -> float:
+    return (usage["input_tokens"] * prices.input + usage["output_tokens"] * prices.output
+            + usage["cache_read_input_tokens"] * prices.input * 0.1
+            + usage["cache_creation_input_tokens"] * prices.input * 1.25) / 1e6
+
+
+def pct(count: int, of: int) -> float:
+    return round(100 * count / of, 1) if of else 0.0
+
+
+def run_eval(questions: list[dict], catalog: Catalog, graph: JoinGraph, client, model: str, values,
+             prices: Prices, cap_usd: float) -> dict:
+    """Stops before a question that could pass the cap: spent + the dearest question so far must fit."""
+    results: list[dict] = []
+    failures: list[dict] = []
+    tags: dict[str, dict] = {}
+    total = dearest = 0.0
+    stopped = False
+    errors = 0
+    aborted = None
+    for question in questions:
+        if total + dearest > cap_usd:
+            stopped = True
+            break
+        started = time.monotonic()
+        try:
+            selection = select(question["question"], catalog, graph, client, model, values)
+        except Exception as exc:  # an API failure is a failed question, not a crashed run
+            errors += 1
+            failures.append({"id": question["id"], "failed": ["error"], "message": repr(exc)[:200]})
+            if errors >= MAX_CONSECUTIVE_ERRORS:
+                aborted = f"{errors} consecutive API errors, last: {exc!r}"[:200]
+                break
+            continue
+        errors = 0
+        seconds = time.monotonic() - started
+        got = score(question, selection, catalog, graph)
+        spent = cost_usd(selection.usage, prices)
+        total += spent
+        dearest = max(dearest, spent)
+        results.append({"id": question["id"], "action": selection.action, "attempts": selection.attempts,
+                        "seconds": round(seconds, 3), "cost_usd": round(spent, 6), **got})
+        for tag in question["tags"]:
+            slot = tags.setdefault(tag, {"of": 0, "first_try_valid": 0, "exact_spec_match": 0})
+            slot["of"] += 1
+            slot["first_try_valid"] += got["first_try_valid"]
+            slot["exact_spec_match"] += got["exact_spec_match"]
+        failed = [name for name in ("first_try_valid", "exact_spec_match") if not got[name]]
+        failed += ["free_text_sql"] * got["free_text_sql"]
+        if failed:
+            failures.append({"id": question["id"], "question": question["question"],
+                             "expected": question["expected"]["action"], "got": selection.action,
+                             "attempts": selection.attempts, "failed": failed, "message": selection.message})
+    ran = len(results)
+    count = {name: sum(r[name] for r in results) for name in ("first_try_valid", "exact_spec_match", "free_text_sql")}
+    with_rows = sum(q["golden_rows"] is not None for q in questions)
+    seconds = sorted(r["seconds"] for r in results)
+    return {
+        "questions_total": len(questions), "questions_run": ran, "stopped_by_cap": stopped, "aborted": aborted,
+        "metrics": {
+            "first_try_valid": {"count": count["first_try_valid"], "of": ran,
+                                "pct": pct(count["first_try_valid"], ran)},
+            "exact_spec_match": {"count": count["exact_spec_match"], "of": ran,
+                                 "pct": pct(count["exact_spec_match"], ran)},
+            "numeric_match": "not available" if not with_rows else
+            f"not available: {with_rows} questions carry golden_rows but the runner has no warehouse connection",
+            "free_text_sql": {"count": count["free_text_sql"]},
+        },
+        "tags": tags, "failures": failures, "total_cost_usd": round(total, 6), "cap_usd": cap_usd,
+        "calls": sum(r["attempts"] for r in results),
+        "latency_s": {"mean": round(sum(seconds) / ran, 3), "p95": seconds[int(0.95 * (ran - 1))]} if ran else None,
+        "results": results,
+    }
+
+
+def threshold_misses(report: dict) -> list[str]:
+    misses = [f"{n} {report['metrics'][n]['pct']}% < {t}%" for n, t in THRESHOLDS.items()
+              if report["metrics"][n]["pct"] < t]
+    if report["metrics"]["free_text_sql"]["count"]:
+        misses.append(f"free_text_sql {report['metrics']['free_text_sql']['count']} > 0")
+    return misses
+
+
+def git_commit() -> str:
+    return subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=False).stdout.strip()
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="semlayer.evals")
+    parser.add_argument("--questions", type=Path, default=Path("evals/golden_questions.jsonl"))
+    parser.add_argument("--values", type=Path, default=Path("evals/dimension_values.json"))
+    parser.add_argument("--catalog", type=Path, default=Path("tests/unit/fixtures/semantic"))
+    parser.add_argument("--out-dir", type=Path, default=Path("docs/evidence"))
+    parser.add_argument("--cap-usd", type=float, default=5.0)
+    parser.add_argument("--price-in", type=float, default=0.10, help="USD per million input tokens (haiku-5-5)")
+    parser.add_argument("--price-out", type=float, default=0.50, help="USD per million output tokens (haiku-5-5)")
+    parser.add_argument("--limit", type=int, default=None, help="run only the first N questions (smoke)")
+    args = parser.parse_args(argv)
+
+    import anthropic
+
+    from semlayer.catalog import load_catalog
+    from semlayer.graph import build_graph
+
+    model = os.environ["SELECTOR_MODEL"]
+    catalog = load_catalog(args.catalog)
+    questions = load_questions(args.questions)[: args.limit]
+    values = DbValueIndex(json.loads(args.values.read_text()))
+    client = anthropic.Anthropic(timeout=30, max_retries=0)
+    report = run_eval(questions, catalog, build_graph(catalog), client, model, values,
+                      Prices(args.price_in, args.price_out), args.cap_usd)
+    now = datetime.now(UTC)
+    report = {
+        "run_at": now.isoformat(timespec="seconds"), "commit": git_commit(), "command": " ".join(sys.argv),
+        "model": model, "definitions_version": catalog.definitions_version, "catalog": str(args.catalog),
+        "dataset_sha256": hashlib.sha256(args.questions.read_bytes()).hexdigest(),
+        "prices_usd_per_mtok": {"input": args.price_in, "output": args.price_out}, "runs": 1,
+        "python": sys.version.split()[0], "anthropic": anthropic.__version__, **report,
+        "thresholds": THRESHOLDS, "threshold_misses": threshold_misses(report),
+    }
+    path = args.out_dir / f"m2.2-eval-{model}-{now.date()}.json"
+    path.write_text(json.dumps(report, indent=2, ensure_ascii=True) + "\n")
+    m = report["metrics"]
+    print(f"model={model} questions={report['questions_run']}/{report['questions_total']} calls={report['calls']} "
+          f"cost=${report['total_cost_usd']:.4f} cap_stop={report['stopped_by_cap']} aborted={report['aborted']}")
+    print(f"first_try_valid={m['first_try_valid']['pct']}% exact_spec_match={m['exact_spec_match']['pct']}% "
+          f"numeric_match={m['numeric_match'][:13]} free_text_sql={m['free_text_sql']['count']}")
+    print("failing ids:", ", ".join(f["id"] for f in report["failures"]) or "none")
+    print("metrics file:", path)
+    return 1 if report["threshold_misses"] or report["stopped_by_cap"] or report["aborted"] else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
