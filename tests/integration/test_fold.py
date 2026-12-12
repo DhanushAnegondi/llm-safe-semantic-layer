@@ -147,3 +147,11 @@ def test_rerun_overwrites_the_staging_output(spark, out_dir):
 
     assert first == second
     assert len(read(out_dir, "orders")) == 1
+
+
+def test_one_refund_id_on_two_events_keeps_the_lowest_event_id_and_counts_a_conflict(spark, out_dir):
+    stats = fold(spark, out_dir, datetime(2026, 12, 19, 1, tzinfo=UTC), LANDING / "conflict")
+
+    assert (stats.lines, stats.parsed, stats.duplicates, stats.payload_conflicts, stats.refunds) == (2, 2, 0, 1, 1)
+    [refund] = read(out_dir, "refunds")
+    assert refund["amount_cents"] == "700"

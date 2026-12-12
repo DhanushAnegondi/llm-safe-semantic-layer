@@ -79,6 +79,10 @@ def merge_hour(
         conn.execute(read_sql("merge_stage"))
         for table, (folder, columns) in COPY_COLUMNS.items():
             copy_csv(conn, table, columns, sorted((fold_dir / folder).glob("part-*.csv")))
+        orphans = conn.execute(read_sql("merge_zone_orphans")).fetchone()
+        for fact, missing in zip(("orders", "items", "refunds"), orphans, strict=True):
+            if missing:
+                raise DQBlock(f"{fact}: {missing} staged rows have no dim_zone row, merge would drop them")
         conn.execute(read_sql("batch_order_ids"))
         conn.execute(read_sql("batch_log_running"), {**params, "rows_in": Jsonb(rows_in), "now": datetime.now(UTC)})
         changed = {}

@@ -116,13 +116,21 @@ def fold_items(events: DataFrame) -> DataFrame:
     )
 
 
-def fold_refunds(events: DataFrame) -> DataFrame:
+def refund_events(events: DataFrame) -> DataFrame:
     return events.filter(F.col("event_type") == "order_refunded").select(
         F.col("payload.refund_id").alias("refund_id"), "order_id", F.col("zone_id").alias("delivery_zone_id"),
         F.col("payload.menu_item_id").alias("menu_item_id"), F.col("payload.reason").alias("reason"),
         F.col("payload.amount_cents").alias("amount_cents"), F.col("event_time").alias("refunded_at"),
-        F.col("payload.order_placed_at").alias("order_placed_at"),
-    ).dropDuplicates(["refund_id"])
+        F.col("payload.order_placed_at").alias("order_placed_at"), "event_id",
+    )
+
+
+def fold_refunds(refund_rows: DataFrame) -> DataFrame:
+    return (
+        refund_rows.groupBy("refund_id")
+        .agg(F.min_by(F.struct(*REFUND_COLUMNS[1:]), "event_id").alias("r"))
+        .select("refund_id", "r.*")
+    )
 
 
 def write_csv(df: DataFrame, path: Path) -> None:
@@ -154,10 +162,14 @@ def fold_hour(spark: SparkSession, files: list[Path], out_dir: Path) -> FoldStat
     seq_conflicts = (
         events.groupBy("order_id", "seq").agg(F.count("*").alias("n")).filter("n > 1").count()
     )
-    orders, items, refunds = fold_orders(events, arrival_hour_of(files)), fold_items(events), fold_refunds(events)
+    refund_rows = refund_events(events)
+    refund_conflicts = refund_rows.groupBy("refund_id").agg(F.count("*").alias("n")).filter("n > 1").count()
+    orders = fold_orders(events, arrival_hour_of(files))
+    items, refunds = fold_items(events), fold_refunds(refund_rows)
     stats = FoldStats(
         lines=counts["lines"], parsed=counts["parsed"], parse_failed=counts["lines"] - counts["parsed"],
-        duplicates=counts["duplicates"], payload_conflicts=counts["payload_conflicts"], seq_conflicts=seq_conflicts,
+        duplicates=counts["duplicates"], payload_conflicts=counts["payload_conflicts"] + refund_conflicts,
+        seq_conflicts=seq_conflicts,
         orders=orders.count(), items=items.count(), refunds=refunds.count(),
     )
     for name, df in (("orders", orders), ("items", items), ("refunds", refunds)):
