@@ -656,6 +656,7 @@ One owner per file (M10): each foodflow package has its own `__main__.py`; `seml
 | `uv run semlayer compile '<spec json>' [--dialect bigquery]`, `semlayer check` | M1.9 functions, M1.11 CLI |
 | `uv run semlayer verify [--certified]`, `semlayer certify <kind>:<name> --owner <o> [--reviewed-by <p> --origin-reason <t>]`, `semlayer ontology token|refresh|convert` | M1.10 functions, M1.11 CLI |
 | `uv run semlayer ask "<question>" --role analyst_northeast` | M1.11 |
+| CI: `scripts/ci/{unit-skips,dags,golden}.sh`, `scripts/ci/engines.sh up|test|down` (jobs in `docs/ci.md`) | M2.3 |
 
 ## 12. Dependencies (M1.1 writes them into `pyproject.toml` once)
 
