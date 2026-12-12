@@ -121,3 +121,20 @@ def test_breaker_stops_collector_on_a_dead_letter_burst(world):
     assert proc.wait(timeout=60) == 65
     assert b"breaker" in proc.stderr.read()
     assert depth(DLQ) == 11
+    _, landing, publish, _ = world
+    assert (landing / "BREAKER_TRIPPED").exists()
+    assert publish(5) == 5
+    again = collector()
+    assert again.wait(timeout=30) == 65
+    assert b"BREAKER_TRIPPED" in again.stderr.read()
+    assert (depth(QUEUE), depth(DLQ)) == (5, 11)
+
+
+def test_crash_returns_never_dead_letter_a_valid_message(world):
+    _, _, publish, _ = world
+    assert publish(1) == 1
+    for _ in range(8):
+        with pika.BlockingConnection(pika.URLParameters(URL)) as conn:
+            method, _props, _body = conn.channel().basic_get(QUEUE, auto_ack=False)
+            assert method is not None
+    assert (depth(QUEUE), depth(DLQ)) == (1, 0)

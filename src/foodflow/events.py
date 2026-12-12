@@ -3,7 +3,7 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 from functools import cache
-from pathlib import Path
+from importlib.resources import files
 from typing import Any
 
 from jsonschema import Draft202012Validator
@@ -18,7 +18,6 @@ EXCHANGE = "orders.events"
 QUEUE = "orders.events.q"
 DLX = "orders.dlx"
 DLQ = "orders.events.dlq"
-CONTRACT = Path(__file__).resolve().parents[2] / "contracts" / "order_event.v1.json"
 
 
 class InvalidEvent(ValueError):
@@ -52,7 +51,7 @@ def to_json(e: Event) -> bytes:
 
 @cache
 def _validator() -> Draft202012Validator:
-    return Draft202012Validator(json.loads(CONTRACT.read_text()))
+    return Draft202012Validator(json.loads((files("foodflow") / "contracts" / "order_event.v1.json").read_text()))
 
 
 def parse(body: bytes) -> Event:
@@ -63,7 +62,10 @@ def parse(body: bytes) -> Event:
     error = best_match(_validator().iter_errors(raw))
     if error is not None:
         raise InvalidEvent(f"{error.json_path} fails {error.validator}")
-    return Event(**{**raw, "event_time": datetime.fromisoformat(raw["event_time"])})
+    try:
+        return Event(**{**raw, "event_time": datetime.fromisoformat(raw["event_time"])})
+    except (ValueError, TypeError) as e:
+        raise InvalidEvent(f"$ fails {type(e).__name__}") from None
 
 
 def declare(channel: Any) -> None:
@@ -72,6 +74,6 @@ def declare(channel: Any) -> None:
     channel.queue_declare(DLQ, durable=True, arguments={"x-queue-type": "quorum"})
     channel.queue_bind(DLQ, DLX)
     channel.queue_declare(QUEUE, durable=True, arguments={
-        "x-queue-type": "quorum", "x-delivery-limit": 5, "x-dead-letter-exchange": DLX,
+        "x-queue-type": "quorum", "x-delivery-limit": -1, "x-dead-letter-exchange": DLX,
         "x-dead-letter-strategy": "at-least-once", "x-overflow": "reject-publish"})
     channel.queue_bind(QUEUE, EXCHANGE, routing_key="order.#")

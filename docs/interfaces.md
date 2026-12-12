@@ -58,7 +58,7 @@ Host ports are high to avoid other projects' containers; M1.1 checks them free b
 
 ## 3. Event contract v1
 
-File: `contracts/order_event.v1.json` (JSON Schema draft 2020-12, M1.4). Python mirror: `foodflow.events`.
+File: `src/foodflow/contracts/order_event.v1.json` (package data, loaded with `importlib.resources`) (JSON Schema draft 2020-12, M1.4). Python mirror: `foodflow.events`.
 
 ```json
 {
@@ -112,7 +112,7 @@ exchange_declare("orders.dlx", "fanout", durable=True)
 queue_declare("orders.events.dlq", durable=True, arguments={"x-queue-type": "quorum"})
 queue_bind("orders.events.dlq", "orders.dlx")
 queue_declare("orders.events.q", durable=True, arguments={
-    "x-queue-type": "quorum", "x-delivery-limit": 5,
+    "x-queue-type": "quorum", "x-delivery-limit": -1,
     "x-dead-letter-exchange": "orders.dlx",
     "x-dead-letter-strategy": "at-least-once", "x-overflow": "reject-publish"})   # last two unverified (RMQ-4)
 queue_bind("orders.events.q", "orders.events", routing_key="order.#")

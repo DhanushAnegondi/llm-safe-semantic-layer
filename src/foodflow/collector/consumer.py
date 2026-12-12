@@ -8,9 +8,11 @@ import pika
 
 from foodflow.collector.landing import HourWriter, floor_hour, recover
 from foodflow.events import DLQ, EXCHANGE, QUEUE, InvalidEvent, declare, parse
+from foodflow.simulator.schedule import write_atomic
 
 log = logging.getLogger(__name__)
 BREAKER_EXIT = 65
+BREAKER_FILE = "BREAKER_TRIPPED"
 CLOSE_EVERY_S = 5.0
 
 
@@ -23,6 +25,11 @@ def connect(url: str) -> tuple[pika.BlockingConnection, pika.adapters.blocking_c
 
 def run(url: str, landing_dir: Path, collector_id: str = "c1", batch_size: int = 200,
         batch_seconds: float = 1.0, dlq_cap: tuple[int, int] = (10, 1000)) -> None:
+    tripped = landing_dir / BREAKER_FILE
+    if tripped.exists():
+        log.error("breaker tripped earlier (%s): fix the producer, run `python -m foodflow.collector dlq-replay "
+                  "--limit N` or inspect %s, then delete %s to start", tripped.read_text().strip(), DLQ, tripped)
+        raise SystemExit(BREAKER_EXIT)
     recover(landing_dir, collector_id, datetime.now(UTC))
     writer = HourWriter(landing_dir, collector_id)
     _, channel = connect(url)
@@ -56,7 +63,9 @@ def run(url: str, landing_dir: Path, collector_id: str = "c1", batch_size: int =
         if sum(dead) > dlq_cap[0]:
             if bodies:
                 flush()
-            log.error("breaker: %d dead letters in the last %d messages", sum(dead), len(dead))
+            reason = f"{sum(dead)} dead letters in the last {len(dead)} messages at {datetime.now(UTC).isoformat()}"
+            write_atomic(tripped, reason.encode())
+            log.error("breaker: %s; wrote %s", reason, tripped)
             raise SystemExit(BREAKER_EXIT)
         if time.monotonic() >= next_close:
             writer.close_hours_before(floor_hour(datetime.now(UTC)))
