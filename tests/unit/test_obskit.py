@@ -4,8 +4,10 @@ import threading
 from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
+import psycopg
 import pytest
 
+import obskit
 from obskit import CheckResult, emit, freshness, missing, volume
 
 T0 = datetime(2026, 7, 1, 0, 0, tzinfo=UTC)
@@ -36,6 +38,12 @@ class AlertConn:
         self.keys = set()
         self.inserted = []
 
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
     def execute(self, query, params):
         key = params[0]
         if key in self.keys:
@@ -43,6 +51,13 @@ class AlertConn:
         self.keys.add(key)
         self.inserted.append(params)
         return Cursor([], rowcount=1)
+
+
+@pytest.fixture
+def conn(monkeypatch):
+    fake = AlertConn()
+    monkeypatch.setattr(obskit.psycopg, "connect", lambda dsn, autocommit: fake)
+    return fake
 
 
 def failing(name="freshness"):
@@ -98,24 +113,22 @@ def test_volume_ok_when_every_hour_meets_the_minimum():
     assert (result.status, result.observed) == ("ok", 3)
 
 
-def test_emit_skips_ok_results_and_returns_new_alert_count():
-    conn = AlertConn()
+def test_emit_skips_ok_results_and_returns_new_alert_count(conn):
     ok = CheckResult("missing", "ok", 0.0, 0.1, {})
-    assert emit([ok, failing()], source="orders_hourly", interval_start=T0, conn=conn) == 1
-    assert [p[0] for p in conn.inserted] == ["orders_hourly:freshness:2026-07-01T00:00:00+00:00"]
+    assert emit([ok, failing()], source="orders_hourly", interval_start=T0, dsn="dsn") == 1
+    assert [p[0] for p in conn.inserted] == ["orders_hourly:freshness:fail:2026-07-01T00:00:00+00:00"]
 
 
-def test_emit_twice_for_same_check_and_interval_is_one_alert():
-    conn = AlertConn()
-    first = emit([failing()], source="orders_hourly", interval_start=T0, conn=conn)
-    again = emit([failing()], source="orders_hourly", interval_start=T0, conn=conn)
-    later = emit([failing()], source="orders_hourly", interval_start=T0 + timedelta(hours=1), conn=conn)
+def test_emit_twice_for_same_check_and_interval_is_one_alert(conn):
+    first = emit([failing()], source="orders_hourly", interval_start=T0, dsn="dsn")
+    again = emit([failing()], source="orders_hourly", interval_start=T0, dsn="dsn")
+    later = emit([failing()], source="orders_hourly", interval_start=T0 + timedelta(hours=1), dsn="dsn")
     assert (first, again, later) == (1, 0, 1)
 
 
-def test_emit_logs_one_json_line_per_new_alert(caplog):
+def test_emit_logs_one_json_line_per_new_alert(caplog, conn):
     caplog.set_level(logging.INFO, logger="obskit")
-    emit([failing()], source="orders_hourly", interval_start=T0, conn=AlertConn())
+    emit([failing()], source="orders_hourly", interval_start=T0, dsn="dsn")
     line = json.loads(caplog.records[0].getMessage())
     assert line["source"] == "orders_hourly" and line["check"] == "freshness" and line["status"] == "fail"
 
@@ -149,14 +162,50 @@ def test_webhook_receives_the_alert_as_json():
     assert received[0]["check"] == "freshness" and received[0]["observed"] == 3.0
 
 
-def test_webhook_is_skipped_for_a_deduplicated_alert():
-    conn = AlertConn()
-    emit([failing()], source="s", interval_start=T0, conn=conn)
-    assert emit([failing()], source="s", interval_start=T0, conn=conn, webhook_url="http://127.0.0.1:9/h") == 0
+def test_webhook_is_skipped_for_a_deduplicated_alert(conn):
+    emit([failing()], source="s", interval_start=T0, dsn="dsn")
+    assert emit([failing()], source="s", interval_start=T0, dsn="dsn", webhook_url="http://127.0.0.1:9/h") == 0
 
 
 @pytest.mark.parametrize("status", ["warn", "fail"])
-def test_emit_stores_status_as_severity(status):
-    conn = AlertConn()
-    emit([CheckResult("missing", status, 0.5, 0.1, {})], source="s", interval_start=T0, conn=conn)
+def test_emit_stores_status_as_severity(status, conn):
+    emit([CheckResult("missing", status, 0.5, 0.1, {})], source="s", interval_start=T0, dsn="dsn")
     assert status in conn.inserted[0]
+
+
+def test_alert_store_failure_is_logged_and_alert_still_delivered(monkeypatch, caplog):
+    def down(dsn, autocommit):
+        raise psycopg.OperationalError("connection refused")
+
+    monkeypatch.setattr(obskit.psycopg, "connect", down)
+    caplog.set_level(logging.INFO, logger="obskit")
+    assert emit([failing()], source="s", interval_start=T0, dsn="dsn") == 1
+    assert any("ops.alert" in r.getMessage() and r.levelno == logging.ERROR for r in caplog.records)
+
+
+def test_warn_then_fail_for_same_interval_are_two_alerts(conn):
+    warn = CheckResult("freshness", "warn", 2.5, 2.0, {})
+    assert emit([warn], source="s", interval_start=T0, dsn="dsn") == 1
+    assert emit([failing()], source="s", interval_start=T0, dsn="dsn") == 1
+
+
+def test_webhook_url_defaults_to_environment(monkeypatch):
+    posted = []
+    monkeypatch.setenv("OBSKIT_WEBHOOK_URL", "http://hook.example/x")
+    monkeypatch.setattr(obskit, "_post_webhook", lambda url, payload: posted.append(url))
+    emit([failing()], source="s", interval_start=T0)
+    assert posted == ["http://hook.example/x"]
+
+
+@pytest.mark.parametrize(
+    ("start", "end"),
+    [
+        (T0 + timedelta(minutes=30), T0 + timedelta(hours=3)),
+        (T0, T0 + timedelta(hours=2, minutes=15)),
+        (T0, T0),
+        (T0 + timedelta(hours=2), T0),
+    ],
+)
+def test_volume_rejects_unaligned_or_empty_windows(start, end):
+    with pytest.raises(ValueError, match="hour"):
+        volume(CannedConn([]), "core.fct_orders", "placed_at", start, end, 1)

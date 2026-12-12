@@ -26,7 +26,7 @@ def fill(conn, rows):
         conn.execute("insert into ops.obs_probe (placed_at, zone, price) values (%s, %s, %s)", (placed_at, zone, price))
 
 
-def test_checks_against_real_rows_and_alerts_land_once(conn):
+def test_checks_against_real_rows_and_alerts_land_once_as_loader(conn, warehouse):
     fill(
         conn,
         [
@@ -51,8 +51,8 @@ def test_checks_against_real_rows_and_alerts_land_once(conn):
     assert results[2].observed == 0.4
     assert results[2].details["shares"] == {"zone": 0.4, "price": 0.2}
 
-    first = emit(results, source="probe", interval_start=T0, conn=conn)
-    again = emit(results, source="probe", interval_start=T0, conn=conn)
+    first = emit(results, source="probe", interval_start=T0, dsn=warehouse["as"]("loader"))
+    again = emit(results, source="probe", interval_start=T0, dsn=warehouse["as"]("loader"))
     stored = conn.execute(
         "select check_name, severity, source from ops.alert where source = %s order by check_name", ("probe",)
     ).fetchall()
