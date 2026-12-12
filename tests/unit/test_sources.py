@@ -7,6 +7,7 @@ from urllib.parse import parse_qs
 import httpx
 import pytest
 
+from foodflow.reference import cli
 from foodflow.sources import SourceDown, datasf, latest_landed, mealdb, osm, weather
 
 FIX = Path(__file__).resolve().parents[1] / "fixtures" / "sources"
@@ -93,14 +94,65 @@ def test_cuisine_of_takes_first_value_lowercased(raw, want):
     assert osm.cuisine_of(raw) == want
 
 
-def test_datasf_parse_ids_follow_sorted_names_and_regions_come_from_the_centroid():
-    rows = datasf.parse(FIX / "datasf.json")
-    assert [(r["zone_id"], r["neighborhood"]) for r in rows] == [(1, "Chinatown"), (2, "Japantown"), (3, "Tenderloin")]
+def test_datasf_parse_takes_ids_from_the_seed_not_from_position_and_regions_from_the_centroid():
+    rows = datasf.parse(FIX / "datasf.json", datasf.read_zone_ids(FIX / "zone_ids.csv"))
+    assert [(r["zone_id"], r["neighborhood"]) for r in rows] == [
+        (4, "Chinatown"),
+        (13, "Japantown"),
+        (36, "Tenderloin"),
+    ]
     assert [r["region"] for r in rows] == ["northeast", "northwest", "northeast"]
     japantown = rows[1]
     assert 37.78 < japantown["centroid_lat"] < 37.79 and -122.44 < japantown["centroid_lon"] < -122.42
     assert 0.05 < japantown["area_km2"] < 1.0
     assert japantown["geojson"]["type"] == "MultiPolygon"
+
+
+def test_committed_zone_seed_keeps_the_ids_of_the_first_capture():
+    ids = datasf.read_zone_ids(Path(__file__).resolve().parents[2] / "seed" / "zone_ids.csv")
+    assert len(ids) == 41 and sorted(ids.values()) == list(range(1, 42))
+    assert (ids["Bayview Hunters Point"], ids["Chinatown"], ids["Japantown"], ids["Tenderloin"]) == (1, 4, 13, 36)
+    assert ids["Western Addition"] == 41
+
+
+@pytest.mark.parametrize(
+    "seed",
+    [
+        {"Chinatown": 4, "Japantown": 13},
+        {"Chinatown": 4, "Japantown": 13, "Tenderloin": 36, "Nowhere": 5},
+        {"Chinatown": 4, "Japan Town": 13, "Tenderloin": 36},
+    ],
+    ids=["new neighborhood", "stale seed entry", "renamed neighborhood"],
+)
+def test_datasf_parse_raises_when_names_and_seed_differ(seed):
+    with pytest.raises(ValueError, match="zone_ids"):
+        datasf.parse(FIX / "datasf.json", seed)
+
+
+def test_datasf_fetch_refuses_a_page_that_hit_the_limit(tmp_path):
+    full = json.dumps({"features": [{"geometry": None, "properties": {"nhood": str(i)}} for i in range(100)]})
+    http, _ = client(lambda r: httpx.Response(200, content=full))
+    with pytest.raises(SourceDown):
+        datasf.fetch(tmp_path, date(2026, 12, 12), http)
+    assert not list(tmp_path.rglob("response.json"))
+
+
+def test_precipitation_null_is_not_rainy_false():
+    assert weather.is_rainy(None) is None
+    assert weather.is_rainy(Decimal("0.0")) is False
+    assert weather.is_rainy(Decimal("0.1")) is True
+
+
+def test_weather_load_picks_the_snapshot_for_the_day_like_the_reference_sources(tmp_path):
+    for label in ("fetch_hour=2026-12-10T05", "fetch_hour=2026-12-11T05", "fetch_hour=2026-12-13T05"):
+        (tmp_path / "weather" / "forecast" / label).mkdir(parents=True)
+        (tmp_path / "weather" / "forecast" / label / "response.json").write_text("{}")
+    got = cli.latest_weather(tmp_path, "forecast", date(2026, 12, 12))
+    assert got.parent.name == "fetch_hour=2026-12-11T05"
+    with pytest.raises(SourceDown):
+        cli.latest_weather(tmp_path, "forecast", date(2026, 12, 9))
+    with pytest.raises(SourceDown):
+        cli.latest_weather(tmp_path, "archive", date(2026, 12, 12))
 
 
 def test_mealdb_parse_joins_category_and_area_by_meal_id():

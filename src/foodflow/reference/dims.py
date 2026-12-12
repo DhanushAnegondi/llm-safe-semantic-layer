@@ -32,7 +32,10 @@ def load_staging(conn: psycopg.Connection, paths: dict[str, Path]) -> dict[str, 
         for r in osm.parse(paths["osm"])
         if r["osm_id"] in wanted
     ]
-    zones = [tuple(Json(z[c]) if c == "geojson" else z[c] for c in ZONE_COLUMNS) for z in datasf.parse(paths["datasf"])]
+    zones = [
+        tuple(Json(z[c]) if c == "geojson" else z[c] for c in ZONE_COLUMNS)
+        for z in datasf.parse(paths["datasf"], datasf.read_zone_ids(paths["zone_ids"]))
+    ]
     meals = [(m["meal_id"], m["name"], m["category"], m["area"]) for m in mealdb.parse(paths["mealdb"])]
     with conn.transaction(), conn.cursor() as cur:
         cur.execute("truncate staging.osm_restaurant, staging.datasf_zone, staging.mealdb_meal")
