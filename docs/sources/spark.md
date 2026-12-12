@@ -64,3 +64,4 @@ fetched: 2026-12-12
 quote: "The JDBC batch size, which determines how many rows to insert per round trip. This can help performance on JDBC drivers. This option applies only to writing."
 also quote: "When `SaveMode.Overwrite` is enabled, this option causes Spark to truncate an existing table instead of dropping and recreating it."
 note: the page documents no save-mode table beyond truncate row; Spark MERGE is not on the SQL guide page (https://spark.apache.org/docs/latest/sql-programming-guide.html): unsupported, and the design merges in Postgres (see postgres.md PG-6).
+note (fact-check M0.2): the same page says PostgresDialect does not support `truncate`, so Overwrite on Postgres drops and recreates the table; write staging with Append after an explicit TRUNCATE instead.
