@@ -1,0 +1,13 @@
+name: menu_items
+table: core.dim_menu_item
+entity: menu_item
+primary_key: [menu_item_id]
+owner: ops-analytics
+status: certified
+version: 1
+origin: auto-ontology
+origin_reason: null
+description: One row per menu item; menu_items -> restaurants is deliberately not certified (design 7).
+dimensions:
+  - {name: category, column: category, type: categorical}
+  - {name: name, column: name, type: categorical}

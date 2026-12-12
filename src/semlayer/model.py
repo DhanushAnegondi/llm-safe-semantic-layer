@@ -101,6 +101,8 @@ class JoinPath:
 @dataclass(frozen=True)
 class JoinGraph:
     edges: Mapping[str, tuple[Hop, ...]]
+    dimensions: Mapping[str, tuple[str, ...]]
+    metric_models: Mapping[str, tuple[str, ...]]
 
 
 @dataclass(frozen=True)

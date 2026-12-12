@@ -1,0 +1,25 @@
+metrics:
+  - {name: orders, type: simple, measure: orders.order_count, unit: count, owner: ops, status: certified, version: 1,
+     origin: auto-ontology, description: Every placed order., synonyms: []}
+  - {name: delivered_orders, type: simple, measure: orders.delivered_count, unit: count, owner: ops, status: certified,
+     version: 1, origin: auto-ontology, description: Delivered population., synonyms: []}
+  - {name: gmv, type: simple, measure: orders.delivered_subtotal, unit: usd_cents, owner: finance, status: certified,
+     version: 3, origin: auto-ontology, description: Food subtotal of delivered orders., synonyms: [sales]}
+  - {name: delivery_fees, type: simple, measure: orders.delivered_fees, unit: usd_cents, owner: finance,
+     status: certified, version: 1, origin: auto-ontology, description: Delivery fees of the delivered population., synonyms: []}
+  - {name: items_ordered, type: simple, measure: order_items.quantity, unit: count, owner: ops, status: certified,
+     version: 1, origin: auto-ontology, description: Units on every placed line., synonyms: []}
+  - {name: ordered_item_value, type: simple, measure: order_items.line_total, unit: usd_cents, owner: finance,
+     status: certified, version: 1, origin: auto-ontology, description: Line totals of every placed line., synonyms: []}
+  - {name: refund_amount, type: simple, measure: refunds.amount, unit: usd_cents, owner: finance, status: certified,
+     version: 1, origin: auto-ontology, description: Refunds by refund day., synonyms: []}
+  - {name: average_order_value, type: ratio, numerator: orders.delivered_subtotal, denominator: orders.delivered_count,
+     unit: usd_cents, owner: finance, status: certified, version: 2, origin: auto-ontology,
+     description: gmv / delivered_orders., synonyms: [aov]}
+  - {name: net_sales, type: derived, expr: "gmv - refund_amount", metrics: [gmv, refund_amount], unit: usd_cents,
+     owner: finance, status: certified, version: 1, origin: human, origin_reason: fixture derived metric,
+     description: gmv minus refunds., synonyms: []}
+  - {name: gmv_rolling_2d, type: cumulative, measure: orders.delivered_subtotal, window_days: 2, unit: usd_cents,
+     owner: finance, status: certified, version: 1, origin: auto-ontology, description: gmv over 2 days., synonyms: []}
+  - {name: draft_metric, type: simple, measure: orders.order_count, unit: count, owner: ops, status: draft,
+     version: 1, origin: auto-ontology, description: Not certified; never loaded by default., synonyms: []}

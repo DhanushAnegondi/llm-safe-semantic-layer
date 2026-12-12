@@ -1,0 +1,26 @@
+name: orders
+table: core.fct_orders
+entity: order
+primary_key: [order_id]
+owner: ops-analytics
+status: certified
+version: 1
+origin: auto-ontology
+origin_reason: null
+description: One row per order.
+relationships:
+  - {name: customer, column: customer_id, to: customers, cardinality: many_to_one}
+  - {name: restaurant, column: restaurant_id, to: restaurants, cardinality: many_to_one}
+  - {name: delivery_zone, column: delivery_zone_id, to: zones, cardinality: many_to_one}
+dimensions:
+  - {name: placed_at, column: placed_at_local, type: time, grains: [day, week, month]}
+  - {name: status, column: status, type: categorical}
+  - {name: distance_m, column: distance_m, type: number}
+measures:
+  - {name: order_count, agg: count, column: order_id, agg_time: placed_at}
+  - {name: delivered_count, agg: count, column: order_id, agg_time: placed_at,
+     filter: [{column: status, op: in, value: [delivered, refunded]}]}
+  - {name: delivered_subtotal, agg: sum, column: subtotal_cents, agg_time: placed_at,
+     filter: [{column: status, op: in, value: [delivered, refunded]}]}
+  - {name: delivered_fees, agg: sum, column: delivery_fee_cents, agg_time: placed_at,
+     filter: [{column: status, op: in, value: [delivered, refunded]}]}

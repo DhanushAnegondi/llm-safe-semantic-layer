@@ -1,0 +1,18 @@
+name: order_items
+table: core.fct_order_items
+entity: order_line
+primary_key: [order_id, line_no]
+owner: ops-analytics
+status: certified
+version: 1
+origin: auto-ontology
+origin_reason: null
+description: One row per order line.
+relationships:
+  - {name: order, column: order_id, to: orders, cardinality: many_to_one}
+  - {name: menu_item, column: menu_item_id, to: menu_items, cardinality: many_to_one}
+dimensions:
+  - {name: placed_at, column: placed_at_local, type: time, grains: [day, week, month]}
+measures:
+  - {name: quantity, agg: sum, column: quantity, agg_time: placed_at}
+  - {name: line_total, agg: sum, column: line_total_cents, agg_time: placed_at}
