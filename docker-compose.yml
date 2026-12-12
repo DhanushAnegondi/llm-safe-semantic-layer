@@ -1,0 +1,321 @@
+name: ai02
+
+x-airflow: &airflow
+  build:
+    context: .
+    dockerfile: docker/airflow.Dockerfile
+  image: ai02/airflow:3.4.1
+  user: "${HOST_UID:-1000}:0"
+  restart: unless-stopped
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg://airflow:${AIRFLOW_DB_PASSWORD}@postgres:5432/airflow
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW__CORE__FERNET_KEY}
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW__API_AUTH__JWT_SECRET}
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-apiserver:8080/execution/
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    WH_LOADER_DSN: ${WH_LOADER_DSN}
+    RABBITMQ_URL: ${RABBITMQ_URL}
+    LANDING_DIR: ${LANDING_DIR}
+    STAGING_DIR: ${STAGING_DIR}
+    SPARK_REMOTE: ${SPARK_REMOTE}
+    AO_API_URL: ${AO_API_URL}
+    AO_TOKEN_FILE: ${AO_TOKEN_FILE}
+    SEMANTIC_DIR: /opt/airflow/semantic
+    DQ_CHECKS_DIR: /opt/airflow/dq/checks
+    OBSKIT_WEBHOOK_URL: ${OBSKIT_WEBHOOK_URL:-}
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ./dq:/opt/airflow/dq:ro
+    - ./semantic:/opt/airflow/semantic:ro
+    - ./data/landing:${LANDING_DIR}:ro
+    - ./data/staging:${STAGING_DIR}:ro
+    - ./data/secrets:/data/secrets:ro
+    - airflow-logs:/opt/airflow/logs
+  depends_on: &airflow-deps
+    postgres:
+      condition: service_healthy
+    airflow-init:
+      condition: service_completed_successfully
+
+x-ao-env: &ao-env
+  POSTGRES_HOST: ao-postgres
+  POSTGRES_PORT: "5432"
+  POSTGRES_USER: postgres
+  POSTGRES_PASSWORD: ${AO_DB_PASSWORD}
+  POSTGRES_DATABASE: auto_ontology
+  DEFAULT_MODELS_API_KEY: ${NVIDIA_API_KEY}
+  DEFAULT_MODELS_ENDPOINT: https://integrate.api.nvidia.com/v1
+  DEFAULT_MODELS_MODEL: nvidia/nemotron-3.5-lightning-30b-a3b
+  REASONING_API_KEY: ${NVIDIA_API_KEY}
+  REASONING_ENDPOINT: https://integrate.api.nvidia.com/v1
+  REASONING_MODEL: nvidia/nemotron-3.5-lightning-30b-a3b
+  NON_REASONING_API_KEY: ${NVIDIA_API_KEY}
+  NON_REASONING_ENDPOINT: https://integrate.api.nvidia.com/v1
+  NON_REASONING_MODEL: nvidia/nemotron-3.5-lightning-30b-a3b
+  EMBED_API_KEY: ${NVIDIA_API_KEY}
+  EMBED_ENDPOINT: ${EMBED_ENDPOINT}
+  EMBED_MODEL: ${EMBED_MODEL}
+  RERANK_API_KEY: ${NVIDIA_API_KEY}
+  RERANK_ENDPOINT: ${RERANK_ENDPOINT}
+  RERANK_MODEL: ${RERANK_MODEL}
+  APP_URL: ${APP_URL}
+  AUTH_SECRET: ${AUTH_SECRET}
+  AUTO_ONTOLOGY_ADMIN_EMAIL: ${AUTO_ONTOLOGY_ADMIN_EMAIL}
+  AUTO_ONTOLOGY_ADMIN_PASSWORD: ${AUTO_ONTOLOGY_ADMIN_PASSWORD}
+  INGESTION_SERVICE_URL: http://ao-ingestion:3002
+  PYTHON_API_URL: http://ao-backend:3001
+
+services:
+  postgres:
+    image: postgres:17.12
+    restart: unless-stopped
+    mem_limit: 640m
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "warehouse"]
+      interval: 10s
+      retries: 5
+      start_period: 10s
+
+  ao-postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    mem_limit: 384m
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${AO_DB_PASSWORD}
+      POSTGRES_DB: auto_ontology
+    volumes:
+      - ao-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "auto_ontology"]
+      interval: 10s
+      retries: 5
+      start_period: 10s
+
+  rabbitmq:
+    image: rabbitmq:4.3-alpine
+    hostname: rabbitmq
+    restart: unless-stopped
+    mem_limit: 384m
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+    ports:
+      - "127.0.0.1:55672:5672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  spark-connect:
+    image: apache/spark:4.3.0
+    restart: unless-stopped
+    mem_limit: 1250m
+    user: "185:0"
+    environment:
+      SPARK_NO_DAEMONIZE: "1"
+      HOME: /tmp
+    command:
+      - /opt/spark/sbin/start-connect-server.sh
+      - --master
+      - local[2]
+      - --driver-memory
+      - 768m
+      - --conf
+      - spark.ui.enabled=false
+      - --conf
+      - spark.jars.ivy=/tmp/ivy
+    volumes:
+      - ./data/landing:${LANDING_DIR}:ro
+      - ./data/staging:${STAGING_DIR}
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/15002'"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 40s
+
+  airflow-init:
+    <<: *airflow
+    restart: "no"
+    command: version
+    environment:
+      <<: *airflow-env
+      _AIRFLOW_DB_MIGRATE: "true"
+      _AIRFLOW_WWW_USER_CREATE: "true"
+      _AIRFLOW_WWW_USER_USERNAME: airflow
+      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  airflow-apiserver:
+    <<: *airflow
+    command: api-server
+    mem_limit: 384m
+    ports:
+      - "127.0.0.1:58080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  airflow-scheduler:
+    <<: *airflow
+    command: scheduler
+    mem_limit: 704m
+    depends_on:
+      <<: *airflow-deps
+      spark-connect:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", 'airflow jobs check --job-type SchedulerJob --hostname "$${HOSTNAME}"']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  airflow-dag-processor:
+    <<: *airflow
+    command: dag-processor
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", 'airflow jobs check --job-type DagProcessorJob --hostname "$${HOSTNAME}"']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  ao-migrate:
+    image: auto-ontology:latest
+    pull_policy: never
+    restart: "no"
+    command: ["migrate"]
+    environment: *ao-env
+    depends_on:
+      ao-postgres:
+        condition: service_healthy
+
+  ao-frontend-migrate:
+    image: auto-ontology-frontend:latest
+    pull_policy: never
+    restart: "no"
+    working_dir: /app/migrate
+    command: ["sh", "prisma/migrate.sh"]
+    environment: *ao-env
+    depends_on:
+      ao-postgres:
+        condition: service_healthy
+
+  ao-ingestion:
+    image: auto-ontology:latest
+    pull_policy: never
+    restart: unless-stopped
+    mem_limit: 640m
+    command: ["ingestion_service"]
+    environment: *ao-env
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:3002/health/live', timeout=3).status == 200 else 1)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      ao-migrate:
+        condition: service_completed_successfully
+
+  ao-backend:
+    image: auto-ontology:latest
+    pull_policy: never
+    restart: unless-stopped
+    mem_limit: 640m
+    environment: *ao-env
+    depends_on:
+      ao-migrate:
+        condition: service_completed_successfully
+      ao-frontend-migrate:
+        condition: service_completed_successfully
+      ao-ingestion:
+        condition: service_healthy
+
+  ao-frontend:
+    image: auto-ontology-frontend:latest
+    pull_policy: never
+    restart: unless-stopped
+    mem_limit: 512m
+    environment: *ao-env
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      ao-backend:
+        condition: service_healthy
+      ao-frontend-migrate:
+        condition: service_completed_successfully
+
+  simulator:
+    profiles: [app]
+    build:
+      context: .
+      dockerfile: docker/app.Dockerfile
+    image: ai02/app:latest
+    restart: unless-stopped
+    mem_limit: 160m
+    user: "${HOST_UID:-1000}:0"
+    command: ["python", "-m", "foodflow.simulator", "live"]
+    environment:
+      RABBITMQ_URL: ${RABBITMQ_URL}
+      WH_SIM_DSN: ${WH_SIM_DSN}
+      SIM_DIR: ${SIM_DIR}
+      SIM_SEED: ${SIM_SEED}
+      SIM_HISTORY_DAYS: ${SIM_HISTORY_DAYS}
+      SIM_ORDERS_PER_DAY: ${SIM_ORDERS_PER_DAY}
+    volumes:
+      - ./data/sim:${SIM_DIR}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  collector:
+    profiles: [app]
+    image: ai02/app:latest
+    restart: unless-stopped
+    mem_limit: 96m
+    user: "${HOST_UID:-1000}:0"
+    command: ["python", "-m", "foodflow.collector", "run"]
+    environment:
+      RABBITMQ_URL: ${RABBITMQ_URL}
+      LANDING_DIR: ${LANDING_DIR}
+    volumes:
+      - ./data/landing:${LANDING_DIR}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  ao-postgres-data:
+  rabbitmq-data:
+  airflow-logs:
