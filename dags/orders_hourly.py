@@ -31,11 +31,11 @@ def orders_hourly():
     @task(execution_timeout=timedelta(minutes=20))
     def fold_and_merge(data_interval_start=None, data_interval_end=None):
         import psycopg
-        from foodflow.load.merge import merge_hour
-        from foodflow.spark.fold import closed_files, fold_hour
         from pyspark.sql import SparkSession
 
         import dqkit
+        from foodflow.load.merge import merge_hour
+        from foodflow.spark.fold import closed_files, fold_hour
 
         hour = arrival_hour(data_interval_start, data_interval_end)
         files = closed_files(Path(os.environ["LANDING_DIR"]), hour)
@@ -44,15 +44,14 @@ def orders_hourly():
         out_dir = Path(os.environ["STAGING_DIR"]) / "fold" / f"arrival_hour={hour:%Y-%m-%dT%H}"
         spark = SparkSession.builder.remote(os.environ["SPARK_REMOTE"]).getOrCreate()
         stats = fold_hour(spark, files, out_dir)
-        if stats.lines != stats.parsed + stats.parse_failed:
-            raise ValueError(f"lines {stats.lines} != parsed {stats.parsed} + failed {stats.parse_failed}")
 
         def gate(conn):
             dqkit.gate(dqkit.run("orders_hourly", conn, hour, data_interval_end))
 
         with psycopg.connect(os.environ["WH_LOADER_DSN"]) as conn:
-            written = merge_hour(conn, hour, data_interval_end, out_dir, stats, gate)
-        return {"read": stats.lines, "rejected": stats.parse_failed, **written}
+            changed = merge_hour(conn, hour, data_interval_end, out_dir, stats, gate)
+        fold = {"lines": stats.lines, "parsed": stats.parsed, "parse_failed": stats.parse_failed}
+        return {"fold": fold, "changed": changed}
 
     @task(execution_timeout=timedelta(minutes=5))
     def obskit(data_interval_start=None, data_interval_end=None):

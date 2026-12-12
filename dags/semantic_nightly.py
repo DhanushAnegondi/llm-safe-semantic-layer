@@ -6,8 +6,6 @@ from zoneinfo import ZoneInfo
 from airflow.sdk import dag, task
 from airflow.timetables.interval import CronDataIntervalTimetable
 
-DRAFTS_DIR = Path("/data/semantic/drafts")
-
 
 def la_day(data_interval_end) -> date:
     return data_interval_end.astimezone(ZoneInfo("America/Los_Angeles")).date() - timedelta(days=1)
@@ -76,7 +74,8 @@ def semantic_nightly():
         token = Path(os.environ["AO_TOKEN_FILE"]).read_text().strip()
         client = AOClient(os.environ["AO_API_URL"], token)
         with psycopg.connect(os.environ["WH_LOADER_DSN"]) as conn:
-            refresh(client, conn, DRAFTS_DIR, la_day(data_interval_end), reference_sql_dir())
+            drafts = Path(os.environ["SEMANTIC_DRAFTS_DIR"])
+            refresh(client, conn, drafts, la_day(data_interval_end), reference_sql_dir())
 
     verify_certified() >> golden_drift() >> refresh_value_index() >> ontology_refresh()
 

@@ -38,6 +38,7 @@ America/Los_Angeles (constant `BUSINESS_TZ` in `foodflow.events`). Money is `int
 | `AO_API_URL` | ontology bridge, eval | `http://ao-frontend:3000` (C-17) |
 | `AO_TOKEN_FILE` | ontology bridge | `/data/secrets/ao_token` (0600, git-ignored) |
 | `SEMANTIC_DIR` | semlayer | `semantic` |
+| `SEMANTIC_DRAFTS_DIR` | `semantic_nightly` ontology refresh output | `/data/semantic/drafts` |
 | `SELECTOR_MODEL` | selector | `claude-haiku-5-5` (CL-1); second value `claude-sonnet-5-5` |
 | `DQ_CHECKS_DIR` | dqkit | `dq/checks` |
 | `OBSKIT_WEBHOOK_URL` | obskit | empty = webhook sink off |
