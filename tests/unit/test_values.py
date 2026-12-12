@@ -2,15 +2,20 @@ import json
 import types
 from pathlib import Path
 
+import pytest
+
 from semlayer.catalog import load_catalog
 from semlayer.compiler import compile
 from semlayer.graph import build_graph
+from semlayer.model import SpecError
 from semlayer.selector.select import select
 from semlayer.selector.values import DbValueIndex
+from semlayer.spec import from_json
+from semlayer.validate import validate
 
 CATALOG = load_catalog(Path(__file__).parent / "fixtures" / "semantic")
-INDEX = DbValueIndex({"region": ["northeast", "northwest", "southeast", "southwest"],
-                      "status": ["placed", "delivered", "cancelled", "refunded"]})
+INDEX = DbValueIndex({"zones.region": ["northeast", "northwest", "southeast", "southwest"],
+                      "orders.status": ["placed", "delivered", "cancelled", "refunded"]})
 
 
 class OneReply:
@@ -31,10 +36,10 @@ def region_filter(value):
 
 
 def test_canonical_is_case_insensitive_exact_and_nearest_uses_difflib():
-    assert INDEX.canonical("region", "NorthEast") == "northeast"
-    assert INDEX.canonical("region", "north") is None
+    assert INDEX.canonical("zones.region", "NorthEast") == "northeast"
+    assert INDEX.canonical("zones.region", "north") is None
     assert INDEX.canonical("cuisine", "thai") is None
-    assert INDEX.nearest("region", "nrtheast", n=1) == ["northeast"]
+    assert INDEX.nearest("zones.region", "nrtheast", n=1) == ["northeast"]
 
 
 def test_orders_in_northeast_filters_on_the_stored_value():
@@ -50,3 +55,15 @@ def test_unknown_value_asks_back_with_nearest_values():
     sel = select("orders in Northest", CATALOG, build_graph(CATALOG), client, "claude-haiku-5-5", INDEX)
     assert sel.action == "ask_back" and client.calls == 1
     assert "northeast" in sel.message and "northwest" in sel.message
+
+
+def test_values_are_scoped_to_the_model_that_owns_the_dimension():
+    index = DbValueIndex({"restaurants.name": ["Taqueria"], "menu_items.name": ["Burrito"]})
+    spec = from_json({"metrics": ["orders"], "filters": [{"dimension": "restaurant__name", "op": "eq",
+                                                          "values": ["burrito"]}]})
+    with pytest.raises(SpecError) as caught:
+        validate(spec, CATALOG, build_graph(CATALOG), index)
+    assert caught.value.kind == "bad_filter_value"
+    ok = from_json({"metrics": ["orders"], "filters": [{"dimension": "restaurant__name", "op": "eq",
+                                                        "values": ["taqueria"]}]})
+    assert validate(ok, CATALOG, build_graph(CATALOG), index).filters[0].values == ("Taqueria",)

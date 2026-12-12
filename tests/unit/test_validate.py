@@ -19,7 +19,7 @@ class StatusValues:
     known = ("cancelled", "delivered", "refunded", "rejected")
 
     def canonical(self, dimension: str, value: str) -> str | None:
-        return value.lower() if dimension == "status" and value.lower() in self.known else None
+        return value.lower() if dimension == "orders.status" and value.lower() in self.known else None
 
     def nearest(self, dimension: str, value: str, n: int = 3) -> list[str]:
         return ["delivered"]

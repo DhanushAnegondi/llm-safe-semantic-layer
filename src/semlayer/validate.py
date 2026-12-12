@@ -32,12 +32,12 @@ def validate(spec: Spec, catalog: Catalog, graph: JoinGraph, values: ValueIndex 
     for ref in spec.group_by:
         if ref.startswith(METRIC_TIME):
             _check_grain(catalog, measures, ref.removeprefix(METRIC_TIME))
-        elif _dimension(catalog, graph, models, ref).type == "time":
+        elif _dimension(catalog, graph, models, ref)[1].type == "time":
             raise SpecError("bad_grain", f"group time by metric_time__<grain>, not {ref}")
     cumulative = [m for m in spec.metrics if catalog.metrics[m].type == "cumulative"]
     if cumulative and (spec.time_range is None or spec.group_by != (CUMULATIVE_KEY,)):
         raise SpecError("bad_cumulative", f"{cumulative} need a time_range and group_by exactly [{CUMULATIVE_KEY}]")
-    filters = tuple(_checked_filter(f, _dimension(catalog, graph, models, f.dimension), values) for f in spec.filters)
+    filters = tuple(_checked_filter(f, *_dimension(catalog, graph, models, f.dimension), values) for f in spec.filters)
     _check_outputs(spec)
     return normalize(dataclasses.replace(spec, filters=filters), graph)
 
@@ -61,13 +61,14 @@ def _check_grain(catalog: Catalog, measures: list[str], grain: str) -> None:
         raise SpecError("bad_grain", f"measures {refused} do not allow grain {grain}")
 
 
-def _dimension(catalog: Catalog, graph: JoinGraph, models: list[str], reference: str) -> DimensionDef:
+def _dimension(catalog: Catalog, graph: JoinGraph, models: list[str], reference: str) -> tuple[str, DimensionDef]:
     if reference.split("__")[-1] not in {d for dims in graph.dimensions.values() for d in dims}:
         raise SpecError("unknown_name", f"dimension {reference} is not certified")
     found = {_end_model(path): dimension_of(catalog, path) for path in (resolve(graph, m, reference) for m in models)}
     if len(found) > 1:
         raise SpecError("ambiguous", f"{reference} names different dimensions per model", tuple(sorted(found)))
-    return next(iter(found.values()))
+    model, dimension = next(iter(found.items()))
+    return f"{model}.{dimension.name}", dimension
 
 
 def _end_model(path: JoinPath) -> str:
@@ -78,7 +79,7 @@ def dimension_of(catalog: Catalog, path: JoinPath) -> DimensionDef:
     return next(d for d in catalog.models[_end_model(path)].dimensions if d.name == path.dimension)
 
 
-def _checked_filter(f: Filter, dimension: DimensionDef, values: ValueIndex | None) -> Filter:
+def _checked_filter(f: Filter, key: str, dimension: DimensionDef, values: ValueIndex | None) -> Filter:
     if f.op not in OPS_BY_TYPE[dimension.type]:
         raise SpecError("bad_operator", f"{f.op} is not allowed on {dimension.type} dimension {f.dimension}")
     low, high = VALUE_COUNTS.get(f.op, (1, 1))
@@ -90,10 +91,10 @@ def _checked_filter(f: Filter, dimension: DimensionDef, values: ValueIndex | Non
         return f
     canonical = []
     for text in f.values:
-        found = values.canonical(f.dimension.split("__")[-1], text)
+        found = values.canonical(key, text)
         if found is None:
             raise SpecError("bad_filter_value", f"{text!r} is not a value of {f.dimension}",
-                            tuple(values.nearest(f.dimension.split("__")[-1], text)))
+                            tuple(values.nearest(key, text)))
         canonical.append(found)
     return dataclasses.replace(f, values=tuple(canonical))
 

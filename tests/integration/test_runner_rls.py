@@ -167,9 +167,9 @@ def test_value_index_refresh_as_loader_and_load_as_runner(db, warehouse):
         assert refresh_value_index(conn, catalog) == 5  # rerun replaces, never duplicates
     with psycopg.connect(db["runner"]) as conn:
         index = load_value_index(conn)
-    assert index.canonical("region", "NorthEast") == "northeast"
-    assert index.canonical("status", "DELIVERED") == "delivered"
-    assert index.nearest("neighborhood", "Misson", 1) == ["Mission"]
+    assert index.canonical("zones.region", "NorthEast") == "northeast"
+    assert index.canonical("orders.status", "DELIVERED") == "delivered"
+    assert index.nearest("zones.neighborhood", "Misson", 1) == ["Mission"]
 
 
 def test_execution_refuses_stacked_statements(db, compile_sql):

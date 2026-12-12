@@ -15,7 +15,7 @@ on conflict do nothing
 
 
 class DbValueIndex:
-    """Keyed by bare dimension name, the key semlayer.validate looks up: every path to zones.region shares one set."""
+    """Keyed by <model>.<dimension>: all paths to zones.region share one set; names never pool across models."""
 
     def __init__(self, values: Mapping[str, Iterable[str]]) -> None:
         self._by_lower = {dimension: {v.lower(): v for v in vals} for dimension, vals in values.items()}
@@ -43,6 +43,6 @@ def refresh_value_index(conn: psycopg.Connection, catalog: Catalog) -> int:
         for model in sorted(catalog.models.values(), key=lambda m: m.name):
             for dimension in (d for d in model.dimensions if d.type == "categorical"):
                 inserted += conn.execute(sql.SQL(INSERT).format(
-                    name=sql.Literal(dimension.name), column=sql.Identifier(dimension.column),
+                    name=sql.Literal(f"{model.name}.{dimension.name}"), column=sql.Identifier(dimension.column),
                     table=sql.Identifier(*model.table.split(".")))).rowcount
     return inserted
