@@ -89,7 +89,12 @@ def run_spec(spec: Spec, caller_role: str, catalog: Catalog, dsn: str, timeout_m
 def ask(question: str, caller_role: str, catalog: Catalog, client: anthropic.Anthropic, model: str,
         dsn: str) -> Answer | Selection:
     """caller_role is asserted by the trusted entry point (CLI --role in the demo), not authenticated."""
-    selection = select(question, catalog, build_graph(catalog), client, model, values=None)
+    try:
+        selection = select(question, catalog, build_graph(catalog), client, model, values=None)
+    except Exception as exc:  # an LLM failure is audited too, then re-raised
+        with psycopg.connect(dsn, autocommit=True) as conn:
+            write_audit(conn, caller_role, "error", question, error=repr(exc))
+        raise
     if selection.action != "query":
         with psycopg.connect(dsn, autocommit=True) as conn:
             write_audit(conn, caller_role, selection.action, question, error=selection.message)

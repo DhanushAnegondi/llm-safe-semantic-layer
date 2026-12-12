@@ -4,7 +4,9 @@ import json
 import logging
 import time
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 import anthropic
 
@@ -56,7 +58,9 @@ def select(question: str, catalog: Catalog, graph: JoinGraph, client: anthropic.
     system = system_prompt(catalog, graph)
     schema = output_schema(catalog, graph)
     prefix_hash = hashlib.sha256((system + json.dumps(schema)).encode()).hexdigest()[:16]
-    messages: list[dict] = [{"role": "user", "content": f"<question>{question.replace('<', '&lt;')}</question>"}]
+    today = datetime.now(ZoneInfo("America/Los_Angeles")).date()
+    question_text = f"Today is {today}.\n<question>{question.replace('<', '&lt;')}</question>"
+    messages: list[dict] = [{"role": "user", "content": question_text}]
     usage = dict.fromkeys(USAGE_FIELDS, 0)
     reason = ""
     for attempt in (1, 2):
@@ -86,7 +90,7 @@ def select(question: str, catalog: Catalog, graph: JoinGraph, client: anthropic.
         if response.stop_reason in ("refusal", "max_tokens"):
             return Selection("rejected", None, "llm_refusal" if response.stop_reason == "refusal" else "llm_truncated",
                              attempt, usage)
-        text = next(b.text for b in response.content if b.type == "text")
+        text = next((b.text for b in response.content if b.type == "text"), "")
         try:
             obj = lowercase_names(json.loads(text))
             if obj["action"] == "ask_back" or obj["clarification"]:

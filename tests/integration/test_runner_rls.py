@@ -9,13 +9,22 @@ import pytest
 
 from semlayer.model import Catalog, Compiled, Spec
 
-REAL_M19 = all(importlib.util.find_spec(f"semlayer.{m}") for m in ("compiler", "graph", "catalog"))
+
+def real(name: str, attr: str) -> bool:
+    try:
+        return callable(getattr(importlib.import_module(name), attr, None))
+    except ModuleNotFoundError:
+        return False
+
+
+REAL_M19 = real("semlayer.compiler", "compile") and real("semlayer.catalog", "load_catalog")
 # M1.9 writes these in parallel; a placeholder lets the runner import before they land.
 for _name, _attrs in {"semlayer.compiler": ["compile"], "semlayer.graph": ["build_graph", "references"],
                       "semlayer.spec": ["from_json"], "semlayer.validate": ["validate"]}.items():
-    if importlib.util.find_spec(_name) is None and _name not in sys.modules:
+    if _name not in sys.modules and importlib.util.find_spec(_name) is None:
         sys.modules[_name] = types.ModuleType(_name)
-        for _attr in _attrs:
+    for _attr in _attrs:
+        if _name in sys.modules and not hasattr(sys.modules[_name], _attr):
             setattr(sys.modules[_name], _attr, None)
 
 from semlayer import runner  # noqa: E402
@@ -144,6 +153,18 @@ def test_ask_audits_an_ask_back_and_runs_a_query(db, compile_sql, monkeypatch):
     assert first.action == "ask_back" and second.rows == [("northeast", 3)]
     assert [(r[3], r[7], r[8]) for r in audits(db, before)] == [
         ("ask_back", "orders by region", "Which region path?"), ("ok", "orders by region", None)]
+
+
+def test_ask_audits_an_llm_failure(db, monkeypatch):
+    def broken_select(*args, **kwargs):
+        raise RuntimeError("llm down")
+    monkeypatch.setattr(runner, "build_graph", lambda catalog: None)
+    monkeypatch.setattr(runner, "select", broken_select)
+    before = last_id(db)
+    with pytest.raises(RuntimeError):
+        runner.ask("gmv", "admin", CATALOG, None, "claude-haiku-5-5", db["runner"])
+    (row,) = audits(db, before)
+    assert row[3] == "error" and "llm down" in row[8]
 
 
 @pytest.mark.skipif(not REAL_M19, reason="semlayer.compiler/graph/catalog (M1.9) not merged into this branch yet")
