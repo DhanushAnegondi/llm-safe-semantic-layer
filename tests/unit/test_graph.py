@@ -1,4 +1,5 @@
 import dataclasses
+import shutil
 from pathlib import Path
 
 import pytest
@@ -100,3 +101,26 @@ def test_untyped_relationship_is_not_traversed():
     assert resolve(build_graph(untyped), "order_items", "restaurant__zone__region").name == (
         "order__restaurant__zone__region"
     )
+
+
+def test_relationship_must_cover_the_targets_whole_key():
+    partial = with_relationship(CATALOG, "refunds", RelationshipDef("line", "order_id", "order_items", "many_to_one"))
+    with pytest.raises(ValueError, match="primary key"):
+        build_graph(partial)
+
+
+def test_definitions_version_includes_loaded_statuses():
+    assert load_catalog(FIXTURE, frozenset({"certified", "draft"})).definitions_version != CATALOG.definitions_version
+
+
+def test_derived_metric_over_cumulative_fails_the_load(tmp_path):
+    copy = tmp_path / "semantic"
+    shutil.copytree(FIXTURE, copy)
+    with (copy / "metrics.yaml").open("a") as metrics:
+        metrics.write(
+            "  - {name: rolling_net, type: derived, expr: gmv_rolling_2d - refund_amount, metrics: [gmv_rolling_2d, "
+            "refund_amount], unit: usd_cents, owner: finance, status: certified, version: 1, origin: human, "
+            "origin_reason: attack, description: x, synonyms: []}\n"
+        )
+    with pytest.raises(ValueError, match="cumulative"):
+        load_catalog(copy)

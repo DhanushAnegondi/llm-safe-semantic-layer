@@ -11,7 +11,7 @@ from semlayer.model import Catalog, DimensionDef, FilterDef, MeasureDef, MetricD
 def load_catalog(semantic_dir: Path, statuses: frozenset[str] = frozenset({"certified"})) -> Catalog:
     validator = jsonschema.Draft202012Validator(json.loads((semantic_dir / "schema.json").read_text()))
     files = sorted(semantic_dir.glob("models/*.yaml")) + [semantic_dir / "metrics.yaml"]
-    digest = hashlib.sha256()
+    digest = hashlib.sha256(",".join(sorted(statuses)).encode())
     docs = []
     for path in files:
         raw = path.read_bytes()
@@ -29,6 +29,8 @@ def load_catalog(semantic_dir: Path, statuses: frozenset[str] = frozenset({"cert
         missing = set(metric.metrics) - set(metrics)
         if missing:
             raise ValueError(f"metric {metric.name}: metrics {sorted(missing)} are not loaded")
+        if any(metrics[part].type == "cumulative" for part in metric.metrics):
+            raise ValueError(f"derived metric {metric.name} may not reference a cumulative metric")
     return Catalog(models, metrics, "sha256:" + digest.hexdigest())
 
 
