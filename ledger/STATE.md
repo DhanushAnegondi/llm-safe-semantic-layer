@@ -9,3 +9,7 @@
   (20 RLS tests; review SHIP WITH FIXES, shared-cluster findings downgraded). M1.1 built (5490f0b): 10 services healthy,
   ~2.3 GB resident, limits total 6,178 MB (dag-processor/apiserver raised to 384m after OOM 137), Spark Connect 4.3.0
   round trip, restart persistence proven. Lead verified: compose ps, migrate no-op, RLS 20/20 on the stack Postgres.
+- 2026-12-12 ~22:40 UTC wave 2 merged (M1.3-M1.9) on main: unit 145 passed / 1 skipped, ruff clean, 119 integration
+  collected (Spark/PG tests moved out of tests/unit, 9595590). M1.7 CLOSED (fix ec79cd2). Running: M1.8 fix round
+  (batch_order_ids scoping, touches load/merge.py), reviews M1.3/5/6 (Sonnet), M1.4 (Opus, Neon fallback), M1.9
+  (Fable); builders M1.10, M1.11. Pushed to GitHub: dcf89fe only; push after make check green with M1 merged.
