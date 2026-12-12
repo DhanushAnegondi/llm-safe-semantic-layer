@@ -1,0 +1,13 @@
+name: zones
+table: core.dim_zone
+entity: zone
+primary_key: [zone_id]
+owner: ops-analytics
+status: certified
+version: 1
+origin: auto-ontology
+origin_reason: null
+description: One row per delivery zone.
+dimensions:
+  - {name: region, column: region, type: categorical}
+  - {name: neighborhood, column: neighborhood, type: categorical}

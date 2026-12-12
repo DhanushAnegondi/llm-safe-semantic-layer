@@ -1,0 +1,16 @@
+name: restaurants
+table: core.dim_restaurant
+entity: restaurant
+primary_key: [restaurant_id]
+owner: ops-analytics
+status: certified
+version: 1
+origin: auto-ontology
+origin_reason: null
+description: One row per restaurant.
+relationships:
+  - {name: zone, column: zone_id, to: zones, cardinality: many_to_one}
+dimensions:
+  - {name: name, column: name, type: categorical}
+  - {name: cuisine, column: cuisine, type: categorical}
+  - {name: is_active, column: is_active, type: boolean}

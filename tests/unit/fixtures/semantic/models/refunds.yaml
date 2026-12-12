@@ -1,0 +1,19 @@
+name: refunds
+table: core.fct_refunds
+entity: refund
+primary_key: [refund_id]
+owner: finance
+status: certified
+version: 1
+origin: auto-ontology
+origin_reason: null
+description: One row per refund.
+relationships:
+  - {name: order, column: order_id, to: orders, cardinality: many_to_one}
+  - {name: menu_item, column: menu_item_id, to: menu_items, cardinality: many_to_one}
+dimensions:
+  - {name: refunded_at, column: refunded_at_local, type: time, grains: [day, week, month]}
+  - {name: reason, column: reason, type: categorical}
+measures:
+  - {name: amount, agg: sum, column: amount_cents, agg_time: refunded_at}
+  - {name: refund_count, agg: count, column: refund_id, agg_time: refunded_at}

@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "semlayer semantic YAML (interfaces 8)",
+  "oneOf": [{"$ref": "#/$defs/model"}, {"$ref": "#/$defs/metrics_file"}],
+  "$defs": {
+    "name": {"type": "string", "pattern": "^[a-z](?:[a-z0-9]|_(?!_))*$"},
+    "measure_ref": {"type": "string", "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$"},
+    "status": {"enum": ["draft", "certified", "deprecated"]},
+    "origin": {"enum": ["auto-ontology", "human"]},
+    "scalar": {"type": ["string", "integer", "number", "boolean"]},
+    "filter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["column", "op", "value"],
+      "properties": {
+        "column": {"$ref": "#/$defs/name"},
+        "op": {"enum": ["eq", "ne", "in", "not_in", "gt", "gte", "lt", "lte"]},
+        "value": {"oneOf": [{"$ref": "#/$defs/scalar"}, {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/scalar"}}]}
+      }
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "table", "entity", "primary_key", "owner", "status", "version", "origin", "description"],
+      "if": {"properties": {"origin": {"const": "human"}}},
+      "then": {"required": ["origin_reason"], "properties": {"origin_reason": {"type": "string", "minLength": 1}}},
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "table": {"type": "string", "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$"},
+        "entity": {"$ref": "#/$defs/name"},
+        "primary_key": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/name"}},
+        "owner": {"type": "string", "minLength": 1},
+        "status": {"$ref": "#/$defs/status"},
+        "version": {"type": "integer", "minimum": 1},
+        "origin": {"$ref": "#/$defs/origin"},
+        "origin_reason": {"type": ["string", "null"]},
+        "description": {"type": "string"},
+        "relationships": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "column", "to", "cardinality"],
+            "properties": {
+              "name": {"$ref": "#/$defs/name"},
+              "column": {"$ref": "#/$defs/name"},
+              "to": {"$ref": "#/$defs/name"},
+              "cardinality": {"enum": ["many_to_one", "one_to_one", null]}
+            }
+          }
+        },
+        "dimensions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "column", "type"],
+            "properties": {
+              "name": {"$ref": "#/$defs/name"},
+              "column": {"$ref": "#/$defs/name"},
+              "type": {"enum": ["categorical", "time", "number", "boolean"]},
+              "grains": {"type": "array", "items": {"enum": ["hour", "day", "week", "month"]}}
+            }
+          }
+        },
+        "measures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "agg", "column", "agg_time"],
+            "properties": {
+              "name": {"$ref": "#/$defs/name"},
+              "agg": {"enum": ["sum", "count", "count_distinct", "min", "max"]},
+              "column": {"$ref": "#/$defs/name"},
+              "agg_time": {"$ref": "#/$defs/name"},
+              "filter": {"type": "array", "items": {"$ref": "#/$defs/filter"}}
+            }
+          }
+        }
+      }
+    },
+    "metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "type", "unit", "owner", "status", "version", "origin", "description"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "type": {"enum": ["simple", "ratio", "derived", "cumulative"]},
+        "measure": {"$ref": "#/$defs/measure_ref"},
+        "numerator": {"$ref": "#/$defs/measure_ref"},
+        "denominator": {"$ref": "#/$defs/measure_ref"},
+        "expr": {"type": "string"},
+        "metrics": {"type": "array", "items": {"$ref": "#/$defs/name"}},
+        "window_days": {"type": "integer", "minimum": 1},
+        "unit": {"enum": ["usd_cents", "count", "minutes", "ratio", "celsius"]},
+        "owner": {"type": "string", "minLength": 1},
+        "status": {"$ref": "#/$defs/status"},
+        "version": {"type": "integer", "minimum": 1},
+        "origin": {"$ref": "#/$defs/origin"},
+        "origin_reason": {"type": ["string", "null"]},
+        "description": {"type": "string"},
+        "synonyms": {"type": "array", "items": {"type": "string"}}
+      },
+      "allOf": [
+        {"if": {"properties": {"type": {"const": "simple"}}}, "then": {"required": ["measure"]}},
+        {"if": {"properties": {"type": {"const": "ratio"}}}, "then": {"required": ["numerator", "denominator"]}},
+        {"if": {"properties": {"type": {"const": "derived"}}}, "then": {"required": ["expr", "metrics"]}},
+        {"if": {"properties": {"type": {"const": "cumulative"}}}, "then": {"required": ["measure", "window_days"]}},
+        {"if": {"properties": {"origin": {"const": "human"}}, "required": ["origin"]},
+         "then": {"required": ["origin_reason"], "properties": {"origin_reason": {"type": "string", "minLength": 1}}}}
+      ]
+    },
+    "metrics_file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["metrics"],
+      "properties": {"metrics": {"type": "array", "items": {"$ref": "#/$defs/metric"}}}
+    }
+  }
+}
