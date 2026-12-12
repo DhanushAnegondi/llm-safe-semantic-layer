@@ -1,0 +1,556 @@
+# AI-02 interfaces
+
+Status: proposed (M0.3). The contract every M1 builder codes against; a change here goes through the lead.
+Design and reasons: `docs/design.md`. Section numbers are referenced from design.md 13.
+
+Conventions: Python 3.12, typed signatures, frozen dataclasses for records, library functions take explicit arguments
+(env vars are read only in `cli.py` modules and DAG files). Times are UTC `datetime` with tzinfo; local business time is
+America/Los_Angeles (constant `BUSINESS_TZ` in `foodflow.events`). Money is `int` cents.
+
+## 1. Environment variables
+
+`.env` is git-ignored; `.env.example` (M1.1) lists every name below with a placeholder. Never print values.
+
+| Name | Used by | Example / note |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | selector | exists |
+| `NVIDIA_API_KEY` | Auto Ontology model roles (C-8) | exists |
+| `POSTGRES_PASSWORD` | postgres superuser (init and migrations only) | |
+| `WH_LOADER_PASSWORD`, `WH_RUNNER_PASSWORD`, `WH_ONTOLOGY_PASSWORD`, `WH_SIM_PASSWORD` | role passwords set by migrations | |
+| `WH_LOADER_DSN` | DAGs, loaders, dqkit, obskit, `semlayer verify` | `postgresql://loader:...@postgres:5432/warehouse` |
+| `WH_RUNNER_DSN` | `semlayer.runner`, value index reads | `postgresql://semlayer_runner:...@postgres:5432/warehouse` |
+| `WH_SIM_DSN` | simulator | `postgresql://sim_reader:...@postgres:5432/warehouse` |
+| `AO_DB_PASSWORD` | Auto Ontology app DB user `ontology_app` on database `ontology` | |
+| `RABBITMQ_DEFAULT_USER`, `RABBITMQ_DEFAULT_PASS` | broker | |
+| `RABBITMQ_URL` | simulator, collector, obskit | `amqp://user:pass@rabbitmq:5672/%2F` |
+| `LANDING_DIR` | collector, Spark server, Airflow | `/data/landing` (same mount path in all three) |
+| `SIM_DIR` | simulator, reconcile | `/data/sim` |
+| `SIM_SEED` | simulator | `20261212` |
+| `SIM_HISTORY_DAYS` | simulator | `30` |
+| `SIM_ORDERS_PER_DAY` | simulator | `1300` |
+| `SPARK_REMOTE` | Airflow tasks | `sc://spark-connect:15002` (SPK-5) |
+| `AIRFLOW__CORE__EXECUTOR` | Airflow | `LocalExecutor` |
+| `AIRFLOW__DATABASE__SQL_ALCHEMY_CONN` | Airflow | `postgresql+psycopg2://airflow:...@postgres:5432/airflow` |
+| `AIRFLOW__CORE__FERNET_KEY`, `AIRFLOW__API_AUTH__JWT_SECRET`, `AIRFLOW_ADMIN_PASSWORD` | Airflow | M1.1 confirms the 3.4.1 names (unverified) |
+| `AUTH_SECRET`, `APP_URL`, `AUTO_ONTOLOGY_ADMIN_EMAIL`, `AUTO_ONTOLOGY_ADMIN_PASSWORD` | Auto Ontology (C-7) | `APP_URL=http://localhost:3000` |
+| `EMBED_ENDPOINT`, `EMBED_MODEL`, `RERANK_ENDPOINT`, `RERANK_MODEL` | Auto Ontology (C-8) | values from `vendor/auto-ontology/.env.example:56-62` |
+| `AO_API_URL` | ontology bridge, eval | `http://ao-frontend:3000` (C-17) |
+| `AO_TOKEN_FILE` | ontology bridge | `/data/secrets/ao_token` (0600, git-ignored) |
+| `SEMANTIC_DIR` | semlayer | `semantic` |
+| `SELECTOR_MODEL` | selector | `claude-haiku-5-5` (CL-1); second value `claude-sonnet-5-5` |
+| `DQ_CHECKS_DIR` | dqkit | `dq/checks` |
+| `OBSKIT_WEBHOOK_URL` | obskit | empty = webhook sink off |
+
+## 2. Services and ports (M1.1)
+
+| Service | Image | Host port | Notes |
+|---|---|---|---|
+| `postgres` | `postgres:17.12` | 55432 | databases `warehouse`, `airflow` |
+| `ao-postgres` | `pgvector/pgvector:pg17` | not published | Auto Ontology app DB only (D-002, ruling R2); AO's own migrations own it |
+| `rabbitmq` | `rabbitmq:4.3` | 55672 (AMQP) | no management plugin needed (obskit uses passive declare) |
+| `airflow-init` (one-shot), `airflow-apiserver`, `airflow-scheduler`, `airflow-dag-processor` | `apache/airflow:3.4.1` + project wheel + `pyspark-client==4.3.0` | 58080 (api) | LocalExecutor |
+| `spark-connect` | `apache/spark:4.3.0` + `start-connect-server.sh --master local[2]` | none | mounts `LANDING_DIR` read-only |
+| `simulator`, `collector` | `docker/app.Dockerfile` (project wheel) | none | mount `SIM_DIR`, `LANDING_DIR` |
+| `ao-migrate`, `ao-frontend-migrate` (one-shot), `ao-backend`, `ao-ingestion`, `ao-frontend`, `ao-mcp` | built from `vendor/auto-ontology` (C-2) | 3000 (frontend only) | 3001/3002 never published (C-4); no pgadmin |
+
+Host ports are high to avoid other projects' containers; M1.1 checks them free before `make up`.
+
+## 3. Event contract v1
+
+File: `contracts/order_event.v1.json` (JSON Schema draft 2020-12, M1.4). Python mirror: `foodflow.events`.
+
+```json
+{
+  "schema_version": 1,
+  "event_id": "8a0e2c1e-3b0f-5c39-9d0e-6f1e0b6a4f21",
+  "event_type": "order_placed",
+  "order_id": "4b8f6a7e-0d4c-5d1a-8f53-2a9c7c1e9b10",
+  "seq": 1,
+  "event_time": "2026-11-20T02:03:11.482Z",
+  "zone_id": 17,
+  "producer": "simulator/1",
+  "payload": {}
+}
+```
+
+Envelope: all fields required, `additionalProperties: false`. `event_id` uuid5 (design 3); `seq` int >= 1, unique per
+order; `event_time` UTC ISO-8601 with `Z`; `zone_id` smallint delivery zone (0 = unknown).
+
+| event_type | routing key | payload (all required unless marked) |
+|---|---|---|
+| `order_placed` | `order.order_placed` | `customer_id` uuid, `restaurant_id` int64, `distance_m` int, `items` [{`line_no` int, `menu_item_id` uuid, `quantity` int, `unit_price_cents` int}], `subtotal_cents`, `delivery_fee_cents`, `service_fee_cents`, `small_order_fee_cents`, `discount_cents`, `tip_cents`, `total_cents` int, `promo_code` string or null |
+| `order_accepted` | `order.order_accepted` | `{}` |
+| `order_rejected` | `order.order_rejected` | `reason` enum `closed|too_busy|item_unavailable` |
+| `order_cancelled` | `order.order_cancelled` | `by` enum `customer|restaurant`, `reason` string enum `changed_mind|too_slow|other` |
+| `courier_assigned` | `order.courier_assigned` | `courier_id` uuid |
+| `order_picked_up` | `order.order_picked_up` | `{}` |
+| `order_delivered` | `order.order_delivered` | `{}` |
+| `order_refunded` | `order.order_refunded` | `refund_id` uuid, `amount_cents` int, `reason` enum `missing_item|late_delivery|quality`, `menu_item_id` uuid or null |
+
+Status after each type: placed, accepted, rejected, cancelled, courier_assigned, picked_up, delivered, refunded
+(an order's `status` is that of its max `seq`; `refunded` orders keep `delivered_at`).
+
+```python
+# foodflow/events.py (M1.4)
+BUSINESS_TZ = "America/Los_Angeles"
+EVENT_TYPES: tuple[str, ...]
+@dataclass(frozen=True)
+class Event:
+    schema_version: int; event_id: str; event_type: str; order_id: str; seq: int
+    event_time: datetime; zone_id: int; producer: str; payload: dict
+def to_json(e: Event) -> bytes                 # compact, sorted keys, no newline
+def parse(body: bytes) -> Event                # raises InvalidEvent (deterministic -> DLQ)
+class InvalidEvent(ValueError): ...
+```
+
+## 4. RabbitMQ declarations (declared idempotently by both publisher and collector at start)
+
+```python
+exchange_declare("orders.events", "topic", durable=True)
+exchange_declare("orders.dlx", "fanout", durable=True)
+queue_declare("orders.events.dlq", durable=True, arguments={"x-queue-type": "quorum"})
+queue_bind("orders.events.dlq", "orders.dlx")
+queue_declare("orders.events.q", durable=True, arguments={
+    "x-queue-type": "quorum", "x-delivery-limit": 5,
+    "x-dead-letter-exchange": "orders.dlx",
+    "x-dead-letter-strategy": "at-least-once", "x-overflow": "reject-publish"})   # last two unverified (RMQ-4)
+queue_bind("orders.events.q", "orders.events", routing_key="order.#")
+```
+
+Publisher: `confirm_delivery()`, `basic_publish(..., mandatory=True, properties=BasicProperties(delivery_mode=2,
+content_type="application/json", message_id=event_id))`. Collector: `basic_qos(prefetch_count=500)`, batch 200 or 1 s,
+fsync, `basic_ack(tag, multiple=True)`.
+
+## 5. Files on disk
+
+```
+data/landing/events/arrival_date=YYYY-MM-DD/arrival_hour=HH/part-c1-<start_epoch>-<seg:05d>.jsonl(.open)
+data/landing/events/arrival_date=YYYY-MM-DD/arrival_hour=HH/_CLOSED
+data/landing/reference/{osm,datasf,mealdb}/fetch_date=YYYY-MM-DD/response.json
+data/landing/weather/{forecast,archive}/fetch_hour=YYYY-MM-DDTHH/response.json
+data/sim/schedule/sim_date=YYYY-MM-DD.jsonl        one Event JSON + "emit_time" per line, sorted by emit_time
+data/sim/cursor.json                               {"sim_date=YYYY-MM-DD.jsonl": <lines confirmed>, ...}
+data/semantic/ossie/YYYY-MM-DD.yaml                raw Auto Ontology export
+data/semantic/drafts/YYYY-MM-DD/<model>.yaml, verify_report.json
+data/secrets/ao_token
+```
+
+Landing line = the message body bytes exactly as received + `\n`. Arrival date/hour are UTC.
+`_CLOSED` (written temp + rename):
+
+```json
+{"arrival_hour": "2026-12-12T18:00:00Z", "collector_id": "c1",
+ "files": [{"name": "part-c1-1765562400-00003.jsonl", "lines": 812, "bytes": 529311, "sha256": "..."}]}
+```
+
+## 6. DDL sketch (M1.2, `sql/migrations/NNNN_name.sql`, applied in order by `make migrate`)
+
+```sql
+create schema staging; create schema core; create schema ops;
+
+create table core.dim_zone (
+  zone_id smallint primary key, neighborhood text not null, region text not null
+    check (region in ('northeast','northwest','southeast','southwest','unknown')),
+  centroid_lat numeric(9,6), centroid_lon numeric(9,6), area_km2 numeric(8,3), geojson jsonb);
+create table core.dim_restaurant (
+  restaurant_id bigint primary key, name text not null, cuisine text not null,
+  zone_id smallint not null references core.dim_zone, lat numeric(9,6) not null, lon numeric(9,6) not null,
+  price_tier smallint not null, is_active boolean not null);
+create table core.dim_menu_item (
+  menu_item_id uuid primary key, restaurant_id bigint not null references core.dim_restaurant,
+  meal_id int not null, name text not null, category text not null, area text not null,
+  price_cents int not null check (price_cents > 0), is_active boolean not null, unique (restaurant_id, meal_id));
+create table core.dim_customer (
+  customer_id uuid primary key, home_zone_id smallint not null references core.dim_zone,
+  segment text not null check (segment in ('new','regular','power')), signup_date date not null);
+create table core.dim_courier (
+  courier_id uuid primary key, vehicle text not null check (vehicle in ('bike','scooter','car')),
+  home_zone_id smallint not null references core.dim_zone, onboard_date date not null);
+create table core.dim_date (
+  date_key date primary key, day_of_week smallint not null, day_name text not null, is_weekend boolean not null,
+  week_start date not null, month_start date not null, year smallint not null);
+
+create table core.fct_orders (
+  order_id uuid primary key,
+  customer_id uuid, restaurant_id bigint, courier_id uuid,
+  delivery_zone_id smallint not null, region text not null, status text not null,
+  placed_at timestamptz, placed_at_local timestamp, placed_date_local date, placed_hour_utc timestamptz,
+  accepted_at timestamptz, courier_assigned_at timestamptz, picked_up_at timestamptz, delivered_at timestamptz,
+  cancelled_at timestamptz, rejected_at timestamptz, cancel_reason text,
+  distance_m int, subtotal_cents int, delivery_fee_cents int, service_fee_cents int, small_order_fee_cents int,
+  discount_cents int, tip_cents int, total_cents int, promo_code text, item_count int,
+  delivery_minutes numeric(8,2),
+  last_seq int not null, last_arrival_hour timestamptz not null);
+create table core.fct_order_items (
+  order_id uuid not null, line_no smallint not null, menu_item_id uuid not null, restaurant_id bigint not null,
+  region text not null, quantity smallint not null, unit_price_cents int not null, line_total_cents int not null,
+  placed_at_local timestamp not null, placed_date_local date not null, primary key (order_id, line_no));
+create table core.fct_refunds (
+  refund_id uuid primary key, order_id uuid not null, region text not null, delivery_zone_id smallint not null,
+  menu_item_id uuid, reason text not null, amount_cents int not null check (amount_cents > 0),
+  refunded_at timestamptz not null, refunded_at_local timestamp not null, refunded_date_local date not null);
+create table core.fct_weather_hourly (
+  hour_utc timestamptz primary key, hour_local timestamp not null, temperature_c numeric(4,1),
+  precipitation_mm numeric(5,2), weather_code smallint, weather_label text, is_rainy boolean not null,
+  source text not null check (source in ('archive','forecast')), source_rank smallint not null,
+  as_of_hour timestamptz not null);
+```
+
+Facts have no foreign-key constraints (orders can arrive before dims refresh; DQ checks orphans instead). Indexes:
+`fct_orders (placed_date_local)`, `(region)`, `fct_order_items (menu_item_id)`, `fct_refunds (order_id)`,
+`(refunded_date_local)`.
+
+```sql
+create table staging.osm_restaurant (...);  create table staging.datasf_zone (...);
+create table staging.mealdb_meal (...);      -- typed copies of the landed reference responses, truncated per run
+
+create table ops.batch_log (
+  pipeline text not null, interval_start timestamptz not null, interval_end timestamptz not null,
+  attempt int not null, status text not null, rows_in jsonb not null, rows_changed jsonb not null,
+  started_at timestamptz not null, finished_at timestamptz, primary key (pipeline, interval_start));
+create table ops.dq_result (
+  pipeline text not null, check_name text not null, interval_start timestamptz not null, severity text not null,
+  violations int not null, sample jsonb not null, status text not null, checked_at timestamptz not null,
+  primary key (pipeline, check_name, interval_start));
+create table ops.alert (
+  alert_id bigint generated always as identity primary key, dedup_key text not null unique,
+  raised_at timestamptz not null, source text not null, check_name text not null,
+  severity text not null check (severity in ('warn','fail')), message text not null, details jsonb not null);
+create table ops.metric_drift (
+  metric text not null, day date not null, compiled_value numeric, reference_value numeric, delta numeric,
+  definitions_version text not null, primary key (metric, day));
+create table ops.dimension_values (dimension text not null, value text not null, primary key (dimension, value));
+create table ops.analyst_region (role_name text primary key, region text not null);
+create table ops.query_audit (
+  audit_id bigint generated always as identity primary key, asked_at timestamptz not null default now(),
+  session_user_name text not null, caller_role text not null, question text, spec jsonb, sql_text text,
+  sql_sha256 text, metric_versions jsonb, definitions_version text, row_count int, status text not null,
+  error text, duration_ms int);
+```
+
+Roles and policies:
+
+```sql
+create role loader login password :'loader_pw';          -- owner of staging, core, ops
+create role admin nologin;  create role analyst nologin;
+create role analyst_northeast nologin in role analyst;   -- and northwest, southeast, southwest
+create role semlayer_runner login noinherit password :'runner_pw';
+grant admin, analyst_northeast, analyst_northwest, analyst_southeast, analyst_southwest
+  to semlayer_runner with inherit false, set true;
+create role ontology_reader login password :'ontology_pw';
+create role sim_reader login password :'sim_pw';
+
+grant usage on schema core to admin, analyst, ontology_reader, sim_reader;
+grant select on all tables in schema core to admin, analyst, ontology_reader;
+grant select on core.dim_zone, core.dim_restaurant, core.dim_menu_item, core.dim_customer, core.dim_courier,
+  core.fct_weather_hourly to sim_reader;
+grant usage on schema ops to semlayer_runner;
+grant insert on ops.query_audit to semlayer_runner; grant select on ops.dimension_values, ops.analyst_region to semlayer_runner;
+grant usage on schema ops to analyst; grant select on ops.analyst_region to analyst;   -- policy subquery runs as the caller (PG-3)
+
+alter table core.fct_orders enable row level security;          -- same for fct_order_items, fct_refunds
+create policy all_rows on core.fct_orders for select to admin, ontology_reader using (true);
+create policy own_region on core.fct_orders for select to analyst
+  using (region = (select r.region from ops.analyst_region r where r.role_name = current_user));
+```
+
+## 7. Module signatures
+
+### 7.1 Sources and reference (M1.3)
+
+```python
+# foodflow/sources/{osm,datasf,mealdb}.py
+def fetch(landing_dir: Path, fetch_date: date, client: httpx.Client) -> Path   # writes response.json once; returns path; raises SourceDown
+# foodflow/sources/weather.py
+def fetch_forecast(landing_dir: Path, fetch_hour: datetime, client: httpx.Client) -> Path   # past_days=2, forecast_days=1, timezone=GMT
+def fetch_archive(landing_dir: Path, start: date, end: date, client: httpx.Client) -> Path
+def weather_rows(response_path: Path, source: str, as_of_hour: datetime) -> list[WeatherRow]
+def upsert_weather(conn: psycopg.Connection, rows: list[WeatherRow]) -> int     # guard (source_rank, as_of_hour)
+class SourceDown(RuntimeError): ...
+def latest_landed(landing_dir: Path, source: str, on_or_before: date) -> Path   # fallback snapshot
+# foodflow/reference/sample.py
+def sample_restaurants(osm_response: Path, per_cuisine: dict[str, int]) -> list[int]   # deterministic; writes seed/restaurant_ids.csv via cli
+# foodflow/reference/geo.py
+def zone_of(lat: float, lon: float, zones: list[Zone]) -> int                   # ray casting; 0 when outside
+def region_of(centroid_lat: float, centroid_lon: float) -> str
+# foodflow/reference/dims.py
+def load_staging(conn, paths: dict[str, Path]) -> dict[str, int]
+def build_dims(conn, seed: int) -> dict[str, int]    # one transaction: zones, restaurants, menu items, customers, couriers; soft delete
+```
+
+### 7.2 Simulator (M1.4)
+
+```python
+# foodflow/simulator/model.py   (pure)
+@dataclass(frozen=True)
+class World: zones: tuple[Zone, ...]; restaurants: tuple[Restaurant, ...]; menu: tuple[MenuItem, ...]
+             customers: tuple[Customer, ...]; couriers: tuple[Courier, ...]
+def population(seed: int, zones: Sequence[Zone]) -> tuple[tuple[Customer, ...], tuple[Courier, ...]]   # also feeds dims
+def demand(local_hour: datetime, weather: WeatherRow | None, orders_per_day: int) -> float
+def simulate_day(seed: int, sim_date: date, world: World, weather: Mapping[datetime, WeatherRow],
+                 orders_per_day: int) -> list[ScheduledEvent]                   # sorted by emit_time
+@dataclass(frozen=True)
+class ScheduledEvent: emit_time: datetime; event: Event
+# foodflow/simulator/schedule.py
+def ensure_schedule(sim_dir: Path, sim_date: date, make: Callable[[], list[ScheduledEvent]]) -> Path   # create once, temp + rename
+def due_events(sim_dir: Path, cursor: Mapping[str, int], now: datetime) -> Iterator[tuple[str, int, Event]]
+# foodflow/simulator/publisher.py
+class Publisher:                                         # state: channel + cursor
+    def __init__(self, url: str, sim_dir: Path) -> None
+    def publish_due(self, now: datetime) -> int         # confirms each, advances cursor.json after confirm
+# foodflow/reconcile.py
+def reconcile(sim_dir: Path, landing_dir: Path) -> ReconcileReport   # missing, extra, duplicates_landed; exit 1 if missing
+```
+
+### 7.3 Collector (M1.4)
+
+```python
+# foodflow/collector/landing.py
+class HourWriter:                                        # owns the open segment of the current arrival hour
+    def __init__(self, landing_dir: Path, collector_id: str) -> None
+    def write_batch(self, bodies: list[bytes], arrival: datetime) -> None   # append, flush, fsync; rotates hour
+    def close_hours_before(self, hour: datetime) -> list[datetime]          # rename .open, write _CLOSED
+def recover(landing_dir: Path, collector_id: str, now: datetime) -> list[datetime]   # truncate torn lines, close past hours
+# foodflow/collector/consumer.py
+def run(url: str, landing_dir: Path, collector_id: str = "c1", batch_size: int = 200,
+        batch_seconds: float = 1.0, dlq_cap: tuple[int, int] = (10, 1000)) -> None
+```
+
+### 7.4 Spark fold and load (M1.5)
+
+```python
+# foodflow/spark/fold.py
+def closed_files(landing_dir: Path, arrival_hour: datetime) -> list[Path] | None   # None if no _CLOSED
+def fold_hour(spark: SparkSession, files: list[Path]) -> FoldResult
+@dataclass(frozen=True)
+class FoldResult:
+    orders: list[OrderRow]; items: list[ItemRow]; refunds: list[RefundRow]
+    stats: dict[str, int]   # lines, parsed, parse_failed, duplicates, payload_conflicts, seq_conflicts
+# foodflow/load/merge.py
+def merge_hour(conn: psycopg.Connection, interval_start: datetime, interval_end: datetime,
+               fold: FoldResult, gate: Callable[[psycopg.Connection], None]) -> dict[str, int]
+    # one transaction: temp tables, COPY, sql/merge_fct_orders.sql, merge_fct_order_items.sql,
+    # merge_fct_refunds.sql, gate(conn) (dqkit), ops.batch_log upsert; returns rows changed per table
+def rebuild(conn, spark, landing_dir: Path, schema: str = "core_rebuild") -> dict[str, int]
+```
+
+`OrderRow` fields = `core.fct_orders` columns minus derived ones (local date/hour, region, delivery_minutes are
+computed in the merge SQL from `dim_zone` and the timestamps). `ItemRow`, `RefundRow` mirror their tables.
+
+### 7.5 DAGs (M1.6)
+
+`dags/reference_daily.py`, `dags/weather_hourly.py`, `dags/orders_hourly.py`, `dags/semantic_nightly.py`. Each task body
+is one call into the functions above with `data_interval_start/end`; no business logic in DAG files. Schedules,
+retries and `max_active_runs` as in design 6.
+
+### 7.6 obskit (M1.7)
+
+```python
+@dataclass(frozen=True)
+class CheckResult: name: str; status: Literal["ok", "warn", "fail"]; observed: float | None
+                   threshold: float | None; details: dict
+def freshness(conn, table: str, column: str, max_age: timedelta, as_of: datetime) -> CheckResult
+def volume(conn, table: str, time_column: str, start: datetime, end: datetime, min_rows_per_hour: int) -> CheckResult
+def missing(conn, table: str, columns: Sequence[str], max_null_share: float, where: Composable | None = None) -> CheckResult
+def queue_depth(url: str, queue: str, max_ready: int) -> CheckResult
+def emit(results: Sequence[CheckResult], *, source: str, interval_start: datetime,
+         conn=None, webhook_url: str | None = None) -> int   # ops.alert + JSON log + webhook; dedup_key = source:name:interval_start
+```
+
+Table and column names are passed as `psycopg.sql.Identifier`-checked strings from code constants, never user input.
+
+### 7.7 dqkit (M1.8)
+
+```python
+@dataclass(frozen=True)
+class CheckOutcome: name: str; severity: Literal["block", "warn"]; violations: int; sample: list[dict]
+@dataclass(frozen=True)
+class Report: pipeline: str; interval_start: datetime; outcomes: tuple[CheckOutcome, ...]
+def run(pipeline: str, conn, start: datetime, end: datetime,
+        checks_dir: Path | None = None, results_dsn: str | None = None) -> Report   # checks_dir default DQ_CHECKS_DIR
+def gate(report: Report) -> None                      # raises DQFailed(report) on a block check over max_rows
+class DQFailed(RuntimeError): ...
+```
+
+### 7.8 Selector and runner (M1.11)
+
+```python
+# semlayer/selector/schema.py
+def output_schema(catalog: Catalog) -> dict            # byte-stable for one definitions_version
+# semlayer/selector/prompt.py
+def system_prompt(catalog: Catalog) -> str             # names, descriptions, synonyms, units, grains; no table names
+# semlayer/selector/select.py
+@dataclass(frozen=True)
+class Selection: action: Literal["query", "ask_back", "rejected"]; spec: Spec | None
+                 message: str | None; attempts: int; usage: dict
+def select(question: str, catalog: Catalog, client: anthropic.Anthropic, model: str,
+           values: ValueIndex) -> Selection
+def nearest_metrics(text: str, catalog: Catalog, n: int = 3) -> list[str]
+# semlayer/runner.py
+@dataclass(frozen=True)
+class Answer: columns: list[str]; rows: list[tuple]; metric_versions: dict[str, int]
+              definitions_version: str; sql_sha256: str; caller_role: str
+def run_spec(spec: Spec, caller_role: str, catalog: Catalog, dsn: str, timeout_ms: int = 10_000) -> Answer
+def ask(question: str, caller_role: str, catalog: Catalog, client, model: str, dsn: str) -> Answer | Selection
+```
+
+### 7.9 Ontology bridge (M1.10)
+
+```python
+# semlayer/ontology/client.py
+class AOClient:                                        # state: base url + token
+    def __init__(self, base_url: str, token: str) -> None
+    def ensure_connection(self, host: str, database: str, user: str, password: str, schemas: list[str]) -> str
+    def enable_compilation(self) -> None
+    def wait_ready(self, deadline_s: int = 1800, every_s: int = 15) -> dict
+    def database_id(self, name: str) -> str
+    def export_ossie(self, database_ids: list[str]) -> str
+    def ask(self, question: str, timeout_s: int = 900) -> dict   # SSE; returns result event (C-32)
+def mint_token(base_url: str, email: str, password: str, token_file: Path) -> None   # sign-in + POST /api/api-tokens; never prints
+# semlayer/ontology/convert.py
+def ossie_to_drafts(ossie_yaml: str) -> tuple[list[ModelDef], list[MetricDef], list[Rejection]]
+# semlayer/ontology/verify.py
+@dataclass(frozen=True)
+class Verdict: object_kind: str; name: str; verdict: Literal["accepted", "rejected", "agrees", "proposed"]
+               reason: str | None; evidence: dict
+def verify(models: list[ModelDef], metrics: list[MetricDef], conn, certified: Catalog | None,
+           reference_sql_dir: Path) -> list[Verdict]
+```
+
+### 7.10 semlayer core (M1.9)
+
+```python
+# semlayer/catalog.py
+def load_catalog(semantic_dir: Path, statuses: frozenset[str] = frozenset({"certified"})) -> Catalog
+@dataclass(frozen=True)
+class Catalog: models: Mapping[str, ModelDef]; metrics: Mapping[str, MetricDef]; definitions_version: str
+# semlayer/graph.py
+def build_graph(catalog: Catalog) -> JoinGraph
+def paths(graph: JoinGraph, from_model: str, max_hops: int = 4) -> list[Path]   # many_to_one / one_to_one only
+def resolve(graph: JoinGraph, from_model: str, reference: str) -> Path           # raises Unreachable, Ambiguous(candidates)
+# semlayer/spec.py
+@dataclass(frozen=True)
+class Filter: dimension: str; op: str; values: tuple[str, ...]
+@dataclass(frozen=True)
+class Spec: metrics: tuple[str, ...]; group_by: tuple[str, ...]; filters: tuple[Filter, ...]
+            metric_filters: tuple[MetricFilter, ...]; time_range: TimeRange | None
+            order_by: tuple[OrderBy, ...]; limit: int
+def from_json(obj: dict) -> Spec;  def normalize(spec: Spec, graph: JoinGraph) -> Spec;  def cache_key(spec, version, dialect) -> str
+# semlayer/validate.py
+def validate(spec: Spec, catalog: Catalog, graph: JoinGraph, values: ValueIndex | None) -> Spec   # normalized; raises SpecError(kind, message, options)
+# semlayer/compiler.py
+def compile(spec: Spec, catalog: Catalog, dialect: Literal["postgres", "bigquery"] = "postgres") -> Compiled
+@dataclass(frozen=True)
+class Compiled: sql: str; sql_sha256: str; metric_versions: dict[str, int]; definitions_version: str
+```
+
+`SpecError.kind` enum: `unknown_name`, `unreachable`, `ambiguous`, `bad_grain`, `bad_filter_value`, `bad_filter_shape`,
+`unsupported_for_dialect`.
+
+## 8. Semantic YAML
+
+`semantic/schema.json` (JSON Schema) validates every file; CI fails on an unknown key.
+
+```yaml
+# semantic/models/orders.yaml
+name: orders
+table: core.fct_orders
+entity: order
+primary_key: [order_id]
+owner: ops-analytics
+status: certified            # draft | certified | deprecated
+version: 1
+description: One row per order placed through the marketplace (simulated on real SF places).
+relationships:
+  - {name: customer, column: customer_id, to: customers, cardinality: many_to_one}
+  - {name: restaurant, column: restaurant_id, to: restaurants, cardinality: many_to_one}
+  - {name: delivery_zone, column: delivery_zone_id, to: zones, cardinality: many_to_one}
+  - {name: courier, column: courier_id, to: couriers, cardinality: many_to_one}
+  - {name: placed_hour, column: placed_hour_utc, to: weather_hourly, cardinality: many_to_one}
+  - {name: placed_date, column: placed_date_local, to: dates, cardinality: many_to_one}
+dimensions:
+  - {name: placed_at, column: placed_at_local, type: time, grains: [hour, day, week, month]}
+  - {name: status, column: status, type: categorical}
+  - {name: promo_code, column: promo_code, type: categorical}
+measures:
+  - {name: order_count, agg: count, column: order_id, agg_time: placed_at}
+  - {name: cancelled_order_count, agg: count, column: order_id, agg_time: placed_at,
+     filter: [{column: status, op: eq, value: cancelled}]}
+  - {name: subtotal, agg: sum, column: subtotal_cents, agg_time: placed_at}
+  - {name: customers_distinct, agg: count_distinct, column: customer_id, agg_time: placed_at}
+```
+
+```yaml
+# semantic/metrics.yaml
+metrics:
+  - {name: gmv, type: simple, measure: orders.subtotal, unit: usd_cents, owner: finance, status: certified,
+     version: 1, description: Food subtotal before fees, discounts and tips., synonyms: [gross merchandise value, sales]}
+  - {name: average_order_value, type: ratio, numerator: orders.subtotal, denominator: orders.order_count,
+     unit: usd_cents, owner: finance, status: certified, version: 1, description: ..., synonyms: [aov]}
+  - {name: net_revenue, type: derived, expr: "gross_bookings - refund_amount", metrics: [gross_bookings, refund_amount],
+     unit: usd_cents, owner: finance, status: certified, version: 1, description: ..., synonyms: []}
+  - {name: gmv_rolling_7d, type: cumulative, measure: orders.subtotal, window_days: 7, unit: usd_cents, ...}
+```
+
+Keys and enums: `relationships[].cardinality` in `many_to_one|one_to_one`; `dimensions[].type` in
+`categorical|time|number|boolean`; `grains` subset of `hour|day|week|month`; `measures[].agg` in
+`sum|count|count_distinct|min|max`; filter `op` in `eq|ne|in|not_in|gt|gte|lt|lte`; metric `type` in
+`simple|ratio|derived|cumulative`; `unit` in `usd_cents|count|minutes|ratio|celsius`. Names match `^[a-z][a-z0-9_]*$`
+and contain no `__`. `semantic/golden/reference/<metric>.sql` holds the hand-written reference query per metric;
+`semantic/golden/values.yaml` holds `{metric, slice, value}` on the fixture.
+
+## 9. Query spec
+
+Internal spec (what `semlayer.spec.from_json` accepts; the CLI and the runner use it):
+
+```json
+{"metrics": ["gmv", "average_order_value"],
+ "group_by": ["metric_time__week", "delivery_zone__region"],
+ "filters": [{"dimension": "status", "op": "in", "values": ["delivered", "refunded"]}],
+ "metric_filters": [{"metric": "gmv", "op": "gt", "value": 100000}],
+ "time_range": {"start": "2026-11-12", "end": "2026-12-12"},
+ "order_by": [{"field": "gmv", "direction": "desc"}],
+ "limit": 100}
+```
+
+`time_range` is half-open `[start, end)` on `metric_time` in business local dates. LLM output = this object plus
+`action` (`query|ask_back`) and `clarification` (string or null), all keys required (design 9).
+
+## 10. Answer and audit
+
+```json
+{"columns": ["metric_time__week", "delivery_zone__region", "gmv", "average_order_value"],
+ "rows": [["2026-11-16", "northeast", 1234500, 2875.4]],
+ "metric_versions": {"gmv": 1, "average_order_value": 1},
+ "definitions_version": "sha256:...", "sql_sha256": "...", "caller_role": "analyst_northeast"}
+```
+
+Audit row: section 6 `ops.query_audit`. `status` in `ok|rejected|ask_back|error|timeout`.
+
+## 11. Commands (Makefile targets call these; M1.1 wires them)
+
+| Command | Owner |
+|---|---|
+| `make up`, `make down`, `make migrate`, `make check` (lint + unit + property) | M1.1 |
+| `uv run foodflow reference sample` / `foodflow weather archive --days 30` | M1.3 |
+| `uv run foodflow sim history --days 30`, `foodflow sim live`, `foodflow collect`, `foodflow reconcile`, `foodflow dlq replay --limit N` | M1.4 |
+| `uv run foodflow rebuild --schema core_rebuild` | M1.5 |
+| `uv run semlayer compile '<spec json>' [--dialect bigquery]`, `semlayer check` (schema), `semlayer verify --certified` | M1.9 |
+| `uv run semlayer ontology token|refresh|convert|verify` | M1.10 |
+| `uv run semlayer ask "<question>" --role analyst_northeast` | M1.11 |
+
+## 12. Dependencies (M1.1 writes them into `pyproject.toml` once)
+
+| Package | Pin | Why |
+|---|---|---|
+| `sqlglot` | `==30.40.0` | SG-1 (minor is breaking) |
+| `anthropic` | `>=2.20,<3` | CL-17 |
+| `pyspark-client` | `==4.3.0` | SPK-4 (match server) |
+| `psycopg[binary]` | `>=3.2,<4` | COPY, `sql.Identifier` |
+| `pika` | `>=1.3,<2` | blocking confirms (PIKA-1); exact pin unverified |
+| `httpx` | `>=0.27,<1` | sources, AO client, SSE |
+| `pyyaml`, `jsonschema`, `pydantic>=2` | latest at M1.1 | YAML, schemas |
+| dev: `pytest`, `hypothesis`, `ruff` | latest at M1.1 | tests |
+
+Airflow image installs the project wheel without `pyspark-client` conflicts; `apache-airflow` itself is not a project
+dependency (DAG tests import `airflow.sdk` inside the image only).

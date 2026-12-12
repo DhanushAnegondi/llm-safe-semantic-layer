@@ -9,9 +9,9 @@ answering LLM can produce a wrong number: the LLM only picks certified metrics, 
 spec, and deterministic, tested code writes every join and aggregation.
 
 ## Expected result (definition of done)
-1. `make up` starts Postgres 17 (pgvector image: databases `warehouse`, `airflow`, `ontology`), RabbitMQ 4.3,
+1. `make up` starts Postgres 17 (databases `warehouse`, `airflow`), RabbitMQ 4.3,
    Airflow 3.4.1, a Spark 4 Connect server, the order simulator and collector, and Auto Ontology (backend,
-   ingestion, frontend, MCP). Nothing else.
+   ingestion, frontend, its own pgvector Postgres; D-002). Nothing else.
 2. Real data: San Francisco restaurants (OpenStreetMap Overpass), neighbourhoods (DataSF), dishes (TheMealDB),
    hourly weather (Open-Meteo). Orders, customers and couriers are simulated on top of those real places and the
    real weather, and every page says so.
