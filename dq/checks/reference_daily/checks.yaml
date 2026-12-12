@@ -1,0 +1,1 @@
+- {name: dim_refs, file: dim_refs.sql, severity: block, max_rows: 0}

@@ -1,0 +1,1 @@
+- {name: weather_hour_gaps, file: weather_hour_gaps.sql, severity: warn, max_rows: 0}
