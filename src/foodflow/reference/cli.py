@@ -11,8 +11,6 @@ import psycopg
 from foodflow.reference import dims, sample
 from foodflow.sources import SourceDown, datasf, latest_landed, mealdb, osm, weather
 
-SEED_FILE = Path("seed/restaurant_ids.csv")
-ZONE_IDS_FILE = Path("seed/zone_ids.csv")
 SAMPLE_SIZE = 300
 ARCHIVE_DAYS = 30
 
@@ -32,6 +30,10 @@ def fetch(landing: Path, now: datetime) -> dict[str, Path]:
             landing, today - timedelta(days=ARCHIVE_DAYS), today - timedelta(days=1), client
         )
     return landed
+
+
+def seed_dir() -> Path:
+    return Path(os.environ.get("SEED_DIR", "seed"))
 
 
 def write_sample(osm_response: Path, seed_file: Path) -> int:
@@ -60,8 +62,8 @@ def latest_weather(landing: Path, kind: str, today: date) -> Path:
 
 def load(dsn: str, landing: Path, today: date, seed: int) -> dict[str, int]:
     paths = {name: latest_landed(landing, name, today) for name in ("osm", "datasf", "mealdb")} | {
-        "ids": SEED_FILE,
-        "zone_ids": ZONE_IDS_FILE,
+        "ids": seed_dir() / "restaurant_ids.csv",
+        "zone_ids": seed_dir() / "zone_ids.csv",
     }
     with psycopg.connect(dsn, autocommit=True) as conn:
         counts = dims.load_staging(conn, paths) | dims.build_dims(conn, seed)
@@ -79,6 +81,6 @@ def main(argv: list[str] | None = None) -> None:
     if command == "fetch":
         print(fetch(landing, now))
     elif command == "sample":
-        print(write_sample(latest_landed(landing, "osm", now.date()), SEED_FILE))
+        print(write_sample(latest_landed(landing, "osm", now.date()), seed_dir() / "restaurant_ids.csv"))
     else:
         print(load(os.environ["WH_LOADER_DSN"], landing, now.date(), int(os.environ["SIM_SEED"])))

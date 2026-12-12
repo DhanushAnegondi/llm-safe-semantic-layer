@@ -196,7 +196,7 @@ create table core.fct_refunds (
   order_placed_at_local timestamp not null, order_placed_date_local date not null);
 create table core.fct_weather_hourly (
   hour_utc timestamptz primary key, hour_local timestamp not null, temperature_c numeric(4,1),
-  precipitation_mm numeric(5,2), weather_code smallint, weather_label text, is_rainy boolean not null,
+  precipitation_mm numeric(5,2), weather_code smallint, weather_label text, is_rainy boolean,  -- nullable since 0006
   source text not null check (source in ('archive','forecast')), source_rank smallint not null,
   as_of_hour timestamptz not null);
 ```
