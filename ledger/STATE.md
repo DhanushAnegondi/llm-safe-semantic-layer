@@ -19,3 +19,8 @@
   metric_time__day). Lead: SEED_DIR wiring, 0006 is_rainy nullable, module-scoped warehouse fixture, real-compiler
   RLS test. Evidence: unit 208/1 skip, PG integration 105 passed (throwaway PG), DAG tests 26 in airflow image.
   Running: M1.10 review (Opus data-reviewer), M1.11 review (Opus code-reviewer). Next: tracer + governor at M1 close, M2.
+- 2026-12-13 ~00:05 UTC Governor M1 SEND-BACK (5/11) remediated: re-reviews CLOSED M1.3, M1.5 (38 engine tests), M1.10,
+  M1.11 (68 unit + 25 PG); M1.7 closed by lead rerun (queue_depth unproven: broker start failure here, CI engines job).
+  M1.11 evidence rerun from committed script (c752f35). M2.3 CI merged (6 jobs, ci-gate); ruff src root fixed. M2.2
+  merged: 150 questions, live Haiku eval first_try_valid 98.0 %, exact_spec_match 92.0 %, $0.0167; fact-check on Neon
+  running. M2.1 (property, goldens, crash tests) running. Push held until M2.1 merges (golden job red by design).
