@@ -1,4 +1,4 @@
-from lib import GREY, MINT, Fig
+from lib import *
 
 f = Fig(
     "fig-2-trust",
@@ -14,7 +14,9 @@ f.lab(530, 178, "Ossie YAML")
 f.arrow([(900, 180), (1010, 180)])
 f.arrow([(900, 230), (950, 230), (950, 272), (1010, 272)])
 f.arrow([(750, 260), (750, 420), (170, 420), (170, 540)])
-f.lab(460, 402, "a person adds order_items, 11 metrics")
+f.lab(550, 452, "adds order_items, 11 metrics", "start")
+f.box(385, 395, 150, 50, CREAM, 2)
+f.text(460, 430, "a person", 22, 700)
 f.arrow([(300, 595), (380, 595)])
 f.arrow([(660, 595), (740, 595)])
 f.arrow([(1040, 595), (1120, 595)])

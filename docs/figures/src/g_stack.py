@@ -34,7 +34,6 @@ for lg, name, sub, x in SRC:
     f.box(x, 140, 220, 120, CREAM, 2)
     if lg == "themealdb":
         f.logo(lg, x + 30, 156, 160, 22)
-        f.text(x + 110, 214, name, 22, 700)
     else:
         f.logo(lg, x + 12, 154, 30)
         f.text(x + 50, 178, name, 20, 700, "#000", "start")
@@ -134,7 +133,6 @@ f.core(230, 1670, 260, 120, "Claude", "claude", ["JSON spec only"])
 plain(540, 1670, 230, 110, "validator", "ask_back | reject")
 plain(820, 1670, 240, 110, "compiler", "SQL from spec")
 plain(1110, 1670, 290, 110, "runner", "SET LOCAL ROLE")
-f.chip(555, 1800, "ask_back, reject", 200)
 f.chip(1110, 1800, "stamped answer", 200, 40, "purple", 22)
 f.lab(1400, 1872, "metric versions, sql_sha256, data_as_of", "end")
 
