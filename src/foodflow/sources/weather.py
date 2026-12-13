@@ -1,5 +1,7 @@
+import argparse
 import json
-from datetime import UTC, date, datetime
+import os
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -69,6 +71,11 @@ def fetch_archive(landing_dir: Path, start: date, end: date, client: httpx.Clien
     return land(path, request(client, "GET", "https://archive-api.open-meteo.com/v1/archive", "hourly", params=params))
 
 
+def archive_rows(landing_dir: Path, today: date, days: int, client: httpx.Client) -> list[WeatherRow]:
+    path = fetch_archive(landing_dir, today - timedelta(days=days), today - timedelta(days=1), client)
+    return weather_rows(path, "archive", datetime.combine(today, time(), UTC))
+
+
 def weather_rows(response_path: Path, source: str, as_of_hour: datetime) -> list[WeatherRow]:
     hourly = json.loads(response_path.read_bytes(), parse_float=Decimal)["hourly"]
     return [
@@ -110,3 +117,18 @@ def upsert_weather(conn: psycopg.Connection, rows: list[WeatherRow]) -> int:
             params,
         )
         return cur.rowcount
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="foodflow.sources.weather")
+    parser.add_argument("command", choices=("archive",))
+    parser.add_argument("--days", type=int, default=30)
+    days = parser.parse_args(argv).days
+    with httpx.Client() as client:
+        rows = archive_rows(Path(os.environ["LANDING_DIR"]), datetime.now(UTC).date(), days, client)
+    with psycopg.connect(os.environ["WH_LOADER_DSN"]) as conn:
+        print({"read": len(rows), "written": upsert_weather(conn, rows)})
+
+
+if __name__ == "__main__":
+    main()

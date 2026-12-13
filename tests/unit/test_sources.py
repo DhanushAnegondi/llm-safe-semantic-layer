@@ -216,6 +216,21 @@ def test_fetch_archive_lands_once_per_window(tmp_path):
     assert (q["start_date"], q["end_date"], q["timezone"]) == ("2026-11-10", "2026-11-11", "GMT")
 
 
+def test_archive_rows_cover_the_days_before_today_as_archive_as_of_today(tmp_path):
+    http, calls = client(lambda r: httpx.Response(200, content=body_of("archive.json")))
+    rows = weather.archive_rows(tmp_path, date(2026, 11, 12), 2, http)
+    q = dict(calls[0].url.params)
+    assert (q["start_date"], q["end_date"]) == ("2026-11-10", "2026-11-11")
+    assert len(rows) == 6
+    assert {(r.source, r.as_of_hour) for r in rows} == {("archive", datetime(2026, 11, 12, tzinfo=UTC))}
+    assert rows[0].hour_utc == datetime(2026, 11, 10, 0, tzinfo=UTC)
+
+
+def test_weather_cli_rejects_commands_other_than_archive():
+    with pytest.raises(SystemExit):
+        weather.main(["forecast"])
+
+
 def test_latest_landed_picks_newest_snapshot_not_after_the_day(tmp_path):
     for day in ("2026-12-10", "2026-12-11", "2026-12-13"):
         d = tmp_path / "reference" / "osm" / f"fetch_date={day}"
