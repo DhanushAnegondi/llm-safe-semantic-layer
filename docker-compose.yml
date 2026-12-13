@@ -34,7 +34,7 @@ x-airflow: &airflow
     - ./dq:/opt/airflow/dq:ro
     - ./seed:/opt/airflow/seed:ro
     - ./semantic:/opt/airflow/semantic:ro
-    - ./data/landing:${LANDING_DIR}:ro
+    - ./data/landing:${LANDING_DIR}
     - ./data/staging:${STAGING_DIR}:ro
     - ./data/secrets:/data/secrets:ro
     - airflow-logs:/opt/airflow/logs
