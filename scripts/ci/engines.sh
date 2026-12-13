@@ -35,7 +35,8 @@ test)
   SPARK_REMOTE=sc://127.0.0.1:15002 M15_STAGING=$STAGING uv run pytest -p no:cacheprovider -q \
     tests/integration/test_fold.py tests/integration/test_merge.py tests/integration/test_orders_hourly_rerun.py \
     tests/integration/test_obskit_pg.py tests/integration/test_rabbit_publish.py tests/integration/test_rabbit_restart.py \
-    tests/integration/test_collector_live.py
+    tests/integration/test_collector_live.py tests/integration/test_collector_crash.py \
+    tests/property/test_merge_order_independent.py
   ;;
 down)
   docker rm -f m14-rmq m23-spark

@@ -62,6 +62,7 @@ jobs:
           --ignore=tests/integration/test_rabbit_publish.py
           --ignore=tests/integration/test_rabbit_restart.py
           --ignore=tests/integration/test_collector_live.py
+          --ignore=tests/integration/test_collector_crash.py
 
   integration-engines:
     runs-on: ubuntu-24.04
