@@ -340,3 +340,21 @@ def test_orders_hourly_volume_counts_arrival_hour_so_a_past_hour_loaded_now_is_n
         data_interval_start=HOUR, data_interval_end=HOUR + timedelta(hours=1)
     )
     assert volume.call_args.args[1:3] == ("core.fct_orders", "last_arrival_hour")
+
+
+def test_semantic_nightly_manual_run_without_interval_uses_the_la_day_before_run_after(bag, monkeypatch):
+    drift, refresh = MagicMock(return_value=[]), MagicMock()
+    fake(monkeypatch, "semlayer.drift", golden_drift=drift)
+    fake(monkeypatch, "semlayer.catalog", load_catalog=MagicMock())
+    fake(monkeypatch, "semlayer.ontology.client", AOClient=MagicMock(), refresh=refresh)
+    fake(monkeypatch, "psycopg", connect=MagicMock())
+    monkeypatch.setattr(Path, "read_text", lambda self: "token")
+    for name in ("SEMANTIC_DIR", "WH_LOADER_DSN", "AO_TOKEN_FILE", "AO_API_URL", "SEMANTIC_DRAFTS_DIR"):
+        monkeypatch.setenv(name, "/x")
+    dag = bag.dags["semantic_nightly"]
+    dag.get_task("golden_drift").python_callable(data_interval_end=None, dag_run=MANUAL["dag_run"])
+    dag.get_task("ontology_refresh").python_callable(
+        data_interval_end=None, dag_run=MANUAL["dag_run"], params={"skip_ontology": False}
+    )
+    assert drift.call_args.args[3] == date(2026, 12, 11)
+    assert refresh.call_args.args[3] == date(2026, 12, 11)
