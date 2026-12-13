@@ -35,3 +35,11 @@
   duplicate dimension names rejected, human_added counted. Pushed db10cfa; CI run 49057210631 green on e89b824.
   Running: M3.2b (Opus) eval 150 + AO 50 subset + ask-back fix; M3.2c (Sonnet) failure modes 1-5 live + CI golden
   gate on semantic/ + gmv patch. Next: lead opens governance PR, Fable fact-check of M3.2, M4.1, M4.2, final gate.
+- 2026-12-13 ~05:30 UTC Final gate (Fable) SEND-BACK, 4 must-fix items, remediated by the lead: p95 compile latency
+  captured (miss 9.85 ms, hit 0.691 ms; docs/evidence/m4-compile-latency.txt); walkthrough says orders are simulated;
+  ledger fixes (M3.1 header, M3.2e entry, M3.2c model note, M4.2 technical-writing note: the skill is user-invoked
+  only, governance row). semantic_nightly run live on the certified catalog found 4 defects, each RED then fix
+  (2bd77b5/3080c8c, 6e45ade/c64f697, 8efc86f/65b5bc3, fa2a390/87a4e5c); run manual__2026-12-13T05:23:31 green,
+  golden drift 0 on 11 metrics; DAG paused again. weather_hourly scheduled 02-05 UTC green
+  (docs/evidence/m4-dag-runs.md). README semicolon pass f700526 (results-capturer, Sonnet). Next: push, governor
+  re-check of the fix diff.

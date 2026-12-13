@@ -218,7 +218,7 @@ built from `vendor/auto-ontology` at `7070611`, selector `claude-haiku-5-5` at l
 | 1. `make up` starts the stack | 10 services healthy after `docker compose up -d --wait` | pass | [m3.1-live-run.md](docs/evidence/m3.1-live-run.md) §1 |
 | 3. Stream: no event lost, none in a database | 197,485 published = 197,485 landed, 197,485 distinct, missing 0, extra 0; DLQ 0 during publish | pass | [m3.1-live-run.md](docs/evidence/m3.1-live-run.md) §3 |
 | 3. Redelivery is absorbed | Collector killed with 117 unacked after a cursor rewind: 7,540 duplicates landed. Warehouse equals the expectation computed from the schedule files without Spark or SQL: 39,946 orders, 90,123 items, 1,085 refunds, 204,049,871 total cents, 1,955,389 refund cents | pass, same arrival hour only | [m3.1-live-run.md](docs/evidence/m3.1-live-run.md) §5 |
-| 4. Rerunning an interval gives identical rows | `reference_daily`: md5 of all 5 dims unchanged. `orders_hourly` hour 00: `rows_changed` 0 for orders, items and refunds; `except all` 0 rows both ways | pass for these two DAGs; no rerun diff captured for `weather_hourly` or `semantic_nightly` | [m3.1-live-run.md](docs/evidence/m3.1-live-run.md) §2, §5 |
+| 4. Rerunning an interval gives identical rows | `reference_daily`: md5 of all 5 dims unchanged. `orders_hourly` hour 00: `rows_changed` 0 for orders, items and refunds; `except all` 0 rows both ways | pass for these two DAGs. `weather_hourly` (scheduled 02:00-05:00 UTC) and `semantic_nightly` (one manual run, golden drift 0 on all 11 metrics) are green, but no rerun diff was captured for them | [m3.1-live-run.md](docs/evidence/m3.1-live-run.md) §2, §5; [m4-dag-runs.md](docs/evidence/m4-dag-runs.md) |
 | 4. DQ gate blocks bad data | 11 checks `ok` on both hours; 3 unparseable lines in an injected hour gave `DQBlock`, rolled back, no `batch_log` row | pass | [m3.1-live-run.md](docs/evidence/m3.1-live-run.md) §4, §6 |
 | 10. Alerts reach `ops.alert` | freshness 9 (`datasf` 32.5 h against 24 h), volume 7 (empty arrival hour 05), freshness 6, queue_depth 8 (1 message in the DLQ) | pass | [m3.1b-alerts.md](docs/evidence/m3.1b-alerts.md) |
 | 6. AO drafts are verified with evidence | AO: 12 datasets, 14 edges, 0 metrics. `verify`: accepted 25, rejected 1. `verify --certified`: accepted 29, rejected 0, human_added 12 | pass | [m3.2a-ontology.md](docs/evidence/m3.2a-ontology.md) |
@@ -305,6 +305,9 @@ line is a hand-written expectation. Each mode ran once.
   `semantic/`, it fails with the delta table, and swapping the delta sign fails its test
   ([m3.2c-golden-gate.md](docs/evidence/m3.2c-golden-gate.md)). Live defects were reproduced from the engine's own
   error before each fix, with RED and GREEN counts ([m3.1-live-run.md](docs/evidence/m3.1-live-run.md) §1).
+- **Running the DAG found what the tests missed.** The first `semantic_nightly` runs on the certified catalog failed
+  four times: a wrong reference SQL path, no data interval on a manual run, a cumulative metric compiled without its day
+  grain, and an unmounted drafts folder. Each got a RED test, then a fix ([m4-dag-runs.md](docs/evidence/m4-dag-runs.md)).
 - **Misses were kept as misses.** v3 missed first_try_valid and v4 missed exact_spec_match. Neither target was moved,
   and both are in the tables above.
 - **The AI's mistakes are on file.** AO invented a key column, typed a jsonb polygon as categorical (it broke the value
@@ -411,7 +414,8 @@ report with the lead's verification and closure) and [reviews/](ledger/reviews/)
   the three-try retry timing was not repeated ([M3.1b handoff](ledger/handoffs/2026-12-13-M3.1b.md)).
 - **Redelivery** landed in the same arrival hour as the originals, so the cross-hour merge path was not exercised live
   ([m3.1-live-run.md](docs/evidence/m3.1-live-run.md) §5).
-- **`semantic_nightly`** last ran red in M3.1, before `semantic/` was certified; no later run is captured.
+- **`semantic_nightly`** ran green once, as a manual run on the certified catalog. No scheduled 09:00 UTC run is
+  captured, and the DAG is paused ([m4-dag-runs.md](docs/evidence/m4-dag-runs.md)).
 - **Catalog typing.** Date and timestamp columns are still categorical (about 160,000 of the 161,032 values in
   `ops.dimension_values`). Integer codes typed `number` (price_tier, day_of_week) lost the `in` operator
   ([M3.2d handoff](ledger/handoffs/2026-12-13-M3.2d.md)).
