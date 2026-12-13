@@ -1,5 +1,5 @@
 import os
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 from airflow.sdk import dag, task
@@ -86,14 +86,24 @@ def reference_daily():
     def obskit(data_interval_start=None, data_interval_end=None, dag_run=None):
         import psycopg
 
-        from obskit import emit, missing
+        from foodflow.sources import latest_landed
+        from obskit import emit, missing, snapshot_freshness
 
+        start, end = interval(data_interval_start, data_interval_end, dag_run)
+        landing = Path(os.environ["LANDING_DIR"])
+        fetched = {
+            s: date.fromisoformat(latest_landed(landing, s, end.date()).parent.name.removeprefix("fetch_date="))
+            for s in SOURCES
+        }
         with psycopg.connect(os.environ["WH_LOADER_DSN"]) as conn:
-            results = [missing(conn, "core.dim_restaurant", ["cuisine", "zone_id"], 0.0)]
+            results = [
+                missing(conn, "core.dim_restaurant", ["cuisine", "zone_id"], 0.0),
+                snapshot_freshness(fetched, timedelta(hours=24), end),
+            ]
             emit(
                 results,
                 source="reference_daily",
-                interval_start=interval(data_interval_start, data_interval_end, dag_run)[0],
+                interval_start=start,
                 dsn=os.environ["WH_LOADER_DSN"],
                 webhook_url=os.environ.get("OBSKIT_WEBHOOK_URL") or None,
             )

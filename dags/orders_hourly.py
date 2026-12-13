@@ -64,7 +64,7 @@ def orders_hourly():
         with psycopg.connect(os.environ["WH_LOADER_DSN"]) as conn:
             results = [
                 freshness(conn, "core.fct_orders", "last_arrival_hour", timedelta(hours=2), data_interval_end),
-                volume(conn, "core.fct_orders", "placed_hour_utc", data_interval_start, data_interval_end, 1),
+                volume(conn, "core.fct_orders", "last_arrival_hour", data_interval_start, data_interval_end, 1),
                 queue_depth(os.environ["RABBITMQ_URL"], "orders.events.q", 10_000),
                 queue_depth(os.environ["RABBITMQ_URL"], "orders.events.dlq", 0),
             ]

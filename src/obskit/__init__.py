@@ -1,9 +1,9 @@
 import json
 import logging
 import os
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Literal
 
 import httpx
@@ -43,8 +43,13 @@ def freshness(conn, table: str, column: str, max_age: timedelta, as_of: datetime
     return CheckResult("freshness", "ok" if lag <= limit else "fail", lag, limit, details)
 
 
-def snapshot_freshness(fetched, max_age, as_of):
-    return CheckResult("freshness", "ok", 0.0, 0.0, {"stale": []})
+def snapshot_freshness(fetched: Mapping[str, date], max_age: timedelta, as_of: datetime) -> CheckResult:
+    ages = {name: (as_of - datetime(day.year, day.month, day.day, tzinfo=UTC)).total_seconds() / 3600
+            for name, day in fetched.items()}
+    limit = max_age.total_seconds() / 3600
+    stale = [name for name, age in ages.items() if age > limit]
+    details = {"fetched": {name: day.isoformat() for name, day in fetched.items()}, "stale": stale}
+    return CheckResult("freshness", "fail" if stale else "ok", max(ages.values()), limit, details)
 
 
 def _hour_floor(moment: datetime) -> datetime:

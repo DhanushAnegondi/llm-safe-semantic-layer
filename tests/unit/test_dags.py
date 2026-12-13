@@ -285,9 +285,11 @@ def test_reference_daily_manual_run_without_interval_lands_and_loads_the_run_aft
 def test_reference_daily_manual_run_gates_and_alerts_on_the_day_ending_at_run_after(bag, monkeypatch):
     dq, emit = MagicMock(), MagicMock()
     fake(monkeypatch, "dqkit", run=dq.run, gate=dq.gate)
-    fake(monkeypatch, "obskit", emit=emit, missing=MagicMock())
+    fake(monkeypatch, "obskit", emit=emit, missing=MagicMock(), snapshot_freshness=MagicMock())
+    fake(monkeypatch, "foodflow.sources", latest_landed=lambda landing, _, day: landing / "fetch_date=2026-12-13" / "x")
     fake(monkeypatch, "psycopg", connect=MagicMock())
     monkeypatch.setenv("WH_LOADER_DSN", "postgresql://x")
+    monkeypatch.setenv("LANDING_DIR", "/l")
     dag = bag.dags["reference_daily"]
     dag.get_task("dq_gate").python_callable(**MANUAL)
     dag.get_task("obskit").python_callable(data_interval_start=None, dag_run=MANUAL["dag_run"])
