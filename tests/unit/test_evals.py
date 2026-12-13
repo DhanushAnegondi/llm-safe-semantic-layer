@@ -8,7 +8,7 @@ import pytest
 
 from semlayer.catalog import load_catalog
 from semlayer.compiler import compile
-from semlayer.evals import Prices, contains_sql, cost_usd, load_questions, rows_match, run_eval, score
+from semlayer.evals import Prices, contains_sql, cost_usd, load_questions, rename, rows_match, run_eval, score
 from semlayer.graph import build_graph
 from semlayer.selector.schema import dimension_refs
 from semlayer.selector.select import select
@@ -298,3 +298,14 @@ def test_run_scores_numeric_match_on_query_questions_with_golden_rows_only():
                       execute=lambda spec: executed[spec.metrics], golden_rows={"q1": [["36800"]], "q2": [["36800"]]})
     assert report["metrics"]["numeric_match"] == {"count": 1, "of": 2, "pct": 50.0}
     assert [r["numeric_match"] for r in report["results"]] == [True, False, None]
+
+
+def test_rename_maps_dimension_references_in_group_by_filters_and_order_by_only():
+    spec = {**expected_spec(group_by=["restaurant__name", "status"]),
+            "filters": [{"dimension": "customer__segment", "op": "eq", "values": ["new"]}],
+            "order_by": [{"field": "restaurant__name", "direction": "desc"}, {"field": "gmv", "direction": "asc"}]}
+    got = rename(spec, {"restaurant__name": "restaurant__restaurant_name", "customer__segment": "customer__customer_segment"})
+    assert got["group_by"] == ["restaurant__restaurant_name", "status"] and got["metrics"] == ["gmv"]
+    assert got["filters"] == [{"dimension": "customer__customer_segment", "op": "eq", "values": ["new"]}]
+    assert got["order_by"] == [{"field": "restaurant__restaurant_name", "direction": "desc"},
+                               {"field": "gmv", "direction": "asc"}]

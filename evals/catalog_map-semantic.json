@@ -1,0 +1,14 @@
+{
+ "about": "v2 expected specs were labelled on tests/unit/fixtures/semantic; the certified catalog semantic/ (M3.2a) names some dimensions after their columns. This map renames references only; no label's meaning changes.",
+ "metrics": "identical: the 11 certified metric names are the same in both catalogs",
+ "dimensions": {
+  "restaurant__name": "restaurant__restaurant_name",
+  "order__restaurant__name": "order__restaurant__restaurant_name",
+  "restaurant__cuisine": "restaurant__cuisine_type",
+  "order__restaurant__cuisine": "order__restaurant__cuisine_type",
+  "customer__segment": "customer__customer_segment"
+ },
+ "not_mappable": {
+  "q101": "filter distance_m gt: semantic/ certifies order.distance_m as categorical, and the validator allows no gt on a categorical dimension"
+ }
+}

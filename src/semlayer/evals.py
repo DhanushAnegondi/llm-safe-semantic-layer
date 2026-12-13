@@ -112,6 +112,10 @@ def rows_match(got, golden, scale=1) -> bool:
     return True
 
 
+def rename(spec: dict, names: dict) -> dict:
+    return spec
+
+
 def run_eval(questions: list[dict], catalog: Catalog, graph: JoinGraph, client, model: str, values,
              prices: Prices, cap_usd: float, execute=None, golden_rows: dict | None = None) -> dict:
     """Stops before a question that could pass the cap: spent + the dearest question so far must fit.
