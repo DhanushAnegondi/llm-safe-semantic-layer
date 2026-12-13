@@ -12,7 +12,7 @@ def la_day(data_interval_end) -> date:
 
 
 def reference_sql_dir() -> Path:
-    return Path(os.environ["SEMANTIC_DIR"]) / "reference_sql"
+    return Path(os.environ["SEMANTIC_DIR"]) / "golden" / "reference"
 
 
 @dag(
