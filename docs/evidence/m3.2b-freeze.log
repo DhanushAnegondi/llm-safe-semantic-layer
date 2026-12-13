@@ -1,0 +1,7 @@
+commit 4c17c943950c28c32f1bf6f714b2ccf5360d9b22 | definitions_version sha256:f1dcfc9beedfa56389f5e39a78bbea0cfed1e88dabe6737b953451a2a777b4f7
+state before {"batch_log": [["orders_hourly", "2026-12-13 02:00:00+00:00", 2]], "row_counts": {"core.fct_orders": 39946, "core.fct_order_items": 90123, "core.fct_refunds": 1085}}
+state unchanged during freeze: True
+golden rows: 113 query questions, unresolved 1: {'q101': 'bad_operator: gt is not allowed on categorical dimension distance_m'}
+empty or null golden (39): q002 q005 q007 q012 q013 q018 q020 q025 q028 q029 q030 q034 q036 q038 q042 q044 q046 q049 q052 q062 q063 q068 q070 q072 q074 q076 q077 q087 q097 q102 q104 q105 q107 q108 q110 q112 q114 q116 q118
+cross-check vs hand reference SQL: 12/12 match; misses: {}
+file evals/golden_rows-live.json 33f0e0743017736ee2d97821a6690930949f85b0309997de0c4f85819dcc765c
