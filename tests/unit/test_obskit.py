@@ -209,3 +209,19 @@ def test_webhook_url_defaults_to_environment(monkeypatch):
 def test_volume_rejects_unaligned_or_empty_windows(start, end):
     with pytest.raises(ValueError, match="hour"):
         volume(CannedConn([]), "core.fct_orders", "placed_at", start, end, 1)
+
+
+class Span(timedelta):
+    def __truediv__(self, other):
+        raise AttributeError("'datetime.timedelta' object has no attribute '_to_microseconds'")
+
+
+class Moment(datetime):
+    def __sub__(self, other):
+        return Span(seconds=datetime.__sub__(self, other).total_seconds())
+
+
+def test_volume_counts_hours_when_airflow_passes_pendulum_like_datetimes_whose_difference_refuses_division():
+    start = Moment(2026, 12, 13, 0, tzinfo=UTC)
+    result = volume(CannedConn([(T0, 5)]), "core.fct_orders", "placed_at", start, start + timedelta(hours=2), 1)
+    assert result.status == "fail" and len(result.details["empty_hours"]) == 2

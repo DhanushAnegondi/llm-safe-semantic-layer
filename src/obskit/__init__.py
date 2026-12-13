@@ -58,7 +58,7 @@ def volume(
         "where {col} >= %s and {col} < %s group by 1"
     ).format(col=col, tbl=_table(table))
     counts = dict(conn.execute(query, (start, end)).fetchall())
-    hours = [start + i * HOUR for i in range(int((end - start) / HOUR))]
+    hours = [start + i * HOUR for i in range(int((end - start).total_seconds() // HOUR.total_seconds()))]
     per_hour = [counts.get(h, 0) for h in hours]
     empty = [h.isoformat() for h, n in zip(hours, per_hour) if n == 0]
     low = [h.isoformat() for h, n in zip(hours, per_hour) if 0 < n < min_rows_per_hour]
