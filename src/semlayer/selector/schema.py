@@ -1,6 +1,7 @@
-from semlayer.graph import paths, references
+from semlayer.catalog import metric_measures
+from semlayer.graph import agg_time_grains, paths, references
 from semlayer.model import Catalog, JoinGraph, SpecError
-from semlayer.validate import _dimension
+from semlayer.validate import GRAINS, _dimension
 
 FILTER_OPS = ["eq", "ne", "in", "not_in", "gt", "gte", "lt", "lte", "between"]
 METRIC_FILTER_OPS = ["gt", "gte", "lt", "lte", "eq", "ne"]
@@ -48,9 +49,14 @@ def reachable_refs(catalog: Catalog, graph: JoinGraph) -> dict[tuple[str, ...], 
     groups: dict[tuple[str, ...], list[str]] = {}
     for name in sorted(catalog.metrics):
         groups.setdefault(graph.metric_models[name], []).append(name)
-    return {tuple(metrics): sorted({p.name for m in models for p in paths(graph, m)
-                                    if _resolves(catalog, graph, models, p.name)})
+    return {tuple(metrics): _time_refs(catalog, metrics) + sorted({p.name for m in models for p in paths(graph, m)
+                                                                 if _resolves(catalog, graph, models, p.name)})
             for models, metrics in groups.items()}
+
+
+def _time_refs(catalog: Catalog, metrics: list[str]) -> list[str]:
+    measures = [ref for name in metrics for ref in metric_measures(catalog, name)]
+    return [f"metric_time__{g}" for g in GRAINS if all(g in agg_time_grains(catalog, ref) for ref in measures)]
 
 
 def _resolves(catalog: Catalog, graph: JoinGraph, models: tuple[str, ...], reference: str) -> bool:

@@ -31,7 +31,7 @@ AMBIGUOUS = ("customer__home_zone__region", "delivery_zone__region", "restaurant
 
 def metric(name, synonyms=(), unit="usd_cents", kind="simple", description="d"):
     return MetricDef(name=name, type=kind, owner="finance", status="certified", version=1, origin="human",
-                     origin_reason="test", unit=unit, description=description, synonyms=synonyms, measure=name,
+                     origin_reason="test", unit=unit, description=description, synonyms=synonyms, measure="orders.gmv",
                      numerator=None, denominator=None, expr=None, metrics=(), window_days=None)
 
 
