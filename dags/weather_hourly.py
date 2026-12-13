@@ -41,7 +41,15 @@ def weather_hourly():
         import dqkit
 
         with psycopg.connect(os.environ["WH_LOADER_DSN"]) as conn:
-            dqkit.gate(dqkit.run("weather_hourly", conn, data_interval_start, data_interval_end))
+            dqkit.gate(
+                dqkit.run(
+                    "weather_hourly",
+                    conn,
+                    data_interval_start,
+                    data_interval_end,
+                    results_dsn=os.environ["WH_LOADER_DSN"],
+                )
+            )
 
     @task
     def obskit(data_interval_start=None, data_interval_end=None):
@@ -53,8 +61,12 @@ def weather_hourly():
             results = [
                 freshness(conn, "core.fct_weather_hourly", "as_of_hour", timedelta(hours=2), data_interval_end),
                 volume(
-                    conn, "core.fct_weather_hourly", "hour_utc", data_interval_end - timedelta(hours=48),
-                    data_interval_end, 1,
+                    conn,
+                    "core.fct_weather_hourly",
+                    "hour_utc",
+                    data_interval_end - timedelta(hours=48),
+                    data_interval_end,
+                    1,
                 ),
             ]
             emit(

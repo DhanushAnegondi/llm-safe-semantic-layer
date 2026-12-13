@@ -46,7 +46,9 @@ def orders_hourly():
         stats = fold_hour(spark, files, out_dir)
 
         def gate(conn):
-            dqkit.gate(dqkit.run("orders_hourly", conn, hour, data_interval_end))
+            dqkit.gate(
+                dqkit.run("orders_hourly", conn, hour, data_interval_end, results_dsn=os.environ["WH_LOADER_DSN"])
+            )
 
         with psycopg.connect(os.environ["WH_LOADER_DSN"]) as conn:
             changed = merge_hour(conn, hour, data_interval_end, out_dir, stats, gate)

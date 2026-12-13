@@ -63,7 +63,15 @@ def reference_daily():
         import dqkit
 
         with psycopg.connect(os.environ["WH_LOADER_DSN"]) as conn:
-            dqkit.gate(dqkit.run("reference_daily", conn, data_interval_start, data_interval_end))
+            dqkit.gate(
+                dqkit.run(
+                    "reference_daily",
+                    conn,
+                    data_interval_start,
+                    data_interval_end,
+                    results_dsn=os.environ["WH_LOADER_DSN"],
+                )
+            )
 
     @task
     def obskit(data_interval_start=None):
