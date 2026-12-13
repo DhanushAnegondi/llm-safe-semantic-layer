@@ -2,6 +2,7 @@ import sys
 import types
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -244,3 +245,43 @@ def test_semantic_nightly_skip_ontology_param_skips_the_refresh(bag, monkeypatch
             data_interval_end=HOUR, params={"skip_ontology": True}
         )
     client.assert_not_called()
+
+
+RUN_AFTER = datetime(2026, 12, 13, 0, 25, tzinfo=UTC)
+MANUAL = {"data_interval_start": None, "data_interval_end": None, "dag_run": SimpleNamespace(run_after=RUN_AFTER)}
+
+
+def test_reference_daily_manual_run_without_interval_lands_and_loads_the_run_after_day(bag, monkeypatch):
+    fetch, days = MagicMock(return_value=Path("/x")), []
+    source = SimpleNamespace(fetch=fetch)
+    fake(monkeypatch, "httpx", Client=MagicMock())
+    fake(
+        monkeypatch,
+        "foodflow.sources",
+        osm=source,
+        datasf=source,
+        mealdb=source,
+        latest_landed=lambda landing, name, day: days.append(day) or landing / name,
+    )
+    fake(monkeypatch, "foodflow.reference.dims", load_staging=MagicMock(return_value={}))
+    fake(monkeypatch, "psycopg", connect=MagicMock())
+    for name, value in (("LANDING_DIR", "/l"), ("SEED_DIR", "/s"), ("WH_LOADER_DSN", "postgresql://x")):
+        monkeypatch.setenv(name, value)
+    dag = bag.dags["reference_daily"]
+    dag.get_task("land_osm").python_callable(data_interval_end=None, dag_run=MANUAL["dag_run"])
+    dag.get_task("load_staging").python_callable(data_interval_end=None, dag_run=MANUAL["dag_run"])
+    assert fetch.call_args.args[1] == date(2026, 12, 13)
+    assert set(days) == {date(2026, 12, 13)}
+
+
+def test_reference_daily_manual_run_gates_and_alerts_on_the_day_ending_at_run_after(bag, monkeypatch):
+    dq, emit = MagicMock(), MagicMock()
+    fake(monkeypatch, "dqkit", run=dq.run, gate=dq.gate)
+    fake(monkeypatch, "obskit", emit=emit, missing=MagicMock())
+    fake(monkeypatch, "psycopg", connect=MagicMock())
+    monkeypatch.setenv("WH_LOADER_DSN", "postgresql://x")
+    dag = bag.dags["reference_daily"]
+    dag.get_task("dq_gate").python_callable(**MANUAL)
+    dag.get_task("obskit").python_callable(data_interval_start=None, dag_run=MANUAL["dag_run"])
+    assert dq.run.call_args.args[2:4] == (RUN_AFTER - timedelta(days=1), RUN_AFTER)
+    assert emit.call_args.kwargs["interval_start"] == RUN_AFTER - timedelta(days=1)

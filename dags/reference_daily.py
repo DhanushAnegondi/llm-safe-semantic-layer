@@ -8,6 +8,12 @@ from airflow.timetables.interval import CronDataIntervalTimetable
 SOURCES = ("osm", "datasf", "mealdb")
 
 
+def interval(start, end, dag_run):
+    if end is None:
+        return dag_run.run_after - timedelta(days=1), dag_run.run_after
+    return start, end
+
+
 @dag(
     schedule=CronDataIntervalTimetable("30 8 * * *", timezone="UTC"),
     start_date=datetime(2026, 12, 12, tzinfo=UTC),
@@ -18,14 +24,15 @@ SOURCES = ("osm", "datasf", "mealdb")
 def reference_daily():
     def land(source):
         @task(task_id=f"land_{source}")
-        def land_source(data_interval_end=None):
+        def land_source(data_interval_end=None, dag_run=None):
             import httpx
 
             from foodflow.sources import datasf, mealdb, osm
 
             fetch = {"osm": osm, "datasf": datasf, "mealdb": mealdb}[source].fetch
             with httpx.Client(timeout=60) as client:
-                return str(fetch(Path(os.environ["LANDING_DIR"]), data_interval_end.date(), client))
+                day = interval(None, data_interval_end, dag_run)[1].date()
+                return str(fetch(Path(os.environ["LANDING_DIR"]), day, client))
 
         return land_source()
 
@@ -34,7 +41,7 @@ def reference_daily():
         pass
 
     @task(trigger_rule="all_done")
-    def load_staging(data_interval_end=None):
+    def load_staging(data_interval_end=None, dag_run=None):
         import psycopg
 
         from foodflow.reference.dims import load_staging as load
@@ -42,7 +49,8 @@ def reference_daily():
 
         landing = Path(os.environ["LANDING_DIR"])
         seed = Path(os.environ["SEED_DIR"])
-        paths = {s: latest_landed(landing, s, data_interval_end.date()) for s in SOURCES}
+        day = interval(None, data_interval_end, dag_run)[1].date()
+        paths = {s: latest_landed(landing, s, day) for s in SOURCES}
         paths |= {"ids": seed / "restaurant_ids.csv", "zone_ids": seed / "zone_ids.csv"}
         with psycopg.connect(os.environ["WH_LOADER_DSN"]) as conn:
             return load(conn, paths)
@@ -57,24 +65,25 @@ def reference_daily():
             return build(conn, int(os.environ["SIM_SEED"]))
 
     @task
-    def dq_gate(data_interval_start=None, data_interval_end=None):
+    def dq_gate(data_interval_start=None, data_interval_end=None, dag_run=None):
         import psycopg
 
         import dqkit
 
+        start, end = interval(data_interval_start, data_interval_end, dag_run)
         with psycopg.connect(os.environ["WH_LOADER_DSN"]) as conn:
             dqkit.gate(
                 dqkit.run(
                     "reference_daily",
                     conn,
-                    data_interval_start,
-                    data_interval_end,
+                    start,
+                    end,
                     results_dsn=os.environ["WH_LOADER_DSN"],
                 )
             )
 
     @task
-    def obskit(data_interval_start=None):
+    def obskit(data_interval_start=None, data_interval_end=None, dag_run=None):
         import psycopg
 
         from obskit import emit, missing
@@ -84,7 +93,7 @@ def reference_daily():
             emit(
                 results,
                 source="reference_daily",
-                interval_start=data_interval_start,
+                interval_start=interval(data_interval_start, data_interval_end, dag_run)[0],
                 dsn=os.environ["WH_LOADER_DSN"],
                 webhook_url=os.environ.get("OBSKIT_WEBHOOK_URL") or None,
             )
