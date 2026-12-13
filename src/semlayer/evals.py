@@ -166,6 +166,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--cap-usd", type=float, default=5.0)
     parser.add_argument("--price-in", type=float, default=0.10, help="USD per million input tokens (haiku-5-5)")
     parser.add_argument("--price-out", type=float, default=0.50, help="USD per million output tokens (haiku-5-5)")
+    parser.add_argument("--label", default="", help="inserted after the model in the metrics file name, e.g. -v2")
     parser.add_argument("--limit", type=int, default=None, help="run only the first N questions (smoke)")
     args = parser.parse_args(argv)
 
@@ -190,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
         "python": sys.version.split()[0], "anthropic": anthropic.__version__, **report,
         "thresholds": THRESHOLDS, "threshold_misses": threshold_misses(report),
     }
-    path = args.out_dir / f"m2.2-eval-{model}-{now.date()}.json"
+    path = args.out_dir / f"m2.2-eval-{model}{args.label}-{now.date()}.json"
     path.write_text(json.dumps(report, indent=2, ensure_ascii=True) + "\n")
     m = report["metrics"]
     print(f"model={model} questions={report['questions_run']}/{report['questions_total']} calls={report['calls']} "
