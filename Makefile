@@ -26,3 +26,5 @@ migrate:
 
 check:
 	uv run ruff check . && uv run pytest tests/unit -q
+	if [ -n "$$PG_TEST_DSN" ]; then uv run pytest tests/property -q --ignore=tests/property/test_merge_order_independent.py; \
+	else echo "property step NOT RUN: PG_TEST_DSN is unset"; fi
