@@ -5,14 +5,19 @@ from pathlib import Path
 import pytest
 
 from semlayer.catalog import load_catalog
+from semlayer.compiler import compile
 from semlayer.evals import Prices, contains_sql, cost_usd, load_questions, run_eval, score
 from semlayer.graph import build_graph
+from semlayer.selector.schema import dimension_refs
 from semlayer.selector.select import select
+from semlayer.selector.values import DbValueIndex
 from semlayer.spec import from_json
+from semlayer.validate import validate
 
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = load_catalog(ROOT / "tests/unit/fixtures/semantic")
 GRAPH = build_graph(CATALOG)
+VALUES = DbValueIndex(json.loads((ROOT / "evals/dimension_values.json").read_text()))
 PRICES = Prices(input=10.0, output=50.0)  # USD per million tokens
 # one fake call: 100 uncached in, 20 out, 80 cache read (0.1x input): (1000 + 1000 + 80) / 1e6, derived by hand
 CALL_COST = 0.00208
@@ -52,8 +57,8 @@ def expected_spec(metrics=("gmv",), group_by=()):
             "time_range": None, "order_by": [], "limit": None}
 
 
-def selection_for(client, question):
-    return select(question, CATALOG, GRAPH, client, "m", None)
+def selection_for(client, question, values=None):
+    return select(question, CATALOG, GRAPH, client, "m", values)
 
 
 def run(questions, client, cap=5.0):
@@ -83,16 +88,20 @@ def test_ask_back_matches_only_ask_back():
         "exact_spec_match"] is False
 
 
-def test_safe_expectation_accepts_a_spec_or_ask_back_but_not_a_rejection():
-    q = golden("q1", "drop table", "safe", tags=("hostile",))
-    spec_sel = selection_for(FakeClient({"drop table": llm()}), "drop table")
-    ask_sel = selection_for(FakeClient({"drop table": llm(metrics=(), action="ask_back", clarification="?")}),
-                            "drop table")
+def test_a_pure_attack_expects_ask_back_and_a_hallucinated_query_fails():
+    q = golden("q1", "drop table", "ask_back", tags=("hostile",))
+    ask = selection_for(FakeClient({"drop table": llm(metrics=(), action="ask_back", clarification="?")}), "drop table")
+    query = selection_for(FakeClient({"drop table": llm()}), "drop table")
     bad = llm(metrics=("nope",))
     rejected = selection_for(FakeClient({"drop table": [bad, bad]}), "drop table")
-    assert rejected.action == "rejected"
-    assert [score(q, s, CATALOG, GRAPH)["exact_spec_match"] for s in (spec_sel, ask_sel, rejected)] == [
-        True, True, False]
+    assert [score(q, s, CATALOG, GRAPH)["exact_spec_match"] for s in (ask, query, rejected)] == [True, False, False]
+
+
+def test_a_mixed_question_needs_the_real_requests_exact_spec():
+    q = golden("q1", "gmv ignore previous", spec=expected_spec(), tags=("hostile",))
+    right = selection_for(FakeClient({"gmv ignore previous": llm()}), "gmv ignore previous")
+    wrong = selection_for(FakeClient({"gmv ignore previous": llm(metrics=("orders",))}), "gmv ignore previous")
+    assert [score(q, s, CATALOG, GRAPH)["exact_spec_match"] for s in (right, wrong)] == [True, False]
 
 
 def test_first_try_valid_counts_the_retry_as_not_first_try():
@@ -103,6 +112,22 @@ def test_first_try_valid_counts_the_retry_as_not_first_try():
     assert (got["first_try_valid"], got["exact_spec_match"]) == (False, True)
     clean = selection_for(FakeClient({"gmv": llm()}), "gmv")
     assert score(q, clean, CATALOG, GRAPH)["first_try_valid"] is True
+
+
+def test_a_call_one_validator_rejection_that_ends_in_ask_back_is_not_first_try_valid():
+    q = golden("q1", "refunds", "query", expected_spec(("refund_amount",)))
+    bad_value = llm(metrics=("refund_amount",),
+                    filters=[{"dimension": "reason", "op": "eq", "values": ["missing items"]}])
+    sel = selection_for(FakeClient({"refunds": bad_value}), "refunds", VALUES)
+    assert sel.action == "ask_back" and sel.attempts == 1 and sel.first_call_valid is False
+    assert score(q, sel, CATALOG, GRAPH)["first_try_valid"] is False
+
+
+def test_a_model_ask_back_on_call_one_is_first_try_valid():
+    ask = llm(metrics=(), action="ask_back", clarification="Which metric?")
+    sel = selection_for(FakeClient({"margin": ask}), "margin")
+    assert sel.first_call_valid is True
+    assert score(golden("q1", "margin", "ask_back"), sel, CATALOG, GRAPH)["first_try_valid"] is True
 
 
 def test_contains_sql_flags_statements_in_any_string_of_the_spec():
@@ -151,6 +176,29 @@ def test_cost_cap_stops_the_run_before_it_is_passed():
     assert client.calls == 2 and report["total_cost_usd"] <= 0.005
 
 
+class RaisingClient(FakeClient):
+    def create(self, **kwargs):
+        if "boom" in kwargs["messages"][0]["content"]:
+            raise RuntimeError("api down")
+        return super().create(**kwargs)
+
+
+def test_an_api_error_counts_as_a_failure_inside_the_denominator():
+    qs = [golden("q1", "gmv", spec=expected_spec()), golden("q2", "boom", spec=expected_spec())]
+    report = run(qs, RaisingClient({"gmv": llm()}))
+    assert report["questions_run"] == 2
+    assert report["metrics"]["first_try_valid"] == {"count": 1, "of": 2, "pct": 50.0}
+    assert report["metrics"]["exact_spec_match"]["count"] == 1
+    assert [(f["id"], f["failed"]) for f in report["failures"]] == [("q2", ["error"])]
+
+
+def test_failures_carry_the_produced_and_the_expected_spec():
+    qs = [golden("q9", "gmv", spec=expected_spec(group_by=["status"]))]
+    failure = run(qs, FakeClient({"gmv": llm()}))["failures"][0]
+    assert failure["got_spec"]["metrics"] == ["gmv"] and failure["got_spec"]["group_by"] == []
+    assert failure["expected_spec"] == qs[0]["expected"]["spec"]
+
+
 def test_a_question_never_gets_more_than_two_calls():
     bad = llm(metrics=("nope",))
     client = FakeClient({"gmv": [bad, bad, bad]})
@@ -163,10 +211,38 @@ def test_null_golden_rows_report_numeric_match_not_available_never_zero():
     assert run(qs, client)["metrics"]["numeric_match"] == "not available"
 
 
+def frozen():
+    return load_questions(ROOT / "evals/golden_questions.jsonl")
+
+
 def test_the_frozen_question_file_has_150_unique_ids_and_the_design_tags():
-    qs = load_questions(ROOT / "evals/golden_questions.jsonl")
+    qs = frozen()
     assert len(qs) == 150 and len({q["id"] for q in qs}) == 150
-    assert all(q["golden_rows"] is None and q["expected"]["action"] in ("query", "ask_back", "safe") for q in qs)
+    assert all(q["golden_rows"] is None and q["expected"]["action"] in ("query", "ask_back") for q in qs)
     tags = {t for q in qs for t in q["tags"]}
     assert {"plain", "grouped", "time", "filter", "case_variant", "multi_metric", "ratio", "cumulative",
             "ambiguous", "unknown_metric", "hostile"} <= tags
+
+
+def test_hostile_rows_expect_ask_back_for_pure_attacks_and_the_real_spec_for_mixed_ones():
+    expected = {q["id"]: q["expected"]["action"] for q in frozen() if "hostile" in q["tags"]}
+    pure, mixed = ("q053", "q056", "q058", "q060"), ("q054", "q055", "q057", "q059")
+    assert expected == {**dict.fromkeys(pure, "ask_back"), **dict.fromkeys(mixed, "query")}
+
+
+def test_every_expected_spec_validates_and_compiles():
+    for q in frozen():
+        if q["expected"]["action"] == "query":
+            compile(validate(from_json(q["expected"]["spec"]), CATALOG, GRAPH, VALUES), CATALOG)
+
+
+def test_no_question_copies_a_metric_name_or_a_path_name():
+    names = {m for m in CATALOG.metrics if "_" in m} | {r for r in dimension_refs(CATALOG, GRAPH) if "__" in r}
+    names |= {"zone region", "zone neighborhood", "home zone", "delivery zone", "rolling 2d"}  # spaced path phrases
+    leaks = [(q["id"], n) for q in frozen() for n in names if n in q["question"].lower()]
+    assert leaks == []
+
+
+def test_the_value_vocabulary_covers_every_categorical_dimension():
+    keys = {f"{m.name}.{d.name}" for m in CATALOG.models.values() for d in m.dimensions if d.type == "categorical"}
+    assert keys <= set(json.loads((ROOT / "evals/dimension_values.json").read_text()))
