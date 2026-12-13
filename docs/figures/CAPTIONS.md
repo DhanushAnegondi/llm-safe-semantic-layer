@@ -37,7 +37,7 @@ Right: means over 150 questions, 3 runs: first_try_valid 86.0, 89.6, 99.3, 98.9 
 (v5 lower 95% bounds 97.9 and 89.9; each v5 run met both targets).
 Fairness: the selector picks from the certified catalog; AO's own ontology had no metric definitions, so this compares certified
 definitions against free SQL, not model quality. numeric_match counts 113 scored questions (114 query questions, q101 excluded).
-Sources: `docs/evidence/m3.2b-eval.md`, `m3.2d-eval.md`, `m3.2e-eval.md`; v4/v5 subset counts and bounds are as stated by the M3.2 fact-check (not in those files).
+Sources: `docs/evidence/m3.2b-eval.md`, `m3.2d-eval.md`, `m3.2e-eval.md` (v2-v5 subset counts, fairness caveat, q004/q088 0 = 0 note); `m3.2e-eval.md` (v5 lower 95% bounds 97.9% / 89.9%).
 
 ## fig-5-governance.png: a one-line change fails CI
 PR #1 (not merged) changes the `gmv` measure in `semantic/models/order.yaml` to `delivered_subtotal` with filter `status eq delivered`.
