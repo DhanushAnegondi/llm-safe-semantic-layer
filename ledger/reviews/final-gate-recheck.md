@@ -1,6 +1,6 @@
 # Final gate re-check (governor, Fable), run 2026-12-13-final-gate-recheck, fix range 9e3e9fb..12ca25e
 
-Saved verbatim by the lead.
+Saved verbatim by the lead (one local scratchpad path replaced by `<session scratchpad>`).
 
   Verdict: ACCEPT (all 4 must-fix items MET at 12ca25e = origin/main; one repeated process finding from the lead, flagged ESCALATE, non-blocking). Run 2026-12-13-final-gate-recheck. No file edited.
   Skills loaded: verification-gate, agent-contract (both via Skill).
