@@ -1,0 +1,51 @@
+name: restaurant
+table: core.dim_restaurant
+entity: restaurant
+primary_key:
+- restaurant_id
+owner: ops-analytics
+status: certified
+version: 1
+origin: auto-ontology
+origin_reason: null
+description: A restaurant entity representing a dining establishment with its location,
+  cuisine, and operational status.
+relationships:
+- name: zone
+  column: zone_id
+  to: dim_zone
+  cardinality: many_to_one
+dimensions:
+- name: restaurant_name
+  column: name
+  type: categorical
+  grains: []
+- name: cuisine_type
+  column: cuisine
+  type: categorical
+  grains: []
+- name: longitude
+  column: lon
+  type: categorical
+  grains: []
+- name: latitude
+  column: lat
+  type: categorical
+  grains: []
+- name: restaurant_id
+  column: restaurant_id
+  type: categorical
+  grains: []
+- name: zone_id
+  column: zone_id
+  type: categorical
+  grains: []
+- name: is_active
+  column: is_active
+  type: categorical
+  grains: []
+- name: price_tier
+  column: price_tier
+  type: categorical
+  grains: []
+measures: []

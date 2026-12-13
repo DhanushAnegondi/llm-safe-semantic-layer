@@ -1,0 +1,10 @@
+started 2026-12-13T02:37:13.388845+00:00
+commit e89b824 | auto-ontology vendor 70706112
+python 3.12.3 | httpx 0.29.0
+status before {"calculated": false, "running": false, "last_success_at": null, "last_failure_at": null}
+connection warehouse
+compilation enabled at 2026-12-13T02:37:14.827740+00:00
+status ready {"calculated": true, "running": false, "last_success_at": "2026-12-13T02:39:23.502193+00:00", "last_failure_at": null}
+datasource f1a0693f-b6c5-4b1d-ab0e-051048ddf0e3 warehouse
+export bytes 96845 -> docs/evidence/m3.2a-ao-export.ossie.yaml
+finished 2026-12-13T02:39:43.856110+00:00

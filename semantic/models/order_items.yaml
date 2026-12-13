@@ -1,0 +1,45 @@
+name: order_items
+table: core.fct_order_items
+entity: order_line
+primary_key:
+- order_id
+- line_no
+owner: ops-analytics
+status: certified
+version: 1
+origin: human
+origin_reason: AO proposed key (order_id, line_number); line_number does not exist,
+  verify rejected no_constraint (declared fct_order_items_pkey (order_id, line_no));
+  its order and menu_item edges were accepted by verify (fct_order_items_order_id_fkey,
+  fct_order_items_menu_item_id_fkey)
+description: One row per order line.
+relationships:
+- name: order
+  column: order_id
+  to: order
+  cardinality: many_to_one
+- name: menu_item
+  column: menu_item_id
+  to: menu_item
+  cardinality: many_to_one
+dimensions:
+- name: placed_at
+  column: placed_at_local
+  type: time
+  grains:
+  - day
+  - week
+  - month
+- name: region
+  column: region
+  type: categorical
+  grains: []
+measures:
+- name: quantity
+  agg: sum
+  column: quantity
+  agg_time: placed_at
+- name: line_total
+  agg: sum
+  column: line_total_cents
+  agg_time: placed_at

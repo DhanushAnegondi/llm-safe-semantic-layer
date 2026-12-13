@@ -1,0 +1,46 @@
+name: menu_item
+table: core.dim_menu_item
+entity: menu_item
+primary_key:
+- menu_item_id
+owner: ops-analytics
+status: certified
+version: 1
+origin: auto-ontology
+origin_reason: null
+description: Represents a specific menu offering available at a restaurant.
+relationships: []
+dimensions:
+- name: price_cents
+  column: price_cents
+  type: categorical
+  grains: []
+- name: restaurant_id
+  column: restaurant_id
+  type: categorical
+  grains: []
+- name: meal_id
+  column: meal_id
+  type: categorical
+  grains: []
+- name: category
+  column: category
+  type: categorical
+  grains: []
+- name: area
+  column: area
+  type: categorical
+  grains: []
+- name: is_active
+  column: is_active
+  type: categorical
+  grains: []
+- name: name
+  column: name
+  type: categorical
+  grains: []
+- name: menu_item_id
+  column: menu_item_id
+  type: categorical
+  grains: []
+measures: []

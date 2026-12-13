@@ -1,0 +1,71 @@
+commit baee470
+$ semlayer verify docs/evidence/m3.2a-ao-export.ossie.yaml --out data/ontology/drafts/2026-12-13 -> exit 0
+ao verify summary {'accepted': 25, 'proposed': 0, 'rejected': 1, 'agrees': 0, 'human_added': 0}
+$ semlayer certify model:order --owner ops-analytics --drafts data/ontology/drafts/2026-12-13 -> exit 0
+certified semantic/models/order.yaml
+$ semlayer certify model:refund --owner finance --drafts data/ontology/drafts/2026-12-13 -> exit 0
+certified semantic/models/refund.yaml
+$ semlayer certify model:customer --owner ops-analytics --drafts data/ontology/drafts/2026-12-13 -> exit 0
+certified semantic/models/customer.yaml
+$ semlayer certify model:courier --owner ops-analytics --drafts data/ontology/drafts/2026-12-13 -> exit 0
+certified semantic/models/courier.yaml
+$ semlayer certify model:restaurant --owner ops-analytics --drafts data/ontology/drafts/2026-12-13 -> exit 0
+certified semantic/models/restaurant.yaml
+$ semlayer certify model:menu_item --owner ops-analytics --drafts data/ontology/drafts/2026-12-13 -> exit 0
+certified semantic/models/menu_item.yaml
+$ semlayer certify model:dim_zone --owner ops-analytics --drafts data/ontology/drafts/2026-12-13 -> exit 0
+certified semantic/models/dim_zone.yaml
+$ semlayer certify model:date_dimension --owner ops-analytics --drafts data/ontology/drafts/2026-12-13 -> exit 0
+certified semantic/models/date_dimension.yaml
+$ semlayer certify model:weather_observation --owner ops-analytics --drafts data/ontology/drafts/2026-12-13 -> exit 0
+certified semantic/models/weather_observation.yaml
+human edit courier: role courier_home_zone_id_to_dim_zone -> home_zone
+human edit customer: role customer_home_zone_id_to_dim_zone -> home_zone
+human edit menu_item: drop accepted edge menu_item_restaurant_id_to_restaurant (design.md section 7, not certified in v1)
+human edit order: role order_placed_date_local_to_date_dimension -> placed_date
+human edit order: role order_customer_id_to_customer -> customer
+human edit order: role order_delivery_zone_id_to_dim_zone -> delivery_zone
+human edit order: role order_restaurant_id_to_restaurant -> restaurant
+human edit order: role order_courier_id_to_courier -> courier
+human edit order: time dimension placed_at on placed_at_local (AO marked no field is_time)
+human edit order: measures ['order_count', 'delivered_count', 'delivered_subtotal', 'delivered_fees'] (AO proposed no measures)
+human edit refund: role refund_order_id_to_order -> order
+human edit refund: role refund_menu_item_id_to_menu_item -> menu_item
+human edit refund: time dimension refunded_at on refunded_at_local (AO marked no field is_time)
+human edit refund: measures ['amount', 'refund_count'] (AO proposed no measures)
+human edit restaurant: role restaurant_zone_id_to_dim_zone -> zone
+human model order_items: AO proposed key (order_id, line_number); line_number does not exist, verify rejected no_constraint (declared fct_order_items_pkey (order_id, line_no)); its order and menu_item edges were accepted by verify (fct_order_items_order_id_fkey, fct_order_items_menu_item_id_fkey)
+human metrics ['orders', 'delivered_orders', 'gmv', 'delivery_fees', 'items_ordered', 'ordered_item_value', 'refund_amount', 'average_order_value', 'order_share', 'net_sales', 'gmv_rolling_2d']
+$ semlayer check -> exit 0
+check sha256:97aff8e298539dacb684ce3666d80a39e55319e0d31cb05630530529a48d2248 models=10 metrics=11
+$ semlayer verify --certified -> exit 0
+verify --certified summary {'accepted': 29, 'proposed': 0, 'rejected': 0, 'agrees': 0, 'human_added': 0}
+certified verdict key courier accepted None {"rows": 150, "distinct": 150, "nulls": 0, "constraint": "dim_courier_pkey"}
+certified verdict relationship courier.home_zone accepted None {"column": "home_zone_id", "to": "core.dim_zone", "to_key": ["zone_id"], "orphans": 0, "target_duplicates": 0, "cardinality": "many_to_one", "fk": "dim_courier_home_zone_id_fkey"}
+certified verdict key customer accepted None {"rows": 1500, "distinct": 1500, "nulls": 0, "constraint": "dim_customer_pkey"}
+certified verdict relationship customer.home_zone accepted None {"column": "home_zone_id", "to": "core.dim_zone", "to_key": ["zone_id"], "orphans": 0, "target_duplicates": 0, "cardinality": "many_to_one", "fk": "dim_customer_home_zone_id_fkey"}
+certified verdict key date_dimension accepted None {"rows": 2191, "distinct": 2191, "nulls": 0, "constraint": "dim_date_pkey"}
+certified verdict key dim_zone accepted None {"rows": 42, "distinct": 42, "nulls": 0, "constraint": "dim_zone_pkey"}
+certified verdict key menu_item accepted None {"rows": 2400, "distinct": 2400, "nulls": 0, "constraint": "dim_menu_item_pkey"}
+certified verdict key order accepted None {"rows": 39946, "distinct": 39946, "nulls": 0, "constraint": "fct_orders_pkey"}
+certified verdict relationship order.placed_date accepted None {"column": "placed_date_local", "to": "core.dim_date", "to_key": ["date_key"], "orphans": 0, "target_duplicates": 0, "cardinality": "many_to_one", "fk": "fct_orders_placed_date_local_fkey"}
+certified verdict relationship order.customer accepted None {"column": "customer_id", "to": "core.dim_customer", "to_key": ["customer_id"], "orphans": 0, "target_duplicates": 0, "cardinality": "many_to_one", "fk": "fct_orders_customer_id_fkey"}
+certified verdict relationship order.delivery_zone accepted None {"column": "delivery_zone_id", "to": "core.dim_zone", "to_key": ["zone_id"], "orphans": 0, "target_duplicates": 0, "cardinality": "many_to_one", "fk": "fct_orders_delivery_zone_id_fkey"}
+certified verdict relationship order.restaurant accepted None {"column": "restaurant_id", "to": "core.dim_restaurant", "to_key": ["restaurant_id"], "orphans": 0, "target_duplicates": 0, "cardinality": "many_to_one", "fk": "fct_orders_restaurant_id_fkey"}
+certified verdict relationship order.courier accepted None {"column": "courier_id", "to": "core.dim_courier", "to_key": ["courier_id"], "orphans": 0, "target_duplicates": 0, "cardinality": "many_to_one", "fk": "fct_orders_courier_id_fkey"}
+certified verdict key order_items accepted None {"rows": 90123, "distinct": 90123, "nulls": 0, "constraint": "fct_order_items_pkey"}
+certified verdict relationship order_items.order accepted None {"column": "order_id", "to": "core.fct_orders", "to_key": ["order_id"], "orphans": 0, "target_duplicates": 0, "cardinality": "many_to_one", "fk": "fct_order_items_order_id_fkey"}
+certified verdict relationship order_items.menu_item accepted None {"column": "menu_item_id", "to": "core.dim_menu_item", "to_key": ["menu_item_id"], "orphans": 0, "target_duplicates": 0, "cardinality": "many_to_one", "fk": "fct_order_items_menu_item_id_fkey"}
+certified verdict key refund accepted None {"rows": 1085, "distinct": 1085, "nulls": 0, "constraint": "fct_refunds_pkey"}
+certified verdict relationship refund.order accepted None {"column": "order_id", "to": "core.fct_orders", "to_key": ["order_id"], "orphans": 0, "target_duplicates": 0, "cardinality": "many_to_one", "fk": "fct_refunds_order_id_fkey"}
+certified verdict relationship refund.menu_item accepted None {"column": "menu_item_id", "to": "core.dim_menu_item", "to_key": ["menu_item_id"], "orphans": 0, "target_duplicates": 0, "cardinality": "many_to_one", "fk": "fct_refunds_menu_item_id_fkey"}
+certified verdict key restaurant accepted None {"rows": 300, "distinct": 300, "nulls": 0, "constraint": "dim_restaurant_pkey"}
+certified verdict relationship restaurant.zone accepted None {"column": "zone_id", "to": "core.dim_zone", "to_key": ["zone_id"], "orphans": 0, "target_duplicates": 0, "cardinality": "many_to_one", "fk": "dim_restaurant_zone_id_fkey"}
+certified verdict key weather_observation accepted None {"rows": 768, "distinct": 768, "nulls": 0, "constraint": "fct_weather_hourly_pkey"}
+certified verdict metric orders accepted None {"measure": "order.order_count", "draft": "39946", "reference": "39946", "delta": "0", "rows": 39946}
+certified verdict metric delivered_orders accepted None {"measure": "order.delivered_count", "draft": "37994", "reference": "37994", "delta": "0", "rows": 37994}
+certified verdict metric gmv accepted None {"measure": "order.delivered_subtotal", "draft": "154275121", "reference": "154275121", "delta": "0", "rows": 37994}
+certified verdict metric delivery_fees accepted None {"measure": "order.delivered_fees", "draft": "10133665", "reference": "10133665", "delta": "0", "rows": 37994}
+certified verdict metric items_ordered accepted None {"measure": "order_items.quantity", "draft": "108039", "reference": "108039", "delta": "0", "rows": 90123}
+certified verdict metric ordered_item_value accepted None {"measure": "order_items.line_total", "draft": "162082411", "reference": "162082411", "delta": "0", "rows": 90123}
+certified verdict metric refund_amount accepted None {"measure": "refund.amount", "draft": "1955389", "reference": "1955389", "delta": "0", "rows": 1085}

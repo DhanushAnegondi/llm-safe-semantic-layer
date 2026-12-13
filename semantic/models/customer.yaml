@@ -1,0 +1,35 @@
+name: customer
+table: core.dim_customer
+entity: customer
+primary_key:
+- customer_id
+owner: ops-analytics
+status: certified
+version: 1
+origin: auto-ontology
+origin_reason: null
+description: Represents a customer entity with attributes for identification, segmentation,
+  and account lifecycle.
+relationships:
+- name: home_zone
+  column: home_zone_id
+  to: dim_zone
+  cardinality: many_to_one
+dimensions:
+- name: home_zone_id
+  column: home_zone_id
+  type: categorical
+  grains: []
+- name: signup_date
+  column: signup_date
+  type: categorical
+  grains: []
+- name: customer_id
+  column: customer_id
+  type: categorical
+  grains: []
+- name: customer_segment
+  column: segment
+  type: categorical
+  grains: []
+measures: []

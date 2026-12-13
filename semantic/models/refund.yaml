@@ -1,0 +1,82 @@
+name: refund
+table: core.fct_refunds
+entity: refund
+primary_key:
+- refund_id
+owner: finance
+status: certified
+version: 1
+origin: auto-ontology
+origin_reason: null
+description: A financial transaction representing a customer refund for a completed
+  order.
+relationships:
+- name: order
+  column: order_id
+  to: order
+  cardinality: many_to_one
+- name: menu_item
+  column: menu_item_id
+  to: menu_item
+  cardinality: many_to_one
+dimensions:
+- name: refunded_at
+  column: refunded_at
+  type: categorical
+  grains: []
+- name: delivery_zone_id
+  column: delivery_zone_id
+  type: categorical
+  grains: []
+- name: order_placed_at_local
+  column: order_placed_at_local
+  type: categorical
+  grains: []
+- name: region
+  column: region
+  type: categorical
+  grains: []
+- name: refund_id
+  column: refund_id
+  type: categorical
+  grains: []
+- name: reason
+  column: reason
+  type: categorical
+  grains: []
+- name: refunded_date_local
+  column: refunded_date_local
+  type: categorical
+  grains: []
+- name: order_id
+  column: order_id
+  type: categorical
+  grains: []
+- name: amount_cents
+  column: amount_cents
+  type: categorical
+  grains: []
+- name: menu_item_id
+  column: menu_item_id
+  type: categorical
+  grains: []
+- name: order_placed_date_local
+  column: order_placed_date_local
+  type: categorical
+  grains: []
+- name: refunded_at
+  column: refunded_at_local
+  type: time
+  grains:
+  - day
+  - week
+  - month
+measures:
+- name: amount
+  agg: sum
+  column: amount_cents
+  agg_time: refunded_at
+- name: refund_count
+  agg: count
+  column: refund_id
+  agg_time: refunded_at

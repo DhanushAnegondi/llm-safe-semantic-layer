@@ -1,0 +1,144 @@
+metrics:
+- name: orders
+  type: simple
+  measure: order.order_count
+  unit: count
+  owner: ops
+  status: certified
+  version: 1
+  origin: human
+  origin_reason: AO export 2026-12-13 has no metrics key; definition from design.md
+    section 7 and the golden catalog
+  description: Every placed order, any status.
+  synonyms: []
+- name: delivered_orders
+  type: simple
+  measure: order.delivered_count
+  unit: count
+  owner: ops
+  status: certified
+  version: 1
+  origin: human
+  origin_reason: AO export 2026-12-13 has no metrics key; definition from design.md
+    section 7 and the golden catalog
+  description: Orders delivered or refunded (a refunded order was delivered).
+  synonyms: []
+- name: gmv
+  type: simple
+  measure: order.delivered_subtotal
+  unit: usd_cents
+  owner: finance
+  status: certified
+  version: 1
+  origin: human
+  origin_reason: AO export 2026-12-13 has no metrics key; definition from design.md
+    section 7 and the golden catalog
+  description: Food subtotal of delivered orders, before fees, discounts, tips and
+    refunds.
+  synonyms:
+  - sales
+- name: delivery_fees
+  type: simple
+  measure: order.delivered_fees
+  unit: usd_cents
+  owner: finance
+  status: certified
+  version: 1
+  origin: human
+  origin_reason: AO export 2026-12-13 has no metrics key; definition from design.md
+    section 7 and the golden catalog
+  description: Delivery fees of delivered orders.
+  synonyms: []
+- name: items_ordered
+  type: simple
+  measure: order_items.quantity
+  unit: count
+  owner: ops
+  status: certified
+  version: 1
+  origin: human
+  origin_reason: AO export 2026-12-13 has no metrics key; definition from design.md
+    section 7 and the golden catalog
+  description: Units on every placed line, any final status.
+  synonyms: []
+- name: ordered_item_value
+  type: simple
+  measure: order_items.line_total
+  unit: usd_cents
+  owner: finance
+  status: certified
+  version: 1
+  origin: human
+  origin_reason: AO export 2026-12-13 has no metrics key; definition from design.md
+    section 7 and the golden catalog
+  description: Line totals of every placed line.
+  synonyms: []
+- name: refund_amount
+  type: simple
+  measure: refund.amount
+  unit: usd_cents
+  owner: finance
+  status: certified
+  version: 1
+  origin: human
+  origin_reason: AO export 2026-12-13 has no metrics key; definition from design.md
+    section 7 and the golden catalog
+  description: Refunded amount by refund day (cash view).
+  synonyms: []
+- name: average_order_value
+  type: ratio
+  numerator: order.delivered_subtotal
+  denominator: order.delivered_count
+  unit: usd_cents
+  owner: finance
+  status: certified
+  version: 1
+  origin: human
+  origin_reason: AO export 2026-12-13 has no metrics key; definition from design.md
+    section 7 and the golden catalog
+  description: gmv / delivered_orders.
+  synonyms:
+  - aov
+- name: order_share
+  type: derived
+  expr: delivered_orders / orders
+  metrics:
+  - delivered_orders
+  - orders
+  unit: ratio
+  owner: ops
+  status: certified
+  version: 1
+  origin: human
+  origin_reason: AO export 2026-12-13 has no metrics key; definition from design.md
+    section 7 and the golden catalog
+  description: Delivered share of placed orders.
+  synonyms: []
+- name: net_sales
+  type: derived
+  expr: gmv - refund_amount
+  metrics:
+  - gmv
+  - refund_amount
+  unit: usd_cents
+  owner: finance
+  status: certified
+  version: 1
+  origin: human
+  origin_reason: AO export 2026-12-13 has no metrics key; definition from design.md
+    section 7 and the golden catalog
+  description: gmv minus refunds on the same slice.
+  synonyms: []
+- name: gmv_rolling_2d
+  type: cumulative
+  measure: order.delivered_subtotal
+  window_days: 2
+  unit: usd_cents
+  owner: finance
+  status: certified
+  version: 1
+  origin: human
+  origin_reason: AO export 2026-12-13 has no metrics key; definition from design.md
+    section 7 and the golden catalog
+  description: gmv over the day and the day before.
+  synonyms: []

@@ -1,0 +1,43 @@
+name: date_dimension
+table: core.dim_date
+entity: date_dimension
+primary_key:
+- date_key
+owner: ops-analytics
+status: certified
+version: 1
+origin: auto-ontology
+origin_reason: null
+description: A dimension table containing date-related attributes used for time-based
+  analysis and reporting.
+relationships: []
+dimensions:
+- name: month_start
+  column: month_start
+  type: categorical
+  grains: []
+- name: year
+  column: year
+  type: categorical
+  grains: []
+- name: day_name
+  column: day_name
+  type: categorical
+  grains: []
+- name: is_weekend
+  column: is_weekend
+  type: categorical
+  grains: []
+- name: week_start
+  column: week_start
+  type: categorical
+  grains: []
+- name: day_of_week
+  column: day_of_week
+  type: categorical
+  grains: []
+- name: date_key
+  column: date_key
+  type: categorical
+  grains: []
+measures: []

@@ -1,0 +1,185 @@
+name: order
+table: core.fct_orders
+entity: order
+primary_key:
+- order_id
+owner: ops-analytics
+status: certified
+version: 1
+origin: auto-ontology
+origin_reason: null
+description: A delivery order placed by a customer through the platform.
+relationships:
+- name: placed_date
+  column: placed_date_local
+  to: date_dimension
+  cardinality: many_to_one
+- name: customer
+  column: customer_id
+  to: customer
+  cardinality: many_to_one
+- name: delivery_zone
+  column: delivery_zone_id
+  to: dim_zone
+  cardinality: many_to_one
+- name: restaurant
+  column: restaurant_id
+  to: restaurant
+  cardinality: many_to_one
+- name: courier
+  column: courier_id
+  to: courier
+  cardinality: many_to_one
+dimensions:
+- name: region
+  column: region
+  type: categorical
+  grains: []
+- name: courier_assigned_at
+  column: courier_assigned_at
+  type: categorical
+  grains: []
+- name: restaurant_id
+  column: restaurant_id
+  type: categorical
+  grains: []
+- name: delivery_zone_id
+  column: delivery_zone_id
+  type: categorical
+  grains: []
+- name: last_arrival_hour
+  column: last_arrival_hour
+  type: categorical
+  grains: []
+- name: delivery_fee_cents
+  column: delivery_fee_cents
+  type: categorical
+  grains: []
+- name: cancel_reason
+  column: cancel_reason
+  type: categorical
+  grains: []
+- name: placed_date_local
+  column: placed_date_local
+  type: categorical
+  grains: []
+- name: placed_hour_utc
+  column: placed_hour_utc
+  type: categorical
+  grains: []
+- name: small_order_fee_cents
+  column: small_order_fee_cents
+  type: categorical
+  grains: []
+- name: tip_cents
+  column: tip_cents
+  type: categorical
+  grains: []
+- name: last_seq
+  column: last_seq
+  type: categorical
+  grains: []
+- name: customer_id
+  column: customer_id
+  type: categorical
+  grains: []
+- name: total_cents
+  column: total_cents
+  type: categorical
+  grains: []
+- name: rejected_at
+  column: rejected_at
+  type: categorical
+  grains: []
+- name: delivered_at
+  column: delivered_at
+  type: categorical
+  grains: []
+- name: picked_up_at
+  column: picked_up_at
+  type: categorical
+  grains: []
+- name: cancelled_at
+  column: cancelled_at
+  type: categorical
+  grains: []
+- name: order_id
+  column: order_id
+  type: categorical
+  grains: []
+- name: discount_cents
+  column: discount_cents
+  type: categorical
+  grains: []
+- name: delivery_minutes
+  column: delivery_minutes
+  type: categorical
+  grains: []
+- name: subtotal_cents
+  column: subtotal_cents
+  type: categorical
+  grains: []
+- name: service_fee_cents
+  column: service_fee_cents
+  type: categorical
+  grains: []
+- name: courier_id
+  column: courier_id
+  type: categorical
+  grains: []
+- name: placed_at
+  column: placed_at
+  type: categorical
+  grains: []
+- name: accepted_at
+  column: accepted_at
+  type: categorical
+  grains: []
+- name: distance_m
+  column: distance_m
+  type: categorical
+  grains: []
+- name: item_count
+  column: item_count
+  type: categorical
+  grains: []
+- name: status
+  column: status
+  type: categorical
+  grains: []
+- name: promo_code
+  column: promo_code
+  type: categorical
+  grains: []
+- name: placed_at
+  column: placed_at_local
+  type: time
+  grains:
+  - day
+  - week
+  - month
+measures:
+- name: order_count
+  agg: count
+  column: order_id
+  agg_time: placed_at
+- name: delivered_count
+  agg: count
+  column: order_id
+  agg_time: placed_at
+  filter: &id001
+  - column: status
+    op: in
+    value:
+    - delivered
+    - refunded
+- name: delivered_subtotal
+  agg: sum
+  column: subtotal_cents
+  agg_time: placed_at
+  filter: *id001
+- name: delivered_fees
+  agg: sum
+  column: delivery_fee_cents
+  agg_time: placed_at
+  filter: *id001

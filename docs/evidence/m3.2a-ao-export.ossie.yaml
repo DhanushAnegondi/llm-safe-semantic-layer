@@ -1,0 +1,2429 @@
+version: 0.3.0.dev0
+name: warehouse
+datasets:
+- name: courier
+  source: warehouse.core.dim_courier
+  description: Delivery courier information and assignments.
+  primary_key:
+  - courier_id
+  fields:
+  - name: courier_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: courier_id
+    datatype: Opaque
+    description: Identifies the unique delivery courier assigned to fulfill orders.
+  - name: onboard_date
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: onboard_date
+    datatype: Date
+    description: Records the date the courier was hired or began working.
+  - name: home_zone_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: home_zone_id
+    datatype: Integer
+    description: Identifies the geographic zone where the courier is based.
+  - name: vehicle
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: vehicle
+    datatype: String
+    description: Specifies the type of vehicle the courier uses for deliveries.
+- name: customer
+  source: warehouse.core.dim_customer
+  description: Represents a customer entity with attributes for identification, segmentation,
+    and account lifecycle.
+  primary_key:
+  - customer_id
+  fields:
+  - name: home_zone_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: home_zone_id
+    datatype: Integer
+    description: home_zone_id represents the geographic zone associated with a customer's
+      location.
+  - name: signup_date
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: signup_date
+    datatype: Date
+    description: signup_date records the date when a customer created their account.
+  - name: customer_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: customer_id
+    datatype: Opaque
+    description: customer_id is a unique identifier for each customer in the system.
+  - name: customer_segment
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: segment
+    datatype: String
+    description: segment categorizes customers into distinct groups for analysis or
+      targeting.
+- name: date_dimension
+  source: warehouse.core.dim_date
+  description: A dimension table containing date-related attributes used for time-based
+    analysis and reporting.
+  primary_key:
+  - date_key
+  fields:
+  - name: month_start
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: month_start
+    datatype: Date
+    description: The calendar date marking the first day of the month associated with
+      the record.
+  - name: year
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: year
+    datatype: Integer
+    description: The four-digit calendar year extracted from the date.
+  - name: day_name
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: day_name
+    datatype: String
+    description: The textual name of the day (e.g., Monday, Tuesday) corresponding
+      to the date.
+  - name: is_weekend
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: is_weekend
+    datatype: Boolean
+    description: A flag indicating whether the date falls on a Saturday or Sunday.
+  - name: week_start
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: week_start
+    datatype: Date
+    description: The calendar date marking the beginning of the week associated with
+      the record.
+  - name: day_of_week
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: day_of_week
+    datatype: Integer
+    description: A numeric representation of the day within the week, typically ranging
+      from 1 to 7.
+  - name: date_key
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: date_key
+    datatype: Date
+    description: A unique date identifier serves as the primary key for date dimension
+      records.
+- name: dim_zone
+  source: warehouse.core.dim_zone
+  description: Spatial zone metadata used in the dataset.
+  primary_key:
+  - zone_id
+  fields:
+  - name: geo_json_geometry
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: geojson
+    datatype: Opaque
+    description: A GeoJSON geometry object representing the zone's spatial boundaries.
+  - name: zone_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: zone_id
+    datatype: Integer
+    description: A unique identifier for each spatial zone used in the dataset.
+  - name: neighborhood
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: neighborhood
+    datatype: String
+    description: The name of the neighborhood or local area within a larger region.
+  - name: region
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: region
+    datatype: String
+    description: The broader administrative or geographic region to which the zone
+      belongs.
+  - name: centroid_longitude
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: centroid_lon
+    datatype: Decimal
+    description: The longitude coordinate of the zone's geometric centroid.
+  - name: centroid_latitude
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: centroid_lat
+    datatype: Decimal
+    description: The latitude coordinate of the zone's geometric centroid.
+  - name: area_km2
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: area_km2
+    datatype: Decimal
+    description: The total surface area of the zone measured in square kilometers.
+- name: menu_item
+  source: warehouse.core.dim_menu_item
+  description: Represents a specific menu offering available at a restaurant.
+  primary_key:
+  - menu_item_id
+  fields:
+  - name: price_cents
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: price_cents
+    datatype: Integer
+    description: The price of the menu item expressed in whole cents.
+  - name: restaurant_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: restaurant_id
+    datatype: Integer
+    description: The identifier linking the menu item to its parent restaurant.
+  - name: meal_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: meal_id
+    datatype: Integer
+    description: A numeric code categorizing the type of meal offered.
+  - name: category
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: category
+    datatype: String
+    description: The classification group assigned to the menu item (e.g., appetizer,
+      main).
+  - name: area
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: area
+    datatype: String
+    description: The geographical area or location associated with the menu item.
+  - name: is_active
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: is_active
+    datatype: Boolean
+    description: A flag indicating whether the menu item is currently available for
+      ordering.
+  - name: name
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: name
+    datatype: String
+    description: The textual name of the menu item as displayed to customers.
+  - name: menu_item_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: menu_item_id
+    datatype: Opaque
+    description: The unique identifier for a specific menu item in the system.
+- name: order
+  source: warehouse.core.fct_orders
+  description: A delivery order placed by a customer through the platform.
+  primary_key:
+  - order_id
+  fields:
+  - name: placed_at_local
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: placed_at_local
+    datatype: DateTime
+    description: The date and time the order was placed, recorded in the local timezone
+      of the user.
+  - name: region
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: region
+    datatype: String
+    description: The textual region or area where the delivery is taking place.
+  - name: courier_assigned_at
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: courier_assigned_at
+    datatype: DateTimeTz
+    description: The timestamp when a courier was officially assigned to the order.
+  - name: restaurant_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: restaurant_id
+    datatype: Integer
+    description: The unique identifier of the restaurant fulfilling the order.
+  - name: delivery_zone_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: delivery_zone_id
+    datatype: Integer
+    description: A numeric code representing the geographical delivery zone associated
+      with the order.
+  - name: last_arrival_hour
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: last_arrival_hour
+    datatype: DateTimeTz
+    description: The timestamp of the most recent arrival event recorded in the system,
+      stored with time zone information.
+  - name: delivery_fee_cents
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: delivery_fee_cents
+    datatype: Integer
+    description: Integer representing the delivery fee charged in cents.
+  - name: cancel_reason
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: cancel_reason
+    datatype: String
+    description: Text field documenting the reason why a delivery was cancelled.
+  - name: placed_date_local
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: placed_date_local
+    datatype: Date
+    description: The date the order was placed, according to the local timezone.
+  - name: placed_hour_utc
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: placed_hour_utc
+    datatype: DateTimeTz
+    description: The hour component of the order placement time, referenced in UTC.
+  - name: small_order_fee_cents
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: small_order_fee_cents
+    datatype: Integer
+    description: Integer representing any small order fee charged in cents.
+  - name: tip_cents
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: tip_cents
+    datatype: Integer
+    description: Integer representing the tip amount given in cents.
+  - name: last_seq
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: last_seq
+    datatype: Integer
+    description: Integer representing the last sequence number, likely used for ordering
+      or versioning.
+  - name: customer_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: customer_id
+    datatype: Opaque
+    description: The unique identifier of the customer who placed the order.
+  - name: total_cents
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: total_cents
+    datatype: Integer
+    description: Integer representing the final total amount charged in cents.
+  - name: rejected_at
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: rejected_at
+    datatype: DateTimeTz
+    description: Timestamp indicating when a delivery request was rejected, recorded
+      with time zone information.
+  - name: delivered_at
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: delivered_at
+    datatype: DateTimeTz
+    description: The timestamp when the order was successfully delivered to the customer.
+  - name: picked_up_at
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: picked_up_at
+    datatype: DateTimeTz
+    description: The timestamp when the courier picked up the order from the restaurant.
+  - name: cancelled_at
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: cancelled_at
+    datatype: DateTimeTz
+    description: Timestamp indicating when a delivery was cancelled, recorded with
+      time zone information.
+  - name: order_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: order_id
+    datatype: Opaque
+    description: A unique identifier for each delivery order in the system.
+  - name: discount_cents
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: discount_cents
+    datatype: Integer
+    description: Integer representing the discount amount applied in cents.
+  - name: delivery_minutes
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: delivery_minutes
+    datatype: Decimal
+    description: Numeric value representing the estimated or actual delivery duration
+      in minutes.
+  - name: subtotal_cents
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: subtotal_cents
+    datatype: Integer
+    description: Integer representing the order subtotal amount in cents before fees
+      and taxes.
+  - name: service_fee_cents
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: service_fee_cents
+    datatype: Integer
+    description: Integer representing the service fee charged in cents.
+  - name: courier_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: courier_id
+    datatype: Opaque
+    description: The unique identifier of the courier assigned to deliver the order.
+  - name: placed_at
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: placed_at
+    datatype: DateTimeTz
+    description: The exact date and time the order was placed, recorded in UTC.
+  - name: accepted_at
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: accepted_at
+    datatype: DateTimeTz
+    description: The timestamp when the order was accepted by a courier.
+  - name: distance_m
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: distance_m
+    datatype: Integer
+    description: Integer representing the delivery distance in metres.
+  - name: item_count
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: item_count
+    datatype: Integer
+    description: Integer representing the total number of items in the order.
+  - name: status
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: status
+    datatype: String
+    description: The current operational state of the order (e.g., pending, delivered).
+  - name: promo_code
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: promo_code
+    datatype: String
+    description: Text field containing the promotional code applied to the order,
+      if any.
+- name: order_item
+  source: warehouse.core.fct_order_items
+  description: A line item within a customer order placed at a restaurant.
+  primary_key:
+  - order_id
+  - line_number
+  fields:
+  - name: placed_at_local
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: placed_at_local
+    datatype: DateTime
+    description: Records the exact date and time the order was placed in the local
+      timezone.
+  - name: quantity
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: quantity
+    datatype: Integer
+    description: Indicates the number of units of the menu item included in the order
+      line.
+  - name: region
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: region
+    datatype: String
+    description: Specifies the geographic area or zone associated with the restaurant.
+  - name: menu_item_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: menu_item_id
+    datatype: Opaque
+    description: Identifies the specific food or drink item ordered.
+  - name: line_number
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: line_no
+    datatype: Integer
+    description: Specifies the sequential position of this item within the order.
+  - name: unit_price_cents
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: unit_price_cents
+    datatype: Integer
+    description: Specifies the price of a single unit in cents.
+  - name: restaurant_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: restaurant_id
+    datatype: Integer
+    description: Identifies the restaurant responsible for fulfilling the order.
+  - name: line_total_cents
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: line_total_cents
+    datatype: Integer
+    description: Specifies the total price for the line item in cents.
+  - name: placed_date_local
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: placed_date_local
+    datatype: Date
+    description: Records the date the order was placed in the local timezone.
+  - name: order_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: order_id
+    datatype: Opaque
+    description: Identifies the customer order that contains this line item.
+- name: refund
+  source: warehouse.core.fct_refunds
+  description: A financial transaction representing a customer refund for a completed
+    order.
+  primary_key:
+  - refund_id
+  fields:
+  - name: refunded_at_local
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: refunded_at_local
+    datatype: DateTime
+    description: The date and time when the refund was processed, recorded in the
+      local timezone of the user or system.
+  - name: refunded_at
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: refunded_at
+    datatype: DateTimeTz
+    description: The exact date and time when the refund was processed, recorded in
+      UTC timezone.
+  - name: delivery_zone_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: delivery_zone_id
+    datatype: Integer
+    description: A numeric identifier representing the delivery zone associated with
+      the refunded order.
+  - name: order_placed_at_local
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: order_placed_at_local
+    datatype: DateTime
+    description: The date and time when the original order was placed, recorded in
+      the local timezone.
+  - name: region
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: region
+    datatype: String
+    description: The geographic area associated with the refund, typically used for
+      regional reporting and analysis.
+  - name: refund_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: refund_id
+    datatype: Opaque
+    description: A unique identifier for each refund transaction recorded in the system.
+  - name: reason
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: reason
+    datatype: String
+    description: The textual explanation provided for why the refund was issued.
+  - name: refunded_date_local
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: refunded_date_local
+    datatype: Date
+    description: The date portion of the refund processing time, expressed in the
+      local timezone.
+  - name: order_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: order_id
+    datatype: Opaque
+    description: The unique identifier linking the refund to the original customer
+      order.
+  - name: amount_cents
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: amount_cents
+    datatype: Integer
+    description: The monetary value of the refund expressed in whole cents to maintain
+      precision.
+  - name: menu_item_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: menu_item_id
+    datatype: Opaque
+    description: The unique identifier for the menu item that was part of the refunded
+      order.
+  - name: order_placed_date_local
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: order_placed_date_local
+    datatype: Date
+    description: The date portion of when the original order was placed, expressed
+      in the local timezone.
+- name: restaurant
+  source: warehouse.core.dim_restaurant
+  description: A restaurant entity representing a dining establishment with its location,
+    cuisine, and operational status.
+  primary_key:
+  - restaurant_id
+  fields:
+  - name: restaurant_name
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: name
+    datatype: String
+    description: The official name of the restaurant.
+  - name: cuisine_type
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: cuisine
+    datatype: String
+    description: The type of food or cooking style served by the restaurant.
+  - name: longitude
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: lon
+    datatype: Decimal
+    description: The longitude coordinate specifying the restaurant's geographic position.
+  - name: latitude
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: lat
+    datatype: Decimal
+    description: The latitude coordinate specifying the restaurant's geographic position.
+  - name: restaurant_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: restaurant_id
+    datatype: Integer
+    description: A unique identifier for each restaurant in the system.
+  - name: zone_id
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: zone_id
+    datatype: Integer
+    description: A code representing the geographic zone or area where the restaurant
+      is located.
+  - name: is_active
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: is_active
+    datatype: Boolean
+    description: A flag indicating whether the restaurant is currently active and
+      available in the system.
+  - name: price_tier
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: price_tier
+    datatype: Integer
+    description: A numeric indicator representing the restaurant's pricing level or
+      cost category.
+- name: weather_data_refresh
+  source: warehouse.core.fct_weather_hourly
+  description: Refresh timestamp for weather data availability
+  primary_key:
+  - hour_utc
+  fields:
+  - name: data_refresh_timestamp
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: as_of_hour
+    datatype: DateTimeTz
+    description: The as_of_hour timestamp indicates the exact moment when the hourly
+      weather data was last refreshed and became available for reporting.
+  - name: hour_utc
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: hour_utc
+    datatype: DateTimeTz
+    nonportable_extensions:
+    - vendor_name: NVIDIA_AUTO_ONTOLOGY
+      data:
+        entity: key_column
+- name: weather_observation
+  source: warehouse.core.fct_weather_hourly
+  description: Hourly weather measurements from reporting stations
+  primary_key:
+  - hour_utc
+  fields:
+  - name: weather_condition_label
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: weather_label
+    datatype: String
+    description: A textual description of the weather condition, such as 'Clear' or
+      'Rain'.
+  - name: hour_local
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: hour_local
+    datatype: DateTime
+    description: The observation timestamp converted to the reporting station's local
+      time zone.
+  - name: temperature_c
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: temperature_c
+    datatype: Decimal
+    description: The air temperature measured in degrees Celsius at the time of observation.
+  - name: hour_utc
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: hour_utc
+    datatype: DateTimeTz
+    description: The observation timestamp recorded in Coordinated Universal Time.
+  - name: weather_condition_code
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: weather_code
+    datatype: Integer
+    description: A numeric code representing the general weather condition observed.
+  - name: precipitation_mm
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: precipitation_mm
+    datatype: Decimal
+    description: The rainfall amount measured in millimeters during the observation
+      period.
+  - name: is_rainy
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: is_rainy
+    datatype: Boolean
+    description: A boolean flag indicating whether precipitation was recorded during
+      the observation period.
+- name: weather_source
+  source: warehouse.core.fct_weather_hourly
+  description: Data source metadata for weather observations
+  primary_key:
+  - hour_utc
+  fields:
+  - name: source_rank
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: source_rank
+    datatype: Integer
+    description: Represents a numeric ranking indicating the priority or reliability
+      of the data source.
+  - name: data_source
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: source
+    datatype: String
+    description: Identifies the data provider or weather station that supplied the
+      observation.
+  - name: hour_utc
+    expression:
+      nonportable_dialects:
+      - dialect: ANSI_SQL
+        expression: hour_utc
+    datatype: DateTimeTz
+    nonportable_extensions:
+    - vendor_name: NVIDIA_AUTO_ONTOLOGY
+      data:
+        entity: key_column
+nonportable_extensions:
+- vendor_name: NVIDIA_AUTO_ONTOLOGY
+  data:
+    model_name: warehouse
+    native_document:
+      data_layer:
+        databases:
+        - dialect: postgres
+          id: f1a0693f-b6c5-4b1d-ab0e-051048ddf0e3
+          schemas:
+          - database_name: warehouse
+            id: b40edc84-2902-4fcd-b9f5-7ac0a3faf07e
+            name: core
+            tables:
+            - columns:
+              - description: The unique identifier for a delivery courier, represented
+                  as a universally unique identifier.
+                id: 42bff1b0-46d4-4eaa-8d5f-d7fecfe56d80
+                is_nullable: false
+                is_unique: false
+                name: courier_id
+                sample_values: []
+                type: uuid
+              - description: The type of vehicle assigned to the courier for deliveries.
+                id: 8fa23884-860d-44c9-a128-4c9717152064
+                is_nullable: false
+                is_unique: false
+                name: vehicle
+                sample_values: []
+                type: text
+              - description: The identifier for the geographic zone where the courier
+                  is based.
+                id: 158d9831-930a-4ef8-84f0-7cde1b14a5e1
+                is_nullable: false
+                is_unique: false
+                name: home_zone_id
+                sample_values: []
+                type: smallint
+              - description: The date when the courier was hired or began working.
+                id: a7981b59-5287-40fe-a1a7-8c896f494be2
+                is_nullable: false
+                is_unique: false
+                name: onboard_date
+                sample_values: []
+                type: date
+              description: ''
+              id: 8cbbfa03-0329-44e4-a63e-67d6c2c66747
+              name: dim_courier
+              pk:
+              - courier_id
+              type: base table
+            - columns:
+              - description: customer_id is a unique identifier for each customer
+                  in the system.
+                id: bcc86937-9534-4da6-98b0-9a32a372a5b6
+                is_nullable: false
+                is_unique: false
+                name: customer_id
+                sample_values: []
+                type: uuid
+              - description: home_zone_id represents the geographic zone associated
+                  with a customer's location.
+                id: 409249fc-6fe5-43ec-9c84-4d6ed54568ce
+                is_nullable: false
+                is_unique: false
+                name: home_zone_id
+                sample_values: []
+                type: smallint
+              - description: segment categorizes customers into distinct groups for
+                  analysis or targeting.
+                id: 6352f0bf-3951-4fec-987e-8bdac467d14d
+                is_nullable: false
+                is_unique: false
+                name: segment
+                sample_values: []
+                type: text
+              - description: signup_date records the date when a customer created
+                  their account.
+                id: e1db0aee-d2aa-4f4d-8a29-0a2e7a424d51
+                is_nullable: false
+                is_unique: false
+                name: signup_date
+                sample_values: []
+                type: date
+              description: ''
+              id: d08d991c-08c3-4d20-a586-ecdd42cf5e7e
+              name: dim_customer
+              pk:
+              - customer_id
+              type: base table
+            - columns:
+              - description: A unique date identifier used as the primary key for
+                  date dimension records.
+                id: e2574750-4d1a-49e1-a222-4c94864a8397
+                is_nullable: false
+                is_unique: false
+                name: date_key
+                sample_values: []
+                type: date
+              - description: A numeric representation of the day within the week,
+                  typically ranging from 1 to 7.
+                id: 8ca31230-67cb-429d-b474-34120b52d9c6
+                is_nullable: false
+                is_unique: false
+                name: day_of_week
+                sample_values: []
+                type: smallint
+              - description: The textual name of the day (e.g., Monday, Tuesday) corresponding
+                  to the date.
+                id: 4c06d44a-f838-4960-b8ae-a29e4b6cebd5
+                is_nullable: false
+                is_unique: false
+                name: day_name
+                sample_values: []
+                type: text
+              - description: A flag indicating whether the date falls on a Saturday
+                  or Sunday.
+                id: f4c82c2e-0315-459c-a2a3-22792ab2789c
+                is_nullable: false
+                is_unique: false
+                name: is_weekend
+                sample_values: []
+                type: boolean
+              - description: The calendar date marking the beginning of the week associated
+                  with the record.
+                id: 7b6dd829-033a-41a6-8d71-27124639ec03
+                is_nullable: false
+                is_unique: false
+                name: week_start
+                sample_values: []
+                type: date
+              - description: The calendar date marking the first day of the month
+                  associated with the record.
+                id: 5de7c59b-77bc-41f0-885d-e10a938c0dad
+                is_nullable: false
+                is_unique: false
+                name: month_start
+                sample_values: []
+                type: date
+              - description: The four-digit calendar year extracted from the date.
+                id: 6e06561d-8e73-469e-897f-9299b560e0cf
+                is_nullable: false
+                is_unique: false
+                name: year
+                sample_values: []
+                type: smallint
+              description: ''
+              id: c4996248-9ea3-48c8-8c58-290438cb21be
+              name: dim_date
+              pk:
+              - date_key
+              type: base table
+            - columns:
+              - description: The unique identifier for a specific menu item in the
+                  system.
+                id: 34f886b0-399f-4170-b642-6dfc05a4e27d
+                is_nullable: false
+                is_unique: false
+                name: menu_item_id
+                sample_values: []
+                type: uuid
+              - description: The identifier linking the menu item to its parent restaurant.
+                id: 47e01054-f069-4b34-94f0-66ad46daa8b1
+                is_nullable: false
+                is_unique: false
+                name: restaurant_id
+                sample_values: []
+                type: bigint
+              - description: A numeric code categorizing the type of meal offered.
+                id: f3a9b666-e6a7-4b01-9512-6de996c34625
+                is_nullable: false
+                is_unique: false
+                name: meal_id
+                sample_values: []
+                type: integer
+              - description: The textual name of the menu item as displayed to customers.
+                id: 123e7e55-f491-42ff-acad-72f9a3617540
+                is_nullable: false
+                is_unique: false
+                name: name
+                sample_values: []
+                type: text
+              - description: The classification group assigned to the menu item (e.g.,
+                  appetizer, main).
+                id: c774bc96-5569-40bc-8f09-f8b6b7d9e247
+                is_nullable: false
+                is_unique: false
+                name: category
+                sample_values: []
+                type: text
+              - description: The geographical area or location associated with the
+                  menu item.
+                id: a639fe3e-cc68-4864-9ae5-05fb8c488ffb
+                is_nullable: false
+                is_unique: false
+                name: area
+                sample_values: []
+                type: text
+              - description: The price of the menu item expressed in whole cents.
+                id: 8cdf191d-3637-4a69-91ac-67f8286f30b6
+                is_nullable: false
+                is_unique: false
+                name: price_cents
+                sample_values: []
+                type: integer
+              - description: A flag indicating whether the menu item is currently
+                  available for ordering.
+                id: cf6fbb16-1c06-4dcc-ab8d-953523c0a9ad
+                is_nullable: false
+                is_unique: false
+                name: is_active
+                sample_values: []
+                type: boolean
+              description: ''
+              id: b15bd092-10ec-4581-9ab5-587062110bf3
+              name: dim_menu_item
+              pk:
+              - menu_item_id
+              type: base table
+            - columns:
+              - description: A unique identifier for each restaurant in the system.
+                id: dd75b518-8949-4724-8cdd-e5106635558d
+                is_nullable: false
+                is_unique: false
+                name: restaurant_id
+                sample_values: []
+                type: bigint
+              - description: The official name of the restaurant.
+                id: bb4b3610-a9ba-4d1f-8c23-31e4a19f0d6b
+                is_nullable: false
+                is_unique: false
+                name: name
+                sample_values: []
+                type: text
+              - description: The type of food or cooking style served by the restaurant.
+                id: af669dae-033a-4bb6-909d-410e5ee0d063
+                is_nullable: false
+                is_unique: false
+                name: cuisine
+                sample_values: []
+                type: text
+              - description: A code representing the geographic zone or area where
+                  the restaurant is located.
+                id: 0e308836-9005-4eb8-8b65-5a0310816902
+                is_nullable: false
+                is_unique: false
+                name: zone_id
+                sample_values: []
+                type: smallint
+              - description: The latitude coordinate specifying the restaurant's geographic
+                  position.
+                id: 34964f38-3a6c-4bc2-8927-91fa7fcd1dd1
+                is_nullable: false
+                is_unique: false
+                name: lat
+                sample_values: []
+                type: numeric
+              - description: The longitude coordinate specifying the restaurant's
+                  geographic position.
+                id: 723f1ff3-6a74-4aff-b302-481b77d0ddba
+                is_nullable: false
+                is_unique: false
+                name: lon
+                sample_values: []
+                type: numeric
+              - description: A numeric indicator representing the restaurant's pricing
+                  level or cost category.
+                id: 40122561-b1b6-4a4a-a692-cf653667932b
+                is_nullable: false
+                is_unique: false
+                name: price_tier
+                sample_values: []
+                type: smallint
+              - description: A flag indicating whether the restaurant is currently
+                  active and available in the system.
+                id: acbe247b-7911-4b26-9ade-d17930f82baf
+                is_nullable: false
+                is_unique: false
+                name: is_active
+                sample_values: []
+                type: boolean
+              description: ''
+              id: 029b1649-c3cd-4b5c-871e-2625851cb777
+              name: dim_restaurant
+              pk:
+              - restaurant_id
+              type: base table
+            - columns:
+              - description: A unique identifier for each spatial zone used in the
+                  dataset.
+                id: 74b3e8de-0031-4681-be4a-c231f3a8e63a
+                is_nullable: false
+                is_unique: false
+                name: zone_id
+                sample_values: []
+                type: smallint
+              - description: The name of the neighborhood or local area within a larger
+                  region.
+                id: 70af0018-0bc9-4134-8dc5-d4bce4a4956e
+                is_nullable: false
+                is_unique: false
+                name: neighborhood
+                sample_values: []
+                type: text
+              - description: The broader administrative or geographic region to which
+                  the zone belongs.
+                id: 81109057-2126-47d2-ba17-a2cc23d89865
+                is_nullable: false
+                is_unique: false
+                name: region
+                sample_values: []
+                type: text
+              - description: The latitude coordinate of the zone's geometric centroid.
+                id: c4950020-974a-4326-a85f-067ab15fb593
+                is_nullable: true
+                is_unique: false
+                name: centroid_lat
+                sample_values: []
+                type: numeric
+              - description: The longitude coordinate of the zone's geometric centroid.
+                id: 05cbfcb3-34b5-40fd-8d69-19adc9a4b58d
+                is_nullable: true
+                is_unique: false
+                name: centroid_lon
+                sample_values: []
+                type: numeric
+              - description: The total surface area of the zone measured in square
+                  kilometers.
+                id: 5c1d397b-92b2-4ce5-80a9-2ded2badb0ac
+                is_nullable: true
+                is_unique: false
+                name: area_km2
+                sample_values: []
+                type: numeric
+              - description: A GeoJSON geometry object representing the zone's spatial
+                  boundaries.
+                id: 18efe42d-e1a0-4a2d-86b4-2476532f04ec
+                is_nullable: true
+                is_unique: false
+                name: geojson
+                sample_values: []
+                type: jsonb
+              description: ''
+              id: d10b3958-6a1d-452d-a174-f0c0999f1a7f
+              name: dim_zone
+              pk:
+              - zone_id
+              type: base table
+            - columns:
+              - description: A unique identifier for a customer order placed at a
+                  restaurant.
+                id: 0c9e198d-96a3-4a64-a227-83d3c3fc3c0a
+                is_nullable: false
+                is_unique: false
+                name: order_id
+                sample_values: []
+                type: uuid
+              - description: The sequential line number identifying each item within
+                  a specific order.
+                id: a2055f37-c0e1-42aa-95c2-49869f2895fb
+                is_nullable: false
+                is_unique: false
+                name: line_no
+                sample_values: []
+                type: smallint
+              - description: A unique identifier for the specific food or drink item
+                  ordered.
+                id: 036ac222-d9b5-4dba-945e-c1bdadfeca0e
+                is_nullable: false
+                is_unique: false
+                name: menu_item_id
+                sample_values: []
+                type: uuid
+              - description: A numeric identifier for the restaurant fulfilling the
+                  order.
+                id: 25ae0fcd-4261-4aba-9c23-5cdafd8165d3
+                is_nullable: false
+                is_unique: false
+                name: restaurant_id
+                sample_values: []
+                type: bigint
+              - description: The geographic area or zone associated with the restaurant
+                  or order.
+                id: f54514c5-b1cc-43d1-bc2e-5e73d64962e7
+                is_nullable: false
+                is_unique: false
+                name: region
+                sample_values: []
+                type: text
+              - description: The number of units of the menu item included in the
+                  order line.
+                id: 663e9d53-8782-48e6-bb0d-9704959503af
+                is_nullable: false
+                is_unique: false
+                name: quantity
+                sample_values: []
+                type: smallint
+              - description: The price of a single unit of the menu item, expressed
+                  in cents.
+                id: aef406f6-261e-40b8-acf9-de1dc5719b07
+                is_nullable: false
+                is_unique: false
+                name: unit_price_cents
+                sample_values: []
+                type: integer
+              - description: The total price for the line item, calculated by multiplying
+                  quantity by unit price.
+                id: cf45bbb3-4863-4a93-aec3-fc72f0d5b61b
+                is_nullable: false
+                is_unique: false
+                name: line_total_cents
+                sample_values: []
+                type: integer
+              - description: The exact date and time the order was placed, recorded
+                  in the local timezone.
+                id: 2719307d-6fe7-4071-b6d7-19a3debd2741
+                is_nullable: false
+                is_unique: false
+                name: placed_at_local
+                sample_values: []
+                type: timestamp without time zone
+              - description: The date the order was placed, recorded in the local
+                  timezone.
+                id: af670467-192c-40db-9990-c8e842f1568e
+                is_nullable: false
+                is_unique: false
+                name: placed_date_local
+                sample_values: []
+                type: date
+              description: ''
+              id: de4a0ac4-9bef-4fca-be10-e208c3586b26
+              name: fct_order_items
+              pk:
+              - order_id
+              - line_no
+              type: base table
+            - columns:
+              - description: A unique identifier for each delivery order in the system.
+                id: d41fdb5b-a3a3-4a8b-ac61-65d7b713571b
+                is_nullable: false
+                is_unique: false
+                name: order_id
+                sample_values: []
+                type: uuid
+              - description: The unique identifier of the customer who placed the
+                  order.
+                id: 3423fb2d-2a0b-465c-97e3-55c1f8e83100
+                is_nullable: true
+                is_unique: false
+                name: customer_id
+                sample_values: []
+                type: uuid
+              - description: The unique identifier of the restaurant fulfilling the
+                  order.
+                id: 7f0c8c9a-c536-4ea0-a74f-cd2bff1e66c5
+                is_nullable: true
+                is_unique: false
+                name: restaurant_id
+                sample_values: []
+                type: bigint
+              - description: The unique identifier of the courier assigned to deliver
+                  the order.
+                id: 83a0fc53-9293-492c-9280-b7162cb488d9
+                is_nullable: true
+                is_unique: false
+                name: courier_id
+                sample_values: []
+                type: uuid
+              - description: A numeric code representing the geographical delivery
+                  zone associated with the order.
+                id: 71aa3957-3c68-4f01-bf65-d0e4fd823b94
+                is_nullable: false
+                is_unique: false
+                name: delivery_zone_id
+                sample_values: []
+                type: smallint
+              - description: The textual region or area where the delivery is taking
+                  place.
+                id: a6a6c70c-2aef-4e0d-ae74-f0d279f2cbf5
+                is_nullable: false
+                is_unique: false
+                name: region
+                sample_values: []
+                type: text
+              - description: The current operational state of the order (e.g., pending,
+                  delivered).
+                id: f09e4123-b4a2-4c7e-8560-da0aa728d685
+                is_nullable: false
+                is_unique: false
+                name: status
+                sample_values: []
+                type: text
+              - description: The exact date and time the order was placed, recorded
+                  in UTC.
+                id: 88402ee0-53b8-4221-a999-d4702206a51d
+                is_nullable: true
+                is_unique: false
+                name: placed_at
+                sample_values: []
+                type: timestamp with time zone
+              - description: The date and time the order was placed, recorded in the
+                  local timezone of the user.
+                id: a2bb51ac-69bf-4fbd-8159-8ce4d3d46af7
+                is_nullable: true
+                is_unique: false
+                name: placed_at_local
+                sample_values: []
+                type: timestamp without time zone
+              - description: The date the order was placed, according to the local
+                  timezone.
+                id: 05583678-f9a1-4fb9-b8cb-80a0b3f5571f
+                is_nullable: true
+                is_unique: false
+                name: placed_date_local
+                sample_values: []
+                type: date
+              - description: The hour component of the order placement time, referenced
+                  in UTC.
+                id: 4ca83bba-407a-45d9-81f3-67c870ba57a6
+                is_nullable: true
+                is_unique: false
+                name: placed_hour_utc
+                sample_values: []
+                type: timestamp with time zone
+              - description: The timestamp when the order was accepted by a courier.
+                id: bf10a196-6bfa-4b69-8e26-91b3b0587936
+                is_nullable: true
+                is_unique: false
+                name: accepted_at
+                sample_values: []
+                type: timestamp with time zone
+              - description: The timestamp when a courier was officially assigned
+                  to the order.
+                id: df01d3bb-4591-482c-9898-7a6cba103e3b
+                is_nullable: true
+                is_unique: false
+                name: courier_assigned_at
+                sample_values: []
+                type: timestamp with time zone
+              - description: The timestamp when the courier picked up the order from
+                  the restaurant.
+                id: 5a1c206e-1dbd-42ac-9c73-92d5c1670321
+                is_nullable: true
+                is_unique: false
+                name: picked_up_at
+                sample_values: []
+                type: timestamp with time zone
+              - description: The timestamp when the order was successfully delivered
+                  to the customer.
+                id: c687a189-1ea8-4791-8362-342a86f6386e
+                is_nullable: true
+                is_unique: false
+                name: delivered_at
+                sample_values: []
+                type: timestamp with time zone
+              - description: Timestamp indicating when a delivery was cancelled, recorded
+                  with time zone information.
+                id: bcb60fa5-fa67-428e-9461-614229b257d8
+                is_nullable: true
+                is_unique: false
+                name: cancelled_at
+                sample_values: []
+                type: timestamp with time zone
+              - description: Timestamp indicating when a delivery request was rejected,
+                  recorded with time zone information.
+                id: 95e0da80-4b2d-4971-bc92-5020cb1afabf
+                is_nullable: true
+                is_unique: false
+                name: rejected_at
+                sample_values: []
+                type: timestamp with time zone
+              - description: Text field documenting the reason why a delivery was
+                  cancelled.
+                id: 8c8dcdd2-7606-4505-bb0b-45195c0b11fa
+                is_nullable: true
+                is_unique: false
+                name: cancel_reason
+                sample_values: []
+                type: text
+              - description: Integer representing the delivery distance in metres.
+                id: 1a054142-10f7-4054-91ce-2d002f362206
+                is_nullable: true
+                is_unique: false
+                name: distance_m
+                sample_values: []
+                type: integer
+              - description: Integer representing the order subtotal amount in cents
+                  before fees and taxes.
+                id: 4c468c3c-8654-408f-b127-321d87da6af6
+                is_nullable: true
+                is_unique: false
+                name: subtotal_cents
+                sample_values: []
+                type: integer
+              - description: Integer representing the delivery fee charged in cents.
+                id: 8e3b5b6e-c03e-48fb-bc06-1a55d0ebdcfb
+                is_nullable: true
+                is_unique: false
+                name: delivery_fee_cents
+                sample_values: []
+                type: integer
+              - description: Integer representing the service fee charged in cents.
+                id: 545c5ab6-4041-4e99-964d-8fb63000668e
+                is_nullable: true
+                is_unique: false
+                name: service_fee_cents
+                sample_values: []
+                type: integer
+              - description: Integer representing any small order fee charged in cents.
+                id: 4538a135-0dfd-4ed8-b05e-30bc7f703f54
+                is_nullable: true
+                is_unique: false
+                name: small_order_fee_cents
+                sample_values: []
+                type: integer
+              - description: Integer representing the discount amount applied in cents.
+                id: e31e8186-cd00-4335-882f-e93cb3ea7f4d
+                is_nullable: true
+                is_unique: false
+                name: discount_cents
+                sample_values: []
+                type: integer
+              - description: Integer representing the tip amount given in cents.
+                id: d9c94326-9740-428f-a5f4-383bc78db973
+                is_nullable: true
+                is_unique: false
+                name: tip_cents
+                sample_values: []
+                type: integer
+              - description: Integer representing the final total amount charged in
+                  cents.
+                id: d65a2e8d-fc34-44a5-bbfb-29cc16379376
+                is_nullable: true
+                is_unique: false
+                name: total_cents
+                sample_values: []
+                type: integer
+              - description: Text field containing the promotional code applied to
+                  the order, if any.
+                id: a6e4e565-2fb4-48e9-a5a7-f9f683a61991
+                is_nullable: true
+                is_unique: false
+                name: promo_code
+                sample_values: []
+                type: text
+              - description: Integer representing the total number of items in the
+                  order.
+                id: 42d86eda-e0a1-446c-9390-5d7549f7bbcd
+                is_nullable: true
+                is_unique: false
+                name: item_count
+                sample_values: []
+                type: integer
+              - description: Numeric value representing the estimated or actual delivery
+                  duration in minutes.
+                id: fc39db37-911b-4f0a-9629-25cd52682739
+                is_nullable: true
+                is_unique: false
+                name: delivery_minutes
+                sample_values: []
+                type: numeric
+              - description: Integer representing the last sequence number, likely
+                  used for ordering or versioning.
+                id: 2c0aca0b-233f-4744-a916-b7a0deb766bf
+                is_nullable: false
+                is_unique: false
+                name: last_seq
+                sample_values: []
+                type: integer
+              - description: The timestamp of the most recent arrival event recorded
+                  in the system, stored with time zone information.
+                id: 5265f099-6509-47d5-92a7-1a335040ed96
+                is_nullable: false
+                is_unique: false
+                name: last_arrival_hour
+                sample_values: []
+                type: timestamp with time zone
+              description: ''
+              id: c6570ac8-2a5e-4862-9f0d-10d86b1c0e7e
+              name: fct_orders
+              pk:
+              - order_id
+              type: base table
+            - columns:
+              - description: A unique identifier for each refund transaction recorded
+                  in the system.
+                id: 937f4ad7-cf83-4b8e-ac6c-7442ca5e1bc9
+                is_nullable: false
+                is_unique: false
+                name: refund_id
+                sample_values: []
+                type: uuid
+              - description: The unique identifier linking the refund to the original
+                  customer order.
+                id: 035573b1-1cbb-488b-9922-bbd920197edc
+                is_nullable: false
+                is_unique: false
+                name: order_id
+                sample_values: []
+                type: uuid
+              - description: The geographic area associated with the refund, typically
+                  used for regional reporting and analysis.
+                id: 8f108338-77f6-4f84-a0a3-50f3a731447a
+                is_nullable: false
+                is_unique: false
+                name: region
+                sample_values: []
+                type: text
+              - description: A numeric identifier representing the delivery zone associated
+                  with the refunded order.
+                id: 4934a168-82db-4ef5-9209-2e4e800196ec
+                is_nullable: false
+                is_unique: false
+                name: delivery_zone_id
+                sample_values: []
+                type: smallint
+              - description: The unique identifier for the menu item that was part
+                  of the refunded order.
+                id: ccae95d8-8115-4bc9-ba75-ed93c4a6f343
+                is_nullable: true
+                is_unique: false
+                name: menu_item_id
+                sample_values: []
+                type: uuid
+              - description: The textual explanation provided for why the refund was
+                  issued.
+                id: 6dac4319-c169-410a-bd9f-69223af0e312
+                is_nullable: false
+                is_unique: false
+                name: reason
+                sample_values: []
+                type: text
+              - description: The monetary value of the refund expressed in whole cents
+                  to maintain precision.
+                id: 35ca494c-5e46-4e05-9572-2d9394fe5e86
+                is_nullable: false
+                is_unique: false
+                name: amount_cents
+                sample_values: []
+                type: integer
+              - description: The exact date and time when the refund was processed,
+                  recorded in UTC timezone.
+                id: e2abd6a1-b92a-46e7-bda5-82ed63eec431
+                is_nullable: false
+                is_unique: false
+                name: refunded_at
+                sample_values: []
+                type: timestamp with time zone
+              - description: The date and time when the refund was processed, recorded
+                  in the local timezone of the user or system.
+                id: a8ed7717-7304-4cc2-8367-fabf7515e156
+                is_nullable: false
+                is_unique: false
+                name: refunded_at_local
+                sample_values: []
+                type: timestamp without time zone
+              - description: The date portion of the refund processing time, expressed
+                  in the local timezone.
+                id: 124cb6ff-3805-46dd-9661-8c7b45b34b42
+                is_nullable: false
+                is_unique: false
+                name: refunded_date_local
+                sample_values: []
+                type: date
+              - description: The date and time when the original order was placed,
+                  recorded in the local timezone.
+                id: b53db795-ea51-4517-bfb3-6a647d0e5a66
+                is_nullable: false
+                is_unique: false
+                name: order_placed_at_local
+                sample_values: []
+                type: timestamp without time zone
+              - description: The date portion of when the original order was placed,
+                  expressed in the local timezone.
+                id: ede11f0b-1513-4845-ba21-2c9a7d65f8fa
+                is_nullable: false
+                is_unique: false
+                name: order_placed_date_local
+                sample_values: []
+                type: date
+              description: ''
+              id: 99dfd648-62a4-4acb-a97d-35d137705b22
+              name: fct_refunds
+              pk:
+              - refund_id
+              type: base table
+            - columns:
+              - description: The timestamp of the weather observation in Coordinated
+                  Universal Time.
+                id: b7b02773-86bb-487b-a0ad-50051f6d2603
+                is_nullable: false
+                is_unique: false
+                name: hour_utc
+                sample_values: []
+                type: timestamp with time zone
+              - description: The timestamp of the weather observation adjusted to
+                  the local time zone of the reporting station.
+                id: a8611ceb-8e58-4185-b62b-c45b3b582079
+                is_nullable: false
+                is_unique: false
+                name: hour_local
+                sample_values: []
+                type: timestamp without time zone
+              - description: The air temperature measured in degrees Celsius at the
+                  time of observation.
+                id: 4cbc37af-7521-4e21-810b-9ad2023d9147
+                is_nullable: true
+                is_unique: false
+                name: temperature_c
+                sample_values: []
+                type: numeric
+              - description: The amount of rainfall measured in millimeters during
+                  the observation period.
+                id: 30d43547-877c-4d74-9b0e-15528034c043
+                is_nullable: true
+                is_unique: false
+                name: precipitation_mm
+                sample_values: []
+                type: numeric
+              - description: A numeric code representing the general weather condition
+                  observed.
+                id: 27bf8606-9a90-4a75-ac03-0b8a064f548d
+                is_nullable: true
+                is_unique: false
+                name: weather_code
+                sample_values: []
+                type: smallint
+              - description: A textual description of the weather condition, such
+                  as 'Clear' or 'Rain'.
+                id: a1301bf4-a47b-423b-8ddc-2b6f72846277
+                is_nullable: true
+                is_unique: false
+                name: weather_label
+                sample_values: []
+                type: text
+              - description: A boolean flag indicating whether precipitation was recorded
+                  during the observation period.
+                id: 67777625-0ed7-4f99-8a5d-d59841666ecb
+                is_nullable: true
+                is_unique: false
+                name: is_rainy
+                sample_values: []
+                type: boolean
+              - description: The identifier of the data provider or weather station
+                  that supplied the observation.
+                id: 3a14cb9a-7075-422d-8756-78bcb1412dde
+                is_nullable: false
+                is_unique: false
+                name: source
+                sample_values: []
+                type: text
+              - description: A numeric ranking assigned to the data source, likely
+                  indicating priority or reliability.
+                id: 930a8d61-cbff-4908-850f-4a89c14910a9
+                is_nullable: false
+                is_unique: false
+                name: source_rank
+                sample_values: []
+                type: smallint
+              - description: The timestamp indicating when the weather data was last
+                  refreshed or made available.
+                id: b369bf12-1127-4e3c-ac5c-a627b22aedeb
+                is_nullable: false
+                is_unique: false
+                name: as_of_hour
+                sample_values: []
+                type: timestamp with time zone
+              description: ''
+              id: a413e950-1235-467f-b9f1-4e198b2df272
+              name: fct_weather_hourly
+              pk:
+              - hour_utc
+              type: base table
+        foreign_keys:
+        - source_column_id: 035573b1-1cbb-488b-9922-bbd920197edc
+          target_column_id: d41fdb5b-a3a3-4a8b-ac61-65d7b713571b
+        - source_column_id: 036ac222-d9b5-4dba-945e-c1bdadfeca0e
+          target_column_id: 34f886b0-399f-4170-b642-6dfc05a4e27d
+        - source_column_id: 05583678-f9a1-4fb9-b8cb-80a0b3f5571f
+          target_column_id: e2574750-4d1a-49e1-a222-4c94864a8397
+        - source_column_id: 0c9e198d-96a3-4a64-a227-83d3c3fc3c0a
+          target_column_id: d41fdb5b-a3a3-4a8b-ac61-65d7b713571b
+        - source_column_id: 0e308836-9005-4eb8-8b65-5a0310816902
+          target_column_id: 74b3e8de-0031-4681-be4a-c231f3a8e63a
+        - source_column_id: 158d9831-930a-4ef8-84f0-7cde1b14a5e1
+          target_column_id: 74b3e8de-0031-4681-be4a-c231f3a8e63a
+        - source_column_id: 25ae0fcd-4261-4aba-9c23-5cdafd8165d3
+          target_column_id: dd75b518-8949-4724-8cdd-e5106635558d
+        - source_column_id: 3423fb2d-2a0b-465c-97e3-55c1f8e83100
+          target_column_id: bcc86937-9534-4da6-98b0-9a32a372a5b6
+        - source_column_id: 409249fc-6fe5-43ec-9c84-4d6ed54568ce
+          target_column_id: 74b3e8de-0031-4681-be4a-c231f3a8e63a
+        - source_column_id: 47e01054-f069-4b34-94f0-66ad46daa8b1
+          target_column_id: dd75b518-8949-4724-8cdd-e5106635558d
+        - source_column_id: 71aa3957-3c68-4f01-bf65-d0e4fd823b94
+          target_column_id: 74b3e8de-0031-4681-be4a-c231f3a8e63a
+        - source_column_id: 7f0c8c9a-c536-4ea0-a74f-cd2bff1e66c5
+          target_column_id: dd75b518-8949-4724-8cdd-e5106635558d
+        - source_column_id: 83a0fc53-9293-492c-9280-b7162cb488d9
+          target_column_id: 42bff1b0-46d4-4eaa-8d5f-d7fecfe56d80
+        - source_column_id: ccae95d8-8115-4bc9-ba75-ed93c4a6f343
+          target_column_id: 34f886b0-399f-4170-b642-6dfc05a4e27d
+        joins: []
+      semantic_layer:
+        custom_analyses: []
+        semantic_fks: []
+        sql_attributes:
+          bridge_table: []
+          manual: []
+          sql: []
+          table: []
+        terms:
+        - columns_attributes:
+          - column_id: 42bff1b0-46d4-4eaa-8d5f-d7fecfe56d80
+            description: Identifies the unique delivery courier assigned to fulfill
+              orders.
+            id: 01cbb050-8c35-4263-bf41-ae07cdb0bb33
+            name: Courier ID
+          - column_id: a7981b59-5287-40fe-a1a7-8c896f494be2
+            description: Records the date the courier was hired or began working.
+            id: 06235e3c-8bbf-4d31-834f-70771e81f9ff
+            name: Onboard Date
+          - column_id: 158d9831-930a-4ef8-84f0-7cde1b14a5e1
+            description: Identifies the geographic zone where the courier is based.
+            id: 9f686715-c73d-45ee-873e-0082dccdca13
+            name: Home Zone ID
+          - column_id: 8fa23884-860d-44c9-a128-4c9717152064
+            description: Specifies the type of vehicle the courier uses for deliveries.
+            id: b8179ad4-6769-475c-8691-cd64ed0b4e68
+            name: Vehicle
+          description: Delivery courier information and assignments.
+          generation_note: null
+          generation_status: generated
+          id: 35a7a019-25e0-43dc-9ca6-8785256de58a
+          name: Courier
+          represents:
+          - 8cbbfa03-0329-44e4-a63e-67d6c2c66747
+        - columns_attributes:
+          - column_id: 409249fc-6fe5-43ec-9c84-4d6ed54568ce
+            description: home_zone_id represents the geographic zone associated with
+              a customer's location.
+            id: 42f4ce7c-b83d-4ccb-b79d-e357599a15a1
+            name: Home Zone ID
+          - column_id: e1db0aee-d2aa-4f4d-8a29-0a2e7a424d51
+            description: signup_date records the date when a customer created their
+              account.
+            id: 5f2d724e-20ca-4da4-96c5-808f88ca0b94
+            name: Signup Date
+          - column_id: bcc86937-9534-4da6-98b0-9a32a372a5b6
+            description: customer_id is a unique identifier for each customer in the
+              system.
+            id: 60012c20-cf8b-49dd-affb-61f2fbccd13b
+            name: Customer ID
+          - column_id: 6352f0bf-3951-4fec-987e-8bdac467d14d
+            description: segment categorizes customers into distinct groups for analysis
+              or targeting.
+            id: a6083b0a-02a2-4dea-b41a-e0f8bd62111b
+            name: Customer Segment
+          description: Represents a customer entity with attributes for identification,
+            segmentation, and account lifecycle.
+          generation_note: null
+          generation_status: generated
+          id: 371a9da9-6ab9-4d65-b0a3-15466dfb8de9
+          name: Customer
+          represents:
+          - d08d991c-08c3-4d20-a586-ecdd42cf5e7e
+        - columns_attributes:
+          - column_id: 5de7c59b-77bc-41f0-885d-e10a938c0dad
+            description: The calendar date marking the first day of the month associated
+              with the record.
+            id: 09620225-dd3b-4d8b-bb24-926411e83274
+            name: Month Start
+          - column_id: 6e06561d-8e73-469e-897f-9299b560e0cf
+            description: The four-digit calendar year extracted from the date.
+            id: 5df77c89-7ab6-43e0-8982-26c1640d46a7
+            name: Year
+          - column_id: 4c06d44a-f838-4960-b8ae-a29e4b6cebd5
+            description: The textual name of the day (e.g., Monday, Tuesday) corresponding
+              to the date.
+            id: 632c8a37-94c0-4cdb-ac1c-b4672a8e2670
+            name: Day Name
+          - column_id: f4c82c2e-0315-459c-a2a3-22792ab2789c
+            description: A flag indicating whether the date falls on a Saturday or
+              Sunday.
+            id: 6ac71008-bfd9-4a9e-809c-3dc855e918d2
+            name: Is Weekend
+          - column_id: 7b6dd829-033a-41a6-8d71-27124639ec03
+            description: The calendar date marking the beginning of the week associated
+              with the record.
+            id: b0554ab8-7299-497b-8ed3-c17c21800c09
+            name: Week Start
+          - column_id: 8ca31230-67cb-429d-b474-34120b52d9c6
+            description: A numeric representation of the day within the week, typically
+              ranging from 1 to 7.
+            id: d7c75301-c234-4bc5-b648-d515bfd47dfe
+            name: Day Of Week
+          - column_id: e2574750-4d1a-49e1-a222-4c94864a8397
+            description: A unique date identifier serves as the primary key for date
+              dimension records.
+            id: fe7b13f1-3cc8-417d-8492-e3c3f89c986c
+            name: Date Key
+          description: A dimension table containing date-related attributes used for
+            time-based analysis and reporting.
+          generation_note: null
+          generation_status: generated
+          id: 1439bb24-d0a3-4fa3-a41b-9dfd19d695d3
+          name: Date Dimension
+          represents:
+          - c4996248-9ea3-48c8-8c58-290438cb21be
+        - columns_attributes:
+          - column_id: 18efe42d-e1a0-4a2d-86b4-2476532f04ec
+            description: A GeoJSON geometry object representing the zone's spatial
+              boundaries.
+            id: 0ef0ae4a-473b-4105-8070-ed005e725895
+            name: Geo JSON Geometry
+          - column_id: 74b3e8de-0031-4681-be4a-c231f3a8e63a
+            description: A unique identifier for each spatial zone used in the dataset.
+            id: 45bbafa8-375f-4dff-9ca9-e0c5520b808c
+            name: Zone ID
+          - column_id: 70af0018-0bc9-4134-8dc5-d4bce4a4956e
+            description: The name of the neighborhood or local area within a larger
+              region.
+            id: 5ecf2b75-9dd5-402d-8bbb-16853daf4c54
+            name: Neighborhood
+          - column_id: 81109057-2126-47d2-ba17-a2cc23d89865
+            description: The broader administrative or geographic region to which
+              the zone belongs.
+            id: 64db9cb6-de51-4a4f-b9d4-0b7951d6c284
+            name: Region
+          - column_id: 05cbfcb3-34b5-40fd-8d69-19adc9a4b58d
+            description: The longitude coordinate of the zone's geometric centroid.
+            id: 6dddd4a4-dcfa-47fd-9ac9-f2fac64131df
+            name: Centroid Longitude
+          - column_id: c4950020-974a-4326-a85f-067ab15fb593
+            description: The latitude coordinate of the zone's geometric centroid.
+            id: 7d67cd9e-dbdf-44a6-8b85-83898b8867d7
+            name: Centroid Latitude
+          - column_id: 5c1d397b-92b2-4ce5-80a9-2ded2badb0ac
+            description: The total surface area of the zone measured in square kilometers.
+            id: d8dd5497-b62e-417a-b6cc-fc8b663eaa08
+            name: areaKm2
+          description: Spatial zone metadata used in the dataset.
+          generation_note: null
+          generation_status: generated
+          id: 68770c0a-9ba6-4029-a8d4-c52a5a87c872
+          name: Dim Zone
+          represents:
+          - d10b3958-6a1d-452d-a174-f0c0999f1a7f
+        - columns_attributes:
+          - column_id: 8cdf191d-3637-4a69-91ac-67f8286f30b6
+            description: The price of the menu item expressed in whole cents.
+            id: 2ba3f8c3-8c67-4550-9f3c-ff2ea1a38cb8
+            name: priceCents
+          - column_id: 47e01054-f069-4b34-94f0-66ad46daa8b1
+            description: The identifier linking the menu item to its parent restaurant.
+            id: 74673286-f063-423e-961d-a437c54b95de
+            name: Restaurant ID
+          - column_id: f3a9b666-e6a7-4b01-9512-6de996c34625
+            description: A numeric code categorizing the type of meal offered.
+            id: 8bfa96dc-770b-4fdd-bea0-4906b0399932
+            name: Meal ID
+          - column_id: c774bc96-5569-40bc-8f09-f8b6b7d9e247
+            description: The classification group assigned to the menu item (e.g.,
+              appetizer, main).
+            id: 92af026b-1f58-45f4-bd57-e8dbe33ec310
+            name: Category
+          - column_id: a639fe3e-cc68-4864-9ae5-05fb8c488ffb
+            description: The geographical area or location associated with the menu
+              item.
+            id: 9713a1f0-d4ec-4572-9e35-d491eb35df1f
+            name: Area
+          - column_id: cf6fbb16-1c06-4dcc-ab8d-953523c0a9ad
+            description: A flag indicating whether the menu item is currently available
+              for ordering.
+            id: 984a8f2c-eaca-439a-874d-9955c7fa01c1
+            name: Is Active
+          - column_id: 123e7e55-f491-42ff-acad-72f9a3617540
+            description: The textual name of the menu item as displayed to customers.
+            id: 9ed26846-c40c-4bda-a5a0-64a093bb034b
+            name: Name
+          - column_id: 34f886b0-399f-4170-b642-6dfc05a4e27d
+            description: The unique identifier for a specific menu item in the system.
+            id: ae4404a9-90ed-4688-93fc-31a921a09d8e
+            name: Menu Item ID
+          description: Represents a specific menu offering available at a restaurant.
+          generation_note: null
+          generation_status: generated
+          id: c42743ae-a059-4623-86ee-19d06c7a89db
+          name: Menu Item
+          represents:
+          - b15bd092-10ec-4581-9ab5-587062110bf3
+        - columns_attributes:
+          - column_id: a2bb51ac-69bf-4fbd-8159-8ce4d3d46af7
+            description: The date and time the order was placed, recorded in the local
+              timezone of the user.
+            id: 020288fb-8aa6-4f14-8d7d-b71ddecce81a
+            name: placedAtLocal
+          - column_id: a6a6c70c-2aef-4e0d-ae74-f0d279f2cbf5
+            description: The textual region or area where the delivery is taking place.
+            id: 0fbd3888-6ca0-4691-a2c9-6e5d163df8f3
+            name: Region
+          - column_id: df01d3bb-4591-482c-9898-7a6cba103e3b
+            description: The timestamp when a courier was officially assigned to the
+              order.
+            id: 254107c7-64c5-4eae-a157-35bb70562404
+            name: Courier Assigned At
+          - column_id: 7f0c8c9a-c536-4ea0-a74f-cd2bff1e66c5
+            description: The unique identifier of the restaurant fulfilling the order.
+            id: 26d5cb9a-c361-4705-b767-5b780ef13fb7
+            name: Restaurant ID
+          - column_id: 71aa3957-3c68-4f01-bf65-d0e4fd823b94
+            description: A numeric code representing the geographical delivery zone
+              associated with the order.
+            id: 2be636eb-e69d-41b6-b450-dc94f9303de1
+            name: Delivery Zone ID
+          - column_id: 5265f099-6509-47d5-92a7-1a335040ed96
+            description: The timestamp of the most recent arrival event recorded in
+              the system, stored with time zone information.
+            id: 2ddce120-d906-41de-882d-ce183dec85ad
+            name: Last Arrival Hour
+          - column_id: 8e3b5b6e-c03e-48fb-bc06-1a55d0ebdcfb
+            description: Integer representing the delivery fee charged in cents.
+            id: 2e7d680f-c3e2-4fcb-bc7d-ed38502f5e65
+            name: deliveryFeeCents
+          - column_id: 8c8dcdd2-7606-4505-bb0b-45195c0b11fa
+            description: Text field documenting the reason why a delivery was cancelled.
+            id: 36161941-a4a0-4979-86a6-0faa4c85a9ca
+            name: Cancel Reason
+          - column_id: 05583678-f9a1-4fb9-b8cb-80a0b3f5571f
+            description: The date the order was placed, according to the local timezone.
+            id: 38f9a950-bb3b-4cfa-ad8e-161006587bf4
+            name: placedDateLocal
+          - column_id: 4ca83bba-407a-45d9-81f3-67c870ba57a6
+            description: The hour component of the order placement time, referenced
+              in UTC.
+            id: 4d6136a8-0e13-4465-b56b-592cafd204f3
+            name: placedHourUtc
+          - column_id: 4538a135-0dfd-4ed8-b05e-30bc7f703f54
+            description: Integer representing any small order fee charged in cents.
+            id: 5def3a89-97d1-4bcb-941f-2a5bc338d299
+            name: smallOrderFeeCents
+          - column_id: d9c94326-9740-428f-a5f4-383bc78db973
+            description: Integer representing the tip amount given in cents.
+            id: 60d319d2-5202-4155-9e26-c72e00e0a819
+            name: tipCents
+          - column_id: 2c0aca0b-233f-4744-a916-b7a0deb766bf
+            description: Integer representing the last sequence number, likely used
+              for ordering or versioning.
+            id: 6c0dc568-ad9b-4077-b463-6a731de2d709
+            name: Last Seq
+          - column_id: 3423fb2d-2a0b-465c-97e3-55c1f8e83100
+            description: The unique identifier of the customer who placed the order.
+            id: 79bc374b-6ede-4147-97c9-4ec7d8afdc7c
+            name: Customer ID
+          - column_id: d65a2e8d-fc34-44a5-bbfb-29cc16379376
+            description: Integer representing the final total amount charged in cents.
+            id: 84525a61-aa9b-41d2-8dc9-203a2efcaccf
+            name: totalCents
+          - column_id: 95e0da80-4b2d-4971-bc92-5020cb1afabf
+            description: Timestamp indicating when a delivery request was rejected,
+              recorded with time zone information.
+            id: 89b4f950-76ca-462f-b7c9-4a0fecf9ebcd
+            name: Rejected At
+          - column_id: c687a189-1ea8-4791-8362-342a86f6386e
+            description: The timestamp when the order was successfully delivered to
+              the customer.
+            id: 9b7a5bd8-f1cf-48b3-886a-4ff5fb4637b5
+            name: Delivered At
+          - column_id: 5a1c206e-1dbd-42ac-9c73-92d5c1670321
+            description: The timestamp when the courier picked up the order from the
+              restaurant.
+            id: 9f9e11f0-03e1-49dd-bc38-b267c6c9af97
+            name: Picked Up At
+          - column_id: bcb60fa5-fa67-428e-9461-614229b257d8
+            description: Timestamp indicating when a delivery was cancelled, recorded
+              with time zone information.
+            id: a307e3af-d7bd-4009-9003-fdb8e6994de4
+            name: Cancelled At
+          - column_id: d41fdb5b-a3a3-4a8b-ac61-65d7b713571b
+            description: A unique identifier for each delivery order in the system.
+            id: aa8aa0ed-6aba-47b7-85dc-4bab4a32ea56
+            name: Order ID
+          - column_id: e31e8186-cd00-4335-882f-e93cb3ea7f4d
+            description: Integer representing the discount amount applied in cents.
+            id: abc59adc-1783-480d-927a-c362541bca02
+            name: discountCents
+          - column_id: fc39db37-911b-4f0a-9629-25cd52682739
+            description: Numeric value representing the estimated or actual delivery
+              duration in minutes.
+            id: b284a8e4-65e0-47e0-bf24-3e2d8ee66cb0
+            name: Delivery Minutes
+          - column_id: 4c468c3c-8654-408f-b127-321d87da6af6
+            description: Integer representing the order subtotal amount in cents before
+              fees and taxes.
+            id: bc46cda1-bb18-4c9a-b6ba-34d53e27f689
+            name: subtotalCents
+          - column_id: 545c5ab6-4041-4e99-964d-8fb63000668e
+            description: Integer representing the service fee charged in cents.
+            id: c0c97977-fb8c-48b3-96a7-16b97a4a8476
+            name: serviceFeeCents
+          - column_id: 83a0fc53-9293-492c-9280-b7162cb488d9
+            description: The unique identifier of the courier assigned to deliver
+              the order.
+            id: e80d10a0-c19f-4790-bdb8-c03b56624187
+            name: Courier ID
+          - column_id: 88402ee0-53b8-4221-a999-d4702206a51d
+            description: The exact date and time the order was placed, recorded in
+              UTC.
+            id: e963251d-b071-4041-9f86-e721ed86111f
+            name: placedAt
+          - column_id: bf10a196-6bfa-4b69-8e26-91b3b0587936
+            description: The timestamp when the order was accepted by a courier.
+            id: f1be2ca8-050d-4bf7-9d83-696a1872cfec
+            name: Accepted At
+          - column_id: 1a054142-10f7-4054-91ce-2d002f362206
+            description: Integer representing the delivery distance in metres.
+            id: f750ad70-a4df-4afa-a82f-1cd6f48bad6f
+            name: distanceM
+          - column_id: 42d86eda-e0a1-446c-9390-5d7549f7bbcd
+            description: Integer representing the total number of items in the order.
+            id: fa383099-262a-4eb3-a026-25b0b0e7f54a
+            name: Item Count
+          - column_id: f09e4123-b4a2-4c7e-8560-da0aa728d685
+            description: The current operational state of the order (e.g., pending,
+              delivered).
+            id: faba6a0c-c373-41f2-b2f1-7709408df421
+            name: Status
+          - column_id: a6e4e565-2fb4-48e9-a5a7-f9f683a61991
+            description: Text field containing the promotional code applied to the
+              order, if any.
+            id: fdfa9d14-5e78-4204-a115-31f473aeff5f
+            name: Promo Code
+          description: A delivery order placed by a customer through the platform.
+          generation_note: null
+          generation_status: generated
+          id: dcbfec6a-63ab-4a55-bf91-00c05b1fe647
+          name: Order
+          represents:
+          - c6570ac8-2a5e-4862-9f0d-10d86b1c0e7e
+        - columns_attributes:
+          - column_id: 2719307d-6fe7-4071-b6d7-19a3debd2741
+            description: Records the exact date and time the order was placed in the
+              local timezone.
+            id: 13a832b7-bd79-45aa-941f-e9b83a3a7985
+            name: placedAtLocal
+          - column_id: 663e9d53-8782-48e6-bb0d-9704959503af
+            description: Indicates the number of units of the menu item included in
+              the order line.
+            id: 1a327146-15f8-4ee8-b48a-5a0dddf8be40
+            name: Quantity
+          - column_id: f54514c5-b1cc-43d1-bc2e-5e73d64962e7
+            description: Specifies the geographic area or zone associated with the
+              restaurant.
+            id: 297a78fa-2c66-4e20-a24b-052cfdcd6b4b
+            name: Region
+          - column_id: 036ac222-d9b5-4dba-945e-c1bdadfeca0e
+            description: Identifies the specific food or drink item ordered.
+            id: 435489c6-675f-4e68-ad21-5d9a408237cd
+            name: Menu Item ID
+          - column_id: a2055f37-c0e1-42aa-95c2-49869f2895fb
+            description: Specifies the sequential position of this item within the
+              order.
+            id: 5a439916-ea09-4fe8-adb9-5aa400c08a89
+            name: Line Number
+          - column_id: aef406f6-261e-40b8-acf9-de1dc5719b07
+            description: Specifies the price of a single unit in cents.
+            id: 69a230d0-79c6-4522-96d7-a73f529df6ef
+            name: unitPriceCents
+          - column_id: 25ae0fcd-4261-4aba-9c23-5cdafd8165d3
+            description: Identifies the restaurant responsible for fulfilling the
+              order.
+            id: 79c44063-a2ed-4cf6-8984-194144ec777c
+            name: Restaurant ID
+          - column_id: cf45bbb3-4863-4a93-aec3-fc72f0d5b61b
+            description: Specifies the total price for the line item in cents.
+            id: 8cf90658-d61e-4923-b13b-a9ab2e821c61
+            name: lineTotalCents
+          - column_id: af670467-192c-40db-9990-c8e842f1568e
+            description: Records the date the order was placed in the local timezone.
+            id: b950c83e-3678-4f99-9775-015e4a7e12a2
+            name: placedDateLocal
+          - column_id: 0c9e198d-96a3-4a64-a227-83d3c3fc3c0a
+            description: Identifies the customer order that contains this line item.
+            id: d21d04fe-8465-4823-bf80-a38f4c2a66fc
+            name: Order ID
+          description: A line item within a customer order placed at a restaurant.
+          generation_note: null
+          generation_status: generated
+          id: 584b871a-7a28-4c52-afa4-7a21e81fc78c
+          name: Order Item
+          represents:
+          - de4a0ac4-9bef-4fca-be10-e208c3586b26
+        - columns_attributes:
+          - column_id: a8ed7717-7304-4cc2-8367-fabf7515e156
+            description: The date and time when the refund was processed, recorded
+              in the local timezone of the user or system.
+            id: 1d5921bd-805b-4f50-b14b-66f4a728d01f
+            name: refundedAtLocal
+          - column_id: e2abd6a1-b92a-46e7-bda5-82ed63eec431
+            description: The exact date and time when the refund was processed, recorded
+              in UTC timezone.
+            id: 2c0eb422-fc28-4542-a4e0-ccfa6aeab235
+            name: refundedAt
+          - column_id: 4934a168-82db-4ef5-9209-2e4e800196ec
+            description: A numeric identifier representing the delivery zone associated
+              with the refunded order.
+            id: 36cba084-2ae0-4a87-92a0-6b76cccad702
+            name: Delivery Zone ID
+          - column_id: b53db795-ea51-4517-bfb3-6a647d0e5a66
+            description: The date and time when the original order was placed, recorded
+              in the local timezone.
+            id: 3d57e7f9-6966-41d1-a734-e7e134acff5c
+            name: orderPlacedAtLocal
+          - column_id: 8f108338-77f6-4f84-a0a3-50f3a731447a
+            description: The geographic area associated with the refund, typically
+              used for regional reporting and analysis.
+            id: 572a32b9-0fb1-449a-b300-1f169091294f
+            name: Region
+          - column_id: 937f4ad7-cf83-4b8e-ac6c-7442ca5e1bc9
+            description: A unique identifier for each refund transaction recorded
+              in the system.
+            id: 7d189b12-6810-4358-8197-46591fdcdf54
+            name: Refund ID
+          - column_id: 6dac4319-c169-410a-bd9f-69223af0e312
+            description: The textual explanation provided for why the refund was issued.
+            id: 85a12112-592f-4967-ae27-f851b2082c23
+            name: Reason
+          - column_id: 124cb6ff-3805-46dd-9661-8c7b45b34b42
+            description: The date portion of the refund processing time, expressed
+              in the local timezone.
+            id: 88ea8a68-2712-46f4-ab82-fcf79c36293e
+            name: refundedDateLocal
+          - column_id: 035573b1-1cbb-488b-9922-bbd920197edc
+            description: The unique identifier linking the refund to the original
+              customer order.
+            id: c52c12cd-a20b-4ca8-8f09-c5253892f5cc
+            name: Order ID
+          - column_id: 35ca494c-5e46-4e05-9572-2d9394fe5e86
+            description: The monetary value of the refund expressed in whole cents
+              to maintain precision.
+            id: d2f742b9-0917-4d97-9c92-b74ab623b4fe
+            name: amountCents
+          - column_id: ccae95d8-8115-4bc9-ba75-ed93c4a6f343
+            description: The unique identifier for the menu item that was part of
+              the refunded order.
+            id: d3cca28b-8719-4f09-969f-2c8174b133c5
+            name: Menu Item ID
+          - column_id: ede11f0b-1513-4845-ba21-2c9a7d65f8fa
+            description: The date portion of when the original order was placed, expressed
+              in the local timezone.
+            id: fa000c88-c1fe-460c-a425-6073e309452f
+            name: orderPlacedDateLocal
+          description: A financial transaction representing a customer refund for
+            a completed order.
+          generation_note: null
+          generation_status: generated
+          id: ccbfff3a-dc73-4a9b-9e41-4a932899f9cd
+          name: Refund
+          represents:
+          - 99dfd648-62a4-4acb-a97d-35d137705b22
+        - columns_attributes:
+          - column_id: bb4b3610-a9ba-4d1f-8c23-31e4a19f0d6b
+            description: The official name of the restaurant.
+            id: 04920de4-7588-4f99-8115-1bc04365f60e
+            name: Restaurant Name
+          - column_id: af669dae-033a-4bb6-909d-410e5ee0d063
+            description: The type of food or cooking style served by the restaurant.
+            id: 10e78dec-0455-42b1-8ed5-fccd023dfa5b
+            name: Cuisine Type
+          - column_id: 723f1ff3-6a74-4aff-b302-481b77d0ddba
+            description: The longitude coordinate specifying the restaurant's geographic
+              position.
+            id: 1404b00b-3ab3-4766-b5a4-234d4c812a88
+            name: Longitude
+          - column_id: 34964f38-3a6c-4bc2-8927-91fa7fcd1dd1
+            description: The latitude coordinate specifying the restaurant's geographic
+              position.
+            id: 64ff357b-0b84-4f24-81f7-8d626f9b979a
+            name: Latitude
+          - column_id: dd75b518-8949-4724-8cdd-e5106635558d
+            description: A unique identifier for each restaurant in the system.
+            id: 7a381214-ce96-48a3-95a5-e3e7a720e2dc
+            name: Restaurant ID
+          - column_id: 0e308836-9005-4eb8-8b65-5a0310816902
+            description: A code representing the geographic zone or area where the
+              restaurant is located.
+            id: 93c963cb-a5d5-4142-b2b4-c20f48da78e3
+            name: Zone ID
+          - column_id: acbe247b-7911-4b26-9ade-d17930f82baf
+            description: A flag indicating whether the restaurant is currently active
+              and available in the system.
+            id: d906d3fc-cd8d-4169-81c2-86af99d832ee
+            name: Is Active
+          - column_id: 40122561-b1b6-4a4a-a692-cf653667932b
+            description: A numeric indicator representing the restaurant's pricing
+              level or cost category.
+            id: f0a569e2-e678-4d14-a511-989dbc6ce76d
+            name: Price Tier
+          description: A restaurant entity representing a dining establishment with
+            its location, cuisine, and operational status.
+          generation_note: null
+          generation_status: generated
+          id: 8d2b6986-ce70-4b68-abc2-217f5e82ace8
+          name: Restaurant
+          represents:
+          - 029b1649-c3cd-4b5c-871e-2625851cb777
+        - columns_attributes:
+          - column_id: b369bf12-1127-4e3c-ac5c-a627b22aedeb
+            description: The as_of_hour timestamp indicates the exact moment when
+              the hourly weather data was last refreshed and became available for
+              reporting.
+            id: c7997f23-fae5-493b-ba91-d390047d2295
+            name: Data Refresh Timestamp
+          description: Refresh timestamp for weather data availability
+          generation_note: null
+          generation_status: generated
+          id: b4d4b115-6ac1-4314-b971-7b465cb8da6d
+          name: Weather Data Refresh
+          represents:
+          - a413e950-1235-467f-b9f1-4e198b2df272
+        - columns_attributes:
+          - column_id: a1301bf4-a47b-423b-8ddc-2b6f72846277
+            description: A textual description of the weather condition, such as 'Clear'
+              or 'Rain'.
+            id: 1df5f4e4-f3ba-4b63-b024-cdc50b7b6aab
+            name: Weather Condition Label
+          - column_id: a8611ceb-8e58-4185-b62b-c45b3b582079
+            description: The observation timestamp converted to the reporting station's
+              local time zone.
+            id: 99412a62-3212-4166-87c5-31334f54e987
+            name: hourLocal
+          - column_id: 4cbc37af-7521-4e21-810b-9ad2023d9147
+            description: The air temperature measured in degrees Celsius at the time
+              of observation.
+            id: ac7dcb54-f1ed-44d1-9221-dd70f61e11f2
+            name: temperatureC
+          - column_id: b7b02773-86bb-487b-a0ad-50051f6d2603
+            description: The observation timestamp recorded in Coordinated Universal
+              Time.
+            id: b98a6f29-8792-440e-a27c-59d83f48757f
+            name: hourUtc
+          - column_id: 27bf8606-9a90-4a75-ac03-0b8a064f548d
+            description: A numeric code representing the general weather condition
+              observed.
+            id: d5680af3-1262-413f-b03a-1e9407617c1a
+            name: Weather Condition Code
+          - column_id: 30d43547-877c-4d74-9b0e-15528034c043
+            description: The rainfall amount measured in millimeters during the observation
+              period.
+            id: db38ba66-95fc-417c-8704-0ac78df950b1
+            name: precipitationMm
+          - column_id: 67777625-0ed7-4f99-8a5d-d59841666ecb
+            description: A boolean flag indicating whether precipitation was recorded
+              during the observation period.
+            id: fdcd2e3f-dc09-4839-a852-694d528f6012
+            name: Is Rainy
+          description: Hourly weather measurements from reporting stations
+          generation_note: null
+          generation_status: generated
+          id: 11ccfa13-4362-4900-af44-2d3b6c166a42
+          name: Weather Observation
+          represents:
+          - a413e950-1235-467f-b9f1-4e198b2df272
+        - columns_attributes:
+          - column_id: 930a8d61-cbff-4908-850f-4a89c14910a9
+            description: Represents a numeric ranking indicating the priority or reliability
+              of the data source.
+            id: 38d41eb1-dea9-4344-a162-0ef1c0adb15e
+            name: Source Rank
+          - column_id: 3a14cb9a-7075-422d-8756-78bcb1412dde
+            description: Identifies the data provider or weather station that supplied
+              the observation.
+            id: 6aca535b-afec-440f-afc0-c9fa018b0660
+            name: Data Source
+          description: Data source metadata for weather observations
+          generation_note: null
+          generation_status: generated
+          id: 07e6684a-2a53-4f0a-9971-34d0ccff4ed7
+          name: Weather Source
+          represents:
+          - a413e950-1235-467f-b9f1-4e198b2df272
+      zones: []
+relationships:
+- name: refund_order_id_to_order
+  from: refund
+  to: order
+  from_columns:
+  - order_id
+  to_columns:
+  - order_id
+- name: order_item_menu_item_id_to_menu_item
+  from: order_item
+  to: menu_item
+  from_columns:
+  - menu_item_id
+  to_columns:
+  - menu_item_id
+- name: order_placed_date_local_to_date_dimension
+  from: order
+  to: date_dimension
+  from_columns:
+  - placed_date_local
+  to_columns:
+  - date_key
+- name: order_item_order_id_to_order
+  from: order_item
+  to: order
+  from_columns:
+  - order_id
+  to_columns:
+  - order_id
+- name: restaurant_zone_id_to_dim_zone
+  from: restaurant
+  to: dim_zone
+  from_columns:
+  - zone_id
+  to_columns:
+  - zone_id
+- name: courier_home_zone_id_to_dim_zone
+  from: courier
+  to: dim_zone
+  from_columns:
+  - home_zone_id
+  to_columns:
+  - zone_id
+- name: order_item_restaurant_id_to_restaurant
+  from: order_item
+  to: restaurant
+  from_columns:
+  - restaurant_id
+  to_columns:
+  - restaurant_id
+- name: order_customer_id_to_customer
+  from: order
+  to: customer
+  from_columns:
+  - customer_id
+  to_columns:
+  - customer_id
+- name: customer_home_zone_id_to_dim_zone
+  from: customer
+  to: dim_zone
+  from_columns:
+  - home_zone_id
+  to_columns:
+  - zone_id
+- name: menu_item_restaurant_id_to_restaurant
+  from: menu_item
+  to: restaurant
+  from_columns:
+  - restaurant_id
+  to_columns:
+  - restaurant_id
+- name: order_delivery_zone_id_to_dim_zone
+  from: order
+  to: dim_zone
+  from_columns:
+  - delivery_zone_id
+  to_columns:
+  - zone_id
+- name: order_restaurant_id_to_restaurant
+  from: order
+  to: restaurant
+  from_columns:
+  - restaurant_id
+  to_columns:
+  - restaurant_id
+- name: order_courier_id_to_courier
+  from: order
+  to: courier
+  from_columns:
+  - courier_id
+  to_columns:
+  - courier_id
+- name: refund_menu_item_id_to_menu_item
+  from: refund
+  to: menu_item
+  from_columns:
+  - menu_item_id
+  to_columns:
+  - menu_item_id

@@ -1,0 +1,34 @@
+name: courier
+table: core.dim_courier
+entity: courier
+primary_key:
+- courier_id
+owner: ops-analytics
+status: certified
+version: 1
+origin: auto-ontology
+origin_reason: null
+description: Delivery courier information and assignments.
+relationships:
+- name: home_zone
+  column: home_zone_id
+  to: dim_zone
+  cardinality: many_to_one
+dimensions:
+- name: courier_id
+  column: courier_id
+  type: categorical
+  grains: []
+- name: onboard_date
+  column: onboard_date
+  type: categorical
+  grains: []
+- name: home_zone_id
+  column: home_zone_id
+  type: categorical
+  grains: []
+- name: vehicle
+  column: vehicle
+  type: categorical
+  grains: []
+measures: []

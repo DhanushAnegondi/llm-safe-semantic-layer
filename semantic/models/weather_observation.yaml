@@ -1,0 +1,42 @@
+name: weather_observation
+table: core.fct_weather_hourly
+entity: weather_observation
+primary_key:
+- hour_utc
+owner: ops-analytics
+status: certified
+version: 1
+origin: auto-ontology
+origin_reason: null
+description: Hourly weather measurements from reporting stations
+relationships: []
+dimensions:
+- name: weather_condition_label
+  column: weather_label
+  type: categorical
+  grains: []
+- name: hour_local
+  column: hour_local
+  type: categorical
+  grains: []
+- name: temperature_c
+  column: temperature_c
+  type: categorical
+  grains: []
+- name: hour_utc
+  column: hour_utc
+  type: categorical
+  grains: []
+- name: weather_condition_code
+  column: weather_code
+  type: categorical
+  grains: []
+- name: precipitation_mm
+  column: precipitation_mm
+  type: categorical
+  grains: []
+- name: is_rainy
+  column: is_rainy
+  type: categorical
+  grains: []
+measures: []

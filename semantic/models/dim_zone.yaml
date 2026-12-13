@@ -1,0 +1,42 @@
+name: dim_zone
+table: core.dim_zone
+entity: dim_zone
+primary_key:
+- zone_id
+owner: ops-analytics
+status: certified
+version: 1
+origin: auto-ontology
+origin_reason: null
+description: Spatial zone metadata used in the dataset.
+relationships: []
+dimensions:
+- name: geo_json_geometry
+  column: geojson
+  type: categorical
+  grains: []
+- name: zone_id
+  column: zone_id
+  type: categorical
+  grains: []
+- name: neighborhood
+  column: neighborhood
+  type: categorical
+  grains: []
+- name: region
+  column: region
+  type: categorical
+  grains: []
+- name: centroid_longitude
+  column: centroid_lon
+  type: categorical
+  grains: []
+- name: centroid_latitude
+  column: centroid_lat
+  type: categorical
+  grains: []
+- name: area_km2
+  column: area_km2
+  type: categorical
+  grains: []
+measures: []
