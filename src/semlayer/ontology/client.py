@@ -12,9 +12,10 @@ import httpx
 import psycopg
 import yaml
 
+from semlayer.model import MetricDef, ModelDef
 from semlayer.ontology.certify import digest
 from semlayer.ontology.convert import ossie_to_drafts
-from semlayer.ontology.verify import VerifyReport, report, verify
+from semlayer.ontology.verify import Verdict, VerifyReport, report, verify
 
 WAREHOUSE = "warehouse"
 
@@ -105,24 +106,32 @@ def plain(obj: object) -> object:
     return str(obj) if isinstance(obj, (Decimal, date)) else obj
 
 
-def refresh(client: AOClient, conn: psycopg.Connection, out_dir: Path, day: date,
-            reference_sql_dir: Path) -> VerifyReport:
-    client.enable_compilation()
-    client.wait_ready()
-    export = client.export_ossie([client.database_id(WAREHOUSE)])
+def write_drafts(export: str, target: Path) -> tuple[list[ModelDef], list[MetricDef], list[Verdict]]:
     models, metrics, unconvertible = ossie_to_drafts(export)
-    result = report([*unconvertible, *verify(models, metrics, conn, None, reference_sql_dir).verdicts], None)
-    target = out_dir / day.isoformat()
     target.mkdir(parents=True, exist_ok=True)
     (target / "export.ossie.yaml").write_text(export)
     for m in models:
         (target / f"{m.name}.yaml").write_text(yaml.safe_dump(plain(asdict(m)), sort_keys=False))
     (target / "metrics.yaml").write_text(yaml.safe_dump({"metrics": plain([asdict(m) for m in metrics])},
                                                         sort_keys=False))
+    return models, metrics, unconvertible
+
+
+def verify_export(export: str, conn: psycopg.Connection, target: Path, reference_sql_dir: Path) -> VerifyReport:
+    models, metrics, unconvertible = write_drafts(export, target)
+    result = report([*unconvertible, *verify(models, metrics, conn, None, reference_sql_dir).verdicts], None)
     result = replace(result, drafts_sha256={p.name: digest(p) for p in sorted(target.glob("*.yaml"))
                                             if p.name != "export.ossie.yaml"})
     (target / "verify_report.json").write_text(json.dumps(plain(asdict(result)), indent=1))
     return result
+
+
+def refresh(client: AOClient, conn: psycopg.Connection, out_dir: Path, day: date,
+            reference_sql_dir: Path) -> VerifyReport:
+    client.enable_compilation()
+    client.wait_ready()
+    export = client.export_ossie([client.database_id(WAREHOUSE)])
+    return verify_export(export, conn, out_dir / day.isoformat(), reference_sql_dir)
 
 
 def main(argv: list[str]) -> int:

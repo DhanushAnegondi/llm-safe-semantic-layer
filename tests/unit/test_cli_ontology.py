@@ -1,5 +1,7 @@
 import contextlib
 import json
+import sys
+import types
 from datetime import date
 from pathlib import Path
 
@@ -104,17 +106,15 @@ def test_ontology_convert_writes_drafts_and_reports_unconvertible_objects(capsys
     assert sorted(out["rejected"]) == ["avg_basket", "orders.net_subtotal", "orders_by_status"]
 
 
-def test_verify_export_writes_report_with_digests_and_exits_1_on_rejections(monkeypatch, connects, capsys,
+def test_verify_export_writes_report_with_digests_of_the_drafts(monkeypatch, connects, capsys,
                                                                              tmp_path):
     rejected = Verdict("relationship", "orders.courier", "rejected", "orphans", {"orphans": 7})
-    monkeypatch.setattr(ver, "verify", lambda models, metrics, conn, certified, ref: VerifyReport(
+    monkeypatch.setattr(ao, "verify", lambda models, metrics, conn, certified, ref: VerifyReport(
         (rejected,), {"accepted": 0, "rejected": 1}))
     monkeypatch.setenv("SEMANTIC_DIR", str(tmp_path / "semantic"))
 
-    with pytest.raises(SystemExit) as exc:
-        cli.main(["verify", str(OSSIE), "--out", str(tmp_path / "d")])
+    cli.main(["verify", str(OSSIE), "--out", str(tmp_path / "d")])  # rejected drafts are the report, not a failure
 
-    assert exc.value.code == 1
     report = json.loads((tmp_path / "d" / "verify_report.json").read_text())
     assert report["drafts_sha256"]["orders.yaml"] == digest(tmp_path / "d" / "orders.yaml")
     assert "export.ossie.yaml" not in report["drafts_sha256"]
@@ -123,10 +123,11 @@ def test_verify_export_writes_report_with_digests_and_exits_1_on_rejections(monk
     assert json.loads(capsys.readouterr().out)["summary"]["rejected"] == 4  # 1 from verify + 3 unconvertible
 
 
-def test_verify_certified_checks_the_semantic_catalog_and_passes_when_nothing_is_rejected(monkeypatch, connects,
-                                                                                         capsys, tmp_path):
+def test_verify_certified_exits_1_only_when_a_certified_object_is_rejected(monkeypatch, connects, capsys,
+                                                                          tmp_path):
     calls = []
-    monkeypatch.setattr(cli, "load_catalog", lambda path: f"catalog:{path}", raising=False)
+    monkeypatch.setitem(sys.modules, "semlayer.catalog",
+                        types.SimpleNamespace(load_catalog=lambda path: f"catalog:{path}"))
     monkeypatch.setattr(ver, "verify_certified", lambda conn, catalog, ref: calls.append((conn, catalog, ref))
                         or VerifyReport((Verdict("key", "orders", "accepted", None, {}),), {"accepted": 1,
                                                                                               "rejected": 0}))
@@ -136,6 +137,10 @@ def test_verify_certified_checks_the_semantic_catalog_and_passes_when_nothing_is
 
     assert calls == [("conn", f"catalog:{tmp_path}", tmp_path / "golden" / "reference")]
     assert json.loads(capsys.readouterr().out)["summary"] == {"accepted": 1, "rejected": 0}
+    monkeypatch.setattr(ver, "verify_certified", lambda *a: VerifyReport((), {"accepted": 0, "rejected": 1}))
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["verify", "--certified"])
+    assert exc.value.code == 1
 
 
 def test_verify_needs_an_export_or_certified():
