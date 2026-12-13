@@ -29,6 +29,7 @@ America/Los_Angeles (constant `BUSINESS_TZ` in `foodflow.events`). Money is `int
 | `SIM_SEED` | simulator | `20261212` |
 | `SIM_HISTORY_DAYS` | simulator | `30` |
 | `SIM_ORDERS_PER_DAY` | simulator | `1300` |
+| `ORDERS_START_DATE` | `orders_hourly` start_date (catchup begins here) | first arrival hour, `2026-12-13T00:00Z` |
 | `SPARK_REMOTE` | Airflow tasks | `sc://spark-connect:15002` (SPK-5) |
 | `AIRFLOW__CORE__EXECUTOR` | Airflow | `LocalExecutor` |
 | `AIRFLOW__DATABASE__SQL_ALCHEMY_CONN` | Airflow | `postgresql+psycopg2://airflow:...@postgres:5432/airflow` |

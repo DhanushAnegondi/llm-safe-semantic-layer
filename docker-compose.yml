@@ -29,6 +29,7 @@ x-airflow: &airflow
     DQ_CHECKS_DIR: /opt/airflow/dq/checks
     SEED_DIR: /opt/airflow/seed
     SIM_SEED: ${SIM_SEED}
+    ORDERS_START_DATE: ${ORDERS_START_DATE}
     OBSKIT_WEBHOOK_URL: ${OBSKIT_WEBHOOK_URL:-}
   volumes:
     - ./dags:/opt/airflow/dags
