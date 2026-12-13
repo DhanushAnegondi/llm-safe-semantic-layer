@@ -27,10 +27,8 @@ Source: `docs/evidence/m3.2a-ontology.md`.
 Golden question q001 (`evals/golden_questions.jsonl`) and its expected spec. The selector (`claude-haiku-5-5`) fills enum fields with
 certified names only and never writes SQL; the validator answers ask_back, reject or ok (red chips: the delivery_fees by
 `menu_item__category` case, rejected `unreachable`, then ask_back); the compiler writes one CTE per measure combined by union all and
-group by max; the runner executes under the caller's role (`SET LOCAL ROLE`, RLS). Same spec for both roles: `analyst_northeast` 2,389 orders,
-`admin` 25,909 orders (November 2026). The answer carries metric versions, `sql_sha256` and `data_as_of`.
-Sources: `docs/evidence/m3.2a-ontology.md` (q001 numbers), `docs/evidence/m3.2c-failure-modes.md` row 1 (ask_back case).
-Held: the m3.2c row 5 whole-range numbers (3,593 vs 39,946, same `sql_sha256`) are not drawn until the failure modes are rerun on the clean catalog.
+group by max; the runner executes under the caller's role (`SET LOCAL ROLE`, RLS). Same orders spec run as two roles (m3.2c row 5, orders total, clean catalog sha256:d592e8a3): `analyst_northeast` 3,593 orders, northeast only; `admin` 39,946; identical `sql_sha256` 40e2ed56... The answer carries metric versions, `sql_sha256` and `data_as_of`.
+Sources: `docs/evidence/m3.2c-failure-modes.md` rows 1 and 5 (ask_back case, role numbers); the spec shape is q001 from `evals/golden_questions.jsonl`, the row 5 run has no November window.
 
 ## fig-4-selector-vs-ao.png: selector vs Auto Ontology free SQL
 Left: numeric matches on the same 50 questions (stratified subset of the 74 non-empty goldens): Auto Ontology free SQL 11/50;
@@ -43,6 +41,6 @@ Sources: `docs/evidence/m3.2b-eval.md`, `m3.2d-eval.md`, `m3.2e-eval.md`; v4/v5 
 
 ## fig-5-governance.png: a one-line change fails CI
 PR #1 (not merged) changes the `gmv` measure in `semantic/models/order.yaml` to `delivered_subtotal` with filter `status eq delivered`.
-Run 49061468111: golden and ci-gate failed, the other 4 jobs passed; `1 failed, 13 passed`. Five of the 15 delta rows in the committed log
-are shown: gmv total 36800 -> 30000 (-6800).
+Run 49061468111: golden and ci-gate failed, the other 4 jobs passed; `1 failed, 13 passed`. Six of the 18 delta rows in the log
+are shown (including gmv_rolling_2d): gmv total 36800 -> 30000 (-6800).
 Source: `docs/evidence/m3.2c-governance-pr.md`.

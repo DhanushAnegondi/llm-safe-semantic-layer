@@ -5,7 +5,7 @@ f = Fig(
     "A one-line metric change fails CI with the per-slice delta",
     "A person changes the gmv measure in semantic/models/order.yaml; PR 1 runs GitHub Actions; golden and ci-gate fail while four other jobs pass; the log lists gmv total 36800 expected, 30000 got, delta -6800.",
     1456,
-    860,
+    880,
 )
 f.heading("A one-line change fails CI", "(PR #1: gmv gets a delivered filter; golden gate on semantic/)")
 f.arrow([(240, 230), (330, 230)])
@@ -28,13 +28,15 @@ f.text(1130, 186, "GitHub Actions", 24, 700, "#000", "start")
 f.chip(1090, 210, "golden FAILED", 250, 36)
 f.chip(1090, 256, "ci-gate FAILED", 250, 36)
 f.chip(1090, 302, "4 jobs passed", 200, 36, "purple", 20)
-f.card(330, 440, 700, 200, "metric | slice | expected | got | delta", [
+f.card(330, 440, 700, 240, "metric | slice | expected | got | delta", [
     "gmv | total | 36800 | 30000 | -6800",
     "gmv | region:northeast | 19400 | 17200 | -2200",
     "gmv | region:southwest | 17400 | 12800 | -4600",
     "average_order_value | total | 1472 | 1200 | -272",
     "net_sales | total | 34600 | 27800 | -6800",
+    "gmv_rolling_2d | day:2026-12-02 | 36800 | 30000 | -6800",
 ])
-f.chip(330, 690, "1 failed, 13 passed", 240, 44, "purple", 22)
-f.caption("(sources: CAPTIONS.md)", 836)
+f.chip(330, 720, "1 failed, 13 passed", 240, 44, "purple", 22)
+f.chip(590, 720, "18 delta rows in the log", 300, 44, "purple", 22)
+f.caption("(sources: CAPTIONS.md)", 856)
 f.save()
