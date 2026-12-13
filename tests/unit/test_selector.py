@@ -314,12 +314,16 @@ def test_each_metric_is_offered_only_the_references_it_can_reach():
     catalog, graph = reach_catalog()
     # by hand: order reaches status and delivery_zone__region; refund reaches reason and order's fields through
     # order__; net_sales needs both models, so only names that resolve from each to the same field: status
-    # (refund: order__status) and delivery_zone__region. Time fields are grouped by metric_time, never listed.
+    # (refund: order__status) and delivery_zone__region. Time fields are grouped by metric_time, never listed by
+    # column; metric_time grains are those every measure's agg_time allows: order hour/day/week/month, refund day,
+    # net_sales (both) day.
     lines = prompt.system_prompt(catalog, graph).splitlines()
-    assert "- gmv: delivery_zone__region, status" in lines
-    assert "- refund_amount: order__delivery_zone__region, order__status, reason" in lines
+    assert ("- gmv: metric_time__hour, metric_time__day, metric_time__week, metric_time__month, "
+            "delivery_zone__region, status") in lines
+    assert "- refund_amount: metric_time__day, order__delivery_zone__region, order__status, reason" in lines
     assert schema.reachable_refs(catalog, graph) == {
-        ("gmv",): ["delivery_zone__region", "status"],
-        ("net_sales",): ["delivery_zone__region", "status"],
-        ("refund_amount",): ["order__delivery_zone__region", "order__status", "reason"],
+        ("gmv",): ["metric_time__hour", "metric_time__day", "metric_time__week", "metric_time__month",
+                   "delivery_zone__region", "status"],
+        ("net_sales",): ["metric_time__day", "delivery_zone__region", "status"],
+        ("refund_amount",): ["metric_time__day", "order__delivery_zone__region", "order__status", "reason"],
     }
