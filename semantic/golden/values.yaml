@@ -1,0 +1,81 @@
+# Hand-derived from tests/fixtures/warehouse.sql (30 orders, 2 LA days 2026-12-01 and 2026-12-02, 6 refunds).
+# Slices: total (whole fixture), region:<zone region>, day:<LA day of the metric's own time column>.
+# Fractions are exact strings. Delivered population = status delivered or refunded (cancelled 5, 11, 23, 29 and
+# placed 14 are out). Zone 1 = northeast, zone 2 = southwest. Odd order numbers have 2 lines and 3 units, even have
+# 1 line and 1 unit; line totals add up to the order subtotal.
+#
+# Orders by day/zone: D1 northeast 1,2,5,7,15,17,18,25,29; D1 southwest 3,4,6,16,19,26;
+#                     D2 northeast 9,10,12,14,22,24,28; D2 southwest 8,11,13,20,21,23,27,30.
+# orders:           D1 9+6=15, D2 7+8=15, total 30, northeast 9+7=16, southwest 6+8=14.
+# delivered_orders: D1 7+6=13 (5 and 29 cancelled), D2 6+6=12 (14 placed, 11 and 23 cancelled), total 25,
+#                   northeast 7+6=13, southwest 6+6=12.
+# gmv by day and zone: D1 northeast 1000+1500+1200+1100+1600+1800+1000=9200; D1 southwest 2000+2500+800+1400+2100+1200=10000;
+#                      D2 northeast 1700+2200+1300+1400+2000+1600=10200; D2 southwest 1100+1900+1000+900+1500+1000=7400.
+#                      D1 19200, D2 17600, total 36800, northeast 19400, southwest 17400.
+# delivery_fees: D1 northeast 1550, D1 southwest 1400, D2 northeast 1500, D2 southwest 1200
+#                -> D1 2950, D2 2700, total 5650, northeast 3050, southwest 2600.
+# items_ordered: D1 9 odd*3 + 6 even*1 = 33, D2 6 odd*3 + 9 even*1 = 27, total 60;
+#                northeast 32 (orders 1,5,7,9,15,17,25,29 odd=8*3=24 + 2,10,12,14,18,22,24,28 even=8) , southwest 28.
+# ordered_item_value: all orders count, lines sum to subtotals: gmv + cancelled/placed subtotals
+#                     (D1: 900+800=1700, D2: 600+500+700=1800; northeast 900+800+700=2400, southwest 600+500=1100)
+#                     -> D1 20900, D2 19400, total 40300, northeast 21800, southwest 18500.
+# refund_amount (6 refunds on orders 1, 4, 4, 10, 19, 12): by refund day D1 100, D2 400, D3 500+300=800, D4 700+200=900;
+#                total 2200; northeast (orders 1, 10, 12) 100+500+400=1000; southwest (orders 4, 4, 19) 700+200+300=1200.
+# average_order_value = gmv / delivered_orders; order_share = delivered_orders / orders; net_sales = gmv - refund_amount
+#                       on the same slice (D3 and D4 have refunds and no sales, so no net_sales slice there).
+# gmv_rolling_2d on a day = gmv of that day plus the day before: D1 19200, D2 19200+17600=36800, D3 0+17600=17600.
+- {metric: orders, slice: total, value: 30}
+- {metric: orders, slice: "region:northeast", value: 16}
+- {metric: orders, slice: "region:southwest", value: 14}
+- {metric: orders, slice: "day:2026-12-01", value: 15}
+- {metric: orders, slice: "day:2026-12-02", value: 15}
+- {metric: delivered_orders, slice: total, value: 25}
+- {metric: delivered_orders, slice: "region:northeast", value: 13}
+- {metric: delivered_orders, slice: "region:southwest", value: 12}
+- {metric: delivered_orders, slice: "day:2026-12-01", value: 13}
+- {metric: delivered_orders, slice: "day:2026-12-02", value: 12}
+- {metric: gmv, slice: total, value: 36800}
+- {metric: gmv, slice: "region:northeast", value: 19400}
+- {metric: gmv, slice: "region:southwest", value: 17400}
+- {metric: gmv, slice: "day:2026-12-01", value: 19200}
+- {metric: gmv, slice: "day:2026-12-02", value: 17600}
+- {metric: delivery_fees, slice: total, value: 5650}
+- {metric: delivery_fees, slice: "region:northeast", value: 3050}
+- {metric: delivery_fees, slice: "region:southwest", value: 2600}
+- {metric: delivery_fees, slice: "day:2026-12-01", value: 2950}
+- {metric: delivery_fees, slice: "day:2026-12-02", value: 2700}
+- {metric: items_ordered, slice: total, value: 60}
+- {metric: items_ordered, slice: "region:northeast", value: 32}
+- {metric: items_ordered, slice: "region:southwest", value: 28}
+- {metric: items_ordered, slice: "day:2026-12-01", value: 33}
+- {metric: items_ordered, slice: "day:2026-12-02", value: 27}
+- {metric: ordered_item_value, slice: total, value: 40300}
+- {metric: ordered_item_value, slice: "region:northeast", value: 21800}
+- {metric: ordered_item_value, slice: "region:southwest", value: 18500}
+- {metric: ordered_item_value, slice: "day:2026-12-01", value: 20900}
+- {metric: ordered_item_value, slice: "day:2026-12-02", value: 19400}
+- {metric: refund_amount, slice: total, value: 2200}
+- {metric: refund_amount, slice: "region:northeast", value: 1000}
+- {metric: refund_amount, slice: "region:southwest", value: 1200}
+- {metric: refund_amount, slice: "day:2026-12-01", value: 100}
+- {metric: refund_amount, slice: "day:2026-12-02", value: 400}
+- {metric: refund_amount, slice: "day:2026-12-03", value: 800}
+- {metric: refund_amount, slice: "day:2026-12-04", value: 900}
+- {metric: average_order_value, slice: total, value: "36800/25"}
+- {metric: average_order_value, slice: "region:northeast", value: "19400/13"}
+- {metric: average_order_value, slice: "region:southwest", value: "17400/12"}
+- {metric: average_order_value, slice: "day:2026-12-01", value: "19200/13"}
+- {metric: average_order_value, slice: "day:2026-12-02", value: "17600/12"}
+- {metric: net_sales, slice: total, value: 34600}
+- {metric: net_sales, slice: "region:northeast", value: 18400}
+- {metric: net_sales, slice: "region:southwest", value: 16200}
+- {metric: net_sales, slice: "day:2026-12-01", value: 19100}
+- {metric: net_sales, slice: "day:2026-12-02", value: 17200}
+- {metric: gmv_rolling_2d, slice: "day:2026-12-01", value: 19200}
+- {metric: gmv_rolling_2d, slice: "day:2026-12-02", value: 36800}
+- {metric: gmv_rolling_2d, slice: "day:2026-12-03", value: 17600}
+- {metric: order_share, slice: total, value: "25/30"}
+- {metric: order_share, slice: "region:northeast", value: "13/16"}
+- {metric: order_share, slice: "region:southwest", value: "12/14"}
+- {metric: order_share, slice: "day:2026-12-01", value: "13/15"}
+- {metric: order_share, slice: "day:2026-12-02", value: "12/15"}
