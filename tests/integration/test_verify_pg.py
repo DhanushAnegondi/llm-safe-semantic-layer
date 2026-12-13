@@ -8,6 +8,7 @@ from pathlib import Path
 import psycopg
 import pytest
 
+from semlayer.catalog import load_catalog
 from semlayer.drift import golden_drift
 from semlayer.model import Catalog, Compiled, FilterDef, MeasureDef
 from semlayer.ontology.client import refresh
@@ -253,6 +254,16 @@ def test_drift_with_both_values_null_is_an_empty_day_not_drift(conn, reference):
 
     (row,) = golden_drift(conn, catalog, reference, date(2026, 12, 11), compile_fn=empty)
     assert (row.compiled_value, row.reference_value, row.delta) == (None, None, Decimal(0))
+
+
+def test_golden_drift_compiles_a_cumulative_metric_by_day(conn, reference):
+    fixture = load_catalog(Path(__file__).parents[1] / "unit" / "fixtures" / "semantic")
+    catalog = replace(fixture, metrics={"gmv_rolling_2d": fixture.metrics["gmv_rolling_2d"]})
+    (reference / "gmv_rolling_2d.sql").write_text(
+        "select sum(subtotal_cents) from core.fct_orders where status = 'delivered' "
+        "and placed_date_local >= %(end)s::date - 2 and placed_date_local < %(end)s")
+    (row,) = golden_drift(conn, catalog, reference, date(2026, 12, 10))
+    assert (row.compiled_value, row.reference_value, row.delta) == (Decimal(3000), Decimal(3000), Decimal(0))
 
 
 def test_key_on_a_column_the_table_lacks_is_rejected_not_a_crash(conn, reference):
