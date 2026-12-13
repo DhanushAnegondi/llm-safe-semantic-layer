@@ -7,8 +7,9 @@ from airflow.sdk import dag, task
 from airflow.timetables.interval import CronDataIntervalTimetable
 
 
-def la_day(data_interval_end) -> date:
-    return data_interval_end.astimezone(ZoneInfo("America/Los_Angeles")).date() - timedelta(days=1)
+def la_day(data_interval_end, dag_run) -> date:
+    end = data_interval_end or dag_run.run_after
+    return end.astimezone(ZoneInfo("America/Los_Angeles")).date() - timedelta(days=1)
 
 
 def reference_sql_dir() -> Path:
@@ -39,7 +40,7 @@ def semantic_nightly():
             raise RuntimeError(f"certified objects rejected: {rejected}")
 
     @task
-    def golden_drift(data_interval_end=None):
+    def golden_drift(data_interval_end=None, dag_run=None):
         import psycopg
 
         from semlayer.catalog import load_catalog
@@ -47,7 +48,7 @@ def semantic_nightly():
 
         catalog = load_catalog(Path(os.environ["SEMANTIC_DIR"]))
         with psycopg.connect(os.environ["WH_LOADER_DSN"]) as conn:
-            rows = drift(conn, catalog, reference_sql_dir(), la_day(data_interval_end))
+            rows = drift(conn, catalog, reference_sql_dir(), la_day(data_interval_end, dag_run))
         drifted = [r.metric for r in rows if r.delta != 0]
         if drifted:
             raise RuntimeError(f"golden drift on {drifted}")
@@ -64,7 +65,7 @@ def semantic_nightly():
             return refresh(conn, catalog)
 
     @task(execution_timeout=timedelta(minutes=45))
-    def ontology_refresh(data_interval_end=None, params=None):
+    def ontology_refresh(data_interval_end=None, dag_run=None, params=None):
         import psycopg
         from airflow.sdk.exceptions import AirflowSkipException
 
@@ -76,7 +77,7 @@ def semantic_nightly():
         client = AOClient(os.environ["AO_API_URL"], token)
         with psycopg.connect(os.environ["WH_LOADER_DSN"]) as conn:
             drafts = Path(os.environ["SEMANTIC_DRAFTS_DIR"])
-            refresh(client, conn, drafts, la_day(data_interval_end), reference_sql_dir())
+            refresh(client, conn, drafts, la_day(data_interval_end, dag_run), reference_sql_dir())
 
     verify_certified() >> golden_drift() >> refresh_value_index() >> ontology_refresh()
 
