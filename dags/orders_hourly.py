@@ -1,5 +1,5 @@
 import os
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from airflow.sdk import dag, task
@@ -14,7 +14,7 @@ def arrival_hour(start, end):
 
 @dag(
     schedule=CronDataIntervalTimetable("0 * * * *", timezone="UTC"),
-    start_date=datetime(2026, 12, 12, tzinfo=UTC),
+    start_date=datetime.fromisoformat(os.environ["ORDERS_START_DATE"]),
     catchup=True,
     max_active_runs=1,
     dagrun_timeout=timedelta(hours=5),

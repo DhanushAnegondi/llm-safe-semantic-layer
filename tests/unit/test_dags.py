@@ -1,3 +1,4 @@
+import os
 import sys
 import types
 from datetime import UTC, date, datetime, timedelta
@@ -14,6 +15,7 @@ from airflow.timetables.base import TimeRestriction  # noqa: E402
 from airflow.timetables.interval import CronDataIntervalTimetable  # noqa: E402
 
 DAGS = Path(__file__).resolve().parents[2] / "dags"
+os.environ.setdefault("ORDERS_START_DATE", "2026-12-13T00:00Z")
 HOUR = datetime(2026, 12, 12, 18, tzinfo=UTC)
 
 SHAPE = {
@@ -245,6 +247,12 @@ def test_semantic_nightly_skip_ontology_param_skips_the_refresh(bag, monkeypatch
             data_interval_end=HOUR, params={"skip_ontology": True}
         )
     client.assert_not_called()
+
+
+def test_orders_hourly_starts_at_orders_start_date_so_catchup_never_waits_on_hours_before_landing(monkeypatch):
+    monkeypatch.setenv("ORDERS_START_DATE", "2026-12-13T05:00Z")
+    one = DagBag(dag_folder=str(DAGS / "orders_hourly.py"), bundle_path=DAGS, bundle_name="dags")
+    assert one.dags["orders_hourly"].start_date == datetime(2026, 12, 13, 5, tzinfo=UTC)
 
 
 RUN_AFTER = datetime(2026, 12, 13, 0, 25, tzinfo=UTC)
