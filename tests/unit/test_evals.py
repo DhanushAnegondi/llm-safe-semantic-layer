@@ -304,7 +304,8 @@ def test_rename_maps_dimension_references_in_group_by_filters_and_order_by_only(
     spec = {**expected_spec(group_by=["restaurant__name", "status"]),
             "filters": [{"dimension": "customer__segment", "op": "eq", "values": ["new"]}],
             "order_by": [{"field": "restaurant__name", "direction": "desc"}, {"field": "gmv", "direction": "asc"}]}
-    got = rename(spec, {"restaurant__name": "restaurant__restaurant_name", "customer__segment": "customer__customer_segment"})
+    got = rename(spec, {"restaurant__name": "restaurant__restaurant_name",
+                        "customer__segment": "customer__customer_segment"})
     assert got["group_by"] == ["restaurant__restaurant_name", "status"] and got["metrics"] == ["gmv"]
     assert got["filters"] == [{"dimension": "customer__customer_segment", "op": "eq", "values": ["new"]}]
     assert got["order_by"] == [{"field": "restaurant__restaurant_name", "direction": "desc"},

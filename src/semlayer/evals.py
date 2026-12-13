@@ -112,8 +112,14 @@ def rows_match(got, golden, scale=1) -> bool:
     return True
 
 
-def rename(spec: dict, names: dict) -> dict:
-    return spec
+def rename(spec: dict, names: dict[str, str]) -> dict:
+    """The expected spec in another catalog's dimension names (an explicit committed map; meaning unchanged)."""
+    def name(ref: str) -> str:
+        return names.get(ref, ref)
+
+    return {**spec, "group_by": [name(g) for g in spec["group_by"]],
+            "filters": [{**f, "dimension": name(f["dimension"])} for f in spec["filters"]],
+            "order_by": [{**o, "field": name(o["field"])} for o in spec["order_by"]]}
 
 
 def run_eval(questions: list[dict], catalog: Catalog, graph: JoinGraph, client, model: str, values,
@@ -230,6 +236,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--limit", type=int, default=None, help="run only the first N questions (smoke)")
     parser.add_argument("--golden-rows", type=Path, default=None,
                         help="live mode: values from ops.dimension_values, specs run as admin on WH_RUNNER_DSN_HOST")
+    parser.add_argument("--name-map", type=Path, default=None,
+                        help="JSON whose 'dimensions' renames expected-spec references for --catalog")
     parser.add_argument("--out", type=Path, default=None, help="metrics file path (default: name from model, label)")
     args = parser.parse_args(argv)
 
@@ -241,6 +249,10 @@ def main(argv: list[str] | None = None) -> int:
     model = os.environ["SELECTOR_MODEL"]
     catalog = load_catalog(args.catalog)
     questions = load_questions(args.questions)[: args.limit]
+    if args.name_map:
+        names = json.loads(args.name_map.read_text())["dimensions"]
+        questions = [q if not q["expected"]["spec"] else {**q, "expected": {
+            **q["expected"], "spec": rename(q["expected"]["spec"], names)}} for q in questions]
     execute = golden = None
     if args.golden_rows:
         import psycopg
@@ -266,6 +278,7 @@ def main(argv: list[str] | None = None) -> int:
         "model": model, "definitions_version": catalog.definitions_version, "catalog": str(args.catalog),
         "dataset_sha256": hashlib.sha256(args.questions.read_bytes()).hexdigest(), "label": args.label,
         "golden_rows": str(args.golden_rows) if args.golden_rows else None,
+        "name_map": str(args.name_map) if args.name_map else None,
         "golden_rows_sha256": hashlib.sha256(args.golden_rows.read_bytes()).hexdigest() if args.golden_rows else None,
         "prices_usd_per_mtok": {"input": args.price_in, "output": args.price_out}, "runs": 1,
         "python": sys.version.split()[0], "anthropic": anthropic.__version__, **report,
