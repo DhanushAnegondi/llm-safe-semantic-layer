@@ -63,13 +63,19 @@ def constraints(conn: psycopg.Connection, table: str, types: str) -> list[tuple]
 def check_key(conn: psycopg.Connection, m: ModelDef) -> Verdict:
     if not m.primary_key or conn.execute("select to_regclass(%s)", (m.table,)).fetchone()[0] is None:
         return Verdict("key", m.name, "rejected", "no_constraint", {"table": m.table, "primary_key": m.primary_key})
+    keys = constraints(conn, m.table, "pu")
+    present = conn.execute("select count(*) from pg_attribute where attrelid = %s::regclass and attnum > 0"
+                           " and not attisdropped and attname = any(%s)", (m.table, list(m.primary_key))).fetchone()[0]
+    if present < len(set(m.primary_key)):  # an AI-proposed key column that does not exist
+        return Verdict("key", m.name, "rejected", "no_constraint", {
+            "primary_key": m.primary_key, "declared": [[c[0], c[2]] for c in keys]})
     cols = sql.SQL(", ").join(map(sql.Identifier, m.primary_key))
     null_any = sql.SQL(" or ").join(sql.SQL("{} is null").format(sql.Identifier(c)) for c in m.primary_key)
     rows, distinct, nulls = conn.execute(sql.SQL(
         "select count(*), count(distinct ({cols})), count(*) filter (where {nulls}) from {t}"
     ).format(cols=cols, nulls=null_any, t=ident(m.table))).fetchone()
     evidence = {"rows": rows, "distinct": distinct, "nulls": nulls, "constraint": None}
-    declared = [c[0] for c in constraints(conn, m.table, "pu") if set(c[2]) == set(m.primary_key)]
+    declared = [c[0] for c in keys if set(c[2]) == set(m.primary_key)]
     if not declared:
         return Verdict("key", m.name, "rejected", "no_constraint", evidence)
     evidence["constraint"] = declared[0]
