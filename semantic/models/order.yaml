@@ -169,7 +169,7 @@ measures:
   agg: sum
   column: subtotal_cents
   agg_time: placed_at
-  filter: *id001
+  filter: [{column: status, op: eq, value: delivered}]
 - name: delivered_fees
   agg: sum
   column: delivery_fee_cents
