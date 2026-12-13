@@ -43,3 +43,8 @@
   golden drift 0 on 11 metrics; DAG paused again. weather_hourly scheduled 02-05 UTC green
   (docs/evidence/m4-dag-runs.md). README semicolon pass f700526 (results-capturer, Sonnet). Next: push, governor
   re-check of the fix diff.
+- 2026-12-13 ~06:35 UTC Final gate re-check (Fable): ACCEPT (ledger/reviews/final-gate-recheck.md). ponytail-review on
+  the lead's source fixes: Ship, 1 nice-to-have applied (drafts mount follows SEMANTIC_DRAFTS_DIR, 0ec9c6c). CI run
+  49072123655 on b03e02d: all 6 jobs success. Open for the user: run `/technical-writing` on README.md (agents
+  cannot load it); the ESCALATE that the lead wrote source itself (M3.2e, gate fixes); the tracer ledger-write
+  question; PR #1 (governance demo) stays open by design. The pushing token file was deleted after this push.
