@@ -17,10 +17,12 @@ from semlayer.model import (
     MetricFilter,
     ModelDef,
     OrderBy,
+    RelationshipDef,
     Spec,
     SpecError,
     TimeRange,
 )
+from semlayer.graph import build_graph
 from semlayer.selector import prompt, schema, select
 
 REFS = ["customer__home_zone__region", "delivery_zone__region", "region", "restaurant__zone__region", "status"]
@@ -285,3 +287,39 @@ def test_429_waits_for_retry_after_within_the_budget(monkeypatch, retry_after, a
     client = RateLimitedOnce(retry_after, llm_spec())
     sel = run(client)
     assert sel.action == action and len(client.calls) == calls and waited == waits
+
+
+# reachable references ----------------------------------------------------------------------------
+
+def reach_catalog():
+    """order -> zone, refund -> order; net_sales reads both models."""
+    order = replace(ORDERS, name="order", relationships=(RelationshipDef("delivery_zone", "zone_id", "zone",
+                                                                        "many_to_one"),),
+                    measures=(MeasureDef("subtotal", "sum", "subtotal_cents", "placed_at_local", ()),))
+    zone = replace(ZONES, name="zone", primary_key=("zone_id",))
+    refund = replace(ORDERS, name="refund", primary_key=("refund_id",),
+                     relationships=(RelationshipDef("order", "order_id", "order", "many_to_one"),),
+                     dimensions=(DimensionDef("reason", "reason", "categorical", ()),
+                                 DimensionDef("refunded_at", "refunded_at_local", "time", ("day",))),
+                     measures=(MeasureDef("amount", "sum", "amount_cents", "refunded_at", ()),))
+    catalog = Catalog(models={"order": order, "zone": zone, "refund": refund}, metrics={
+        "gmv": replace(metric("gmv"), measure="order.subtotal"),
+        "refund_amount": replace(metric("refund_amount"), measure="refund.amount"),
+        "net_sales": replace(metric("net_sales", kind="derived"), measure=None, metrics=("gmv", "refund_amount")),
+    }, definitions_version="sha256:test")
+    return catalog, build_graph(catalog)
+
+
+def test_each_metric_is_offered_only_the_references_it_can_reach():
+    catalog, graph = reach_catalog()
+    # by hand: order reaches status and delivery_zone__region; refund reaches reason and order's fields through
+    # order__; net_sales needs both models, so only names that resolve from each to the same field: status
+    # (refund: order__status) and delivery_zone__region. Time fields are grouped by metric_time, never listed.
+    lines = prompt.system_prompt(catalog, graph).splitlines()
+    assert "- gmv: delivery_zone__region, status" in lines
+    assert "- refund_amount: order__delivery_zone__region, order__status, reason" in lines
+    assert schema.reachable_refs(catalog, graph) == {
+        ("gmv",): ["delivery_zone__region", "status"],
+        ("net_sales",): ["delivery_zone__region", "status"],
+        ("refund_amount",): ["order__delivery_zone__region", "order__status", "reason"],
+    }

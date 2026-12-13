@@ -169,3 +169,14 @@ def test_non_finite_numbers_rejected(text):
     assert kind_of({"metrics": ["gmv"], "filters": [{"dimension": "distance_m", "op": "gt", "values": [text]}]}) == (
         "bad_filter_value"
     )
+
+
+def test_certified_catalog_types_numbers_and_certifies_no_id_dimension():
+    certified = load_catalog(Path(__file__).parents[2] / "semantic")
+    # q101 by hand: fct_orders.distance_m is an integer column, so "more than 5000 meters" is a gt filter
+    spec = validate(from_json({"metrics": ["delivered_orders"], "filters": [
+        {"dimension": "distance_m", "op": "gt", "values": ["5000"]}]}), certified, build_graph(certified), None)
+    assert spec.filters[0].op == "gt"
+    ids = [f"{m.name}.{d.name}" for m in certified.models.values() for d in m.dimensions
+           if d.column.endswith("_id") or d.column in m.primary_key]
+    assert ids == []
