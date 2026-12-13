@@ -1,12 +1,14 @@
 import json
 import types
+from datetime import date, datetime
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
 
 from semlayer.catalog import load_catalog
 from semlayer.compiler import compile
-from semlayer.evals import Prices, contains_sql, cost_usd, load_questions, run_eval, score
+from semlayer.evals import Prices, contains_sql, cost_usd, load_questions, rows_match, run_eval, score
 from semlayer.graph import build_graph
 from semlayer.selector.schema import dimension_refs
 from semlayer.selector.select import select
@@ -253,3 +255,46 @@ def test_the_report_with_a_time_range_in_a_failure_is_json_serialisable():
     qs = [golden("q1", "gmv", spec=expected_spec(group_by=["status"]))]
     report = run(qs, FakeClient({"gmv": llm(time_range=tr)}))
     assert json.loads(json.dumps(report))["failures"][0]["got_spec"]["time_range"]["start"] == "2026-11-01"
+
+
+# numeric_match (M3.2b): rows compared as multisets of normalized cells; expectations derived by hand ------------
+
+def test_rows_match_ignores_row_and_column_order():
+    got = [("Southwest", Decimal("17400")), ("Northeast", Decimal("19400"))]
+    assert rows_match(got, [["19400", "Northeast"], ["17400", "Southwest"]])
+
+
+def test_rows_match_allows_extra_columns_but_not_missing_or_extra_rows():
+    assert rows_match([("Northeast", 19400, 13)], [["Northeast", "19400"]])
+    assert not rows_match([("Northeast", 19400)], [["Northeast", "19400"], ["Southwest", "17400"]])
+    assert not rows_match([("Northeast", 19400), ("Southwest", 17400)], [["Northeast", "19400"]])
+
+
+def test_rows_match_compares_integers_exactly_and_ratios_to_six_decimals():
+    assert rows_match([(Decimal("1472.0000000000"),)], [["1472"]])
+    assert not rows_match([(1471,)], [["1472"]])
+    assert rows_match([(Decimal("0.83333341"),)], [["0.8333333333"]])  # both 0.833333
+    assert not rows_match([(Decimal("0.8334"),)], [["0.8333333333"]])
+
+
+def test_rows_match_scale_turns_dollars_into_cents():
+    assert rows_match([(12.34,)], [["1234"]], scale=100)
+    assert not rows_match([(12.34,)], [["1234"]])
+
+
+def test_rows_match_reads_days_the_same_from_date_datetime_and_text():
+    golden = [["2026-11-12 00:00:00", "100"], ["2026-11-13", "50"]]
+    assert rows_match([(datetime(2026, 11, 12), 100), (date(2026, 11, 13), 50)], golden)
+    assert rows_match([("2026-11-12T00:00:00", 100), ("2026-11-13", 50)], golden)
+
+
+def test_run_scores_numeric_match_on_query_questions_with_golden_rows_only():
+    qs = [golden("q1", "gmv 1", spec=expected_spec()), golden("q2", "gmv 2", spec=expected_spec()),
+          golden("q3", "what is churn", action="ask_back")]
+    client = FakeClient({"gmv 1": llm(), "gmv 2": llm(metrics=("orders",)),
+                         "what is churn": llm(metrics=(), action="ask_back", clarification="Which metric?")})
+    executed = {("gmv",): [(Decimal("36800"),)], ("orders",): [(30,)]}
+    report = run_eval(qs, CATALOG, GRAPH, client, "m", None, PRICES, 5.0,
+                      execute=lambda spec: executed[spec.metrics], golden_rows={"q1": [["36800"]], "q2": [["36800"]]})
+    assert report["metrics"]["numeric_match"] == {"count": 1, "of": 2, "pct": 50.0}
+    assert [r["numeric_match"] for r in report["results"]] == [True, False, None]

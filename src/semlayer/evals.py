@@ -73,8 +73,12 @@ def pct(count: int, of: int) -> float:
     return round(100 * count / of, 1) if of else 0.0
 
 
+def rows_match(got, golden, scale=1) -> bool:
+    return False
+
+
 def run_eval(questions: list[dict], catalog: Catalog, graph: JoinGraph, client, model: str, values,
-             prices: Prices, cap_usd: float) -> dict:
+             prices: Prices, cap_usd: float, execute=None, golden_rows=None) -> dict:
     """Stops before a question that could pass the cap: spent + the dearest question so far must fit."""
     results: list[dict] = []
     failures: list[dict] = []
