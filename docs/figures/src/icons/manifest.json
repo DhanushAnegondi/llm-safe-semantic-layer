@@ -1,0 +1,46 @@
+{
+  "rabbitmq": {
+    "source": "devicon",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/rabbitmq/rabbitmq-original.svg",
+    "file": "rabbitmq.svg",
+    "bytes": 634
+  },
+  "spark": {
+    "source": "gilbarbara",
+    "url": "https://cdn.jsdelivr.net/gh/gilbarbara/logos/logos/apache-spark.svg",
+    "file": "spark.svg",
+    "bytes": 13080
+  },
+  "postgres": {
+    "source": "svgl",
+    "url": "https://svgl.app/library/postgresql.svg",
+    "file": "postgres.svg",
+    "bytes": 3944
+  },
+  "github-actions": {
+    "source": "gilbarbara",
+    "url": "https://cdn.jsdelivr.net/gh/gilbarbara/logos/logos/github-actions.svg",
+    "file": "github-actions.svg",
+    "bytes": 6915
+  },
+  "claude": {
+    "source": "devicon",
+    "url": "https://raw.githubusercontent.com/devicons/devicon/master/icons/claude/claude-original.svg",
+    "file": "claude.svg",
+    "bytes": 1835
+  },
+  "nvidia": {
+    "source": "svgl",
+    "url": "https://svgl.app/library/nvidia-icon-light.svg",
+    "file": "nvidia.svg",
+    "bytes": 2468,
+    "dark_file": "nvidia_dark.svg",
+    "dark_url": "https://svgl.app/library/nvidia-icon-dark.svg"
+  },
+  "themealdb": {
+    "source": "explicit",
+    "url": "https://www.themealdb.com/images/logo-small.png",
+    "file": "themealdb.png",
+    "bytes": 15729
+  }
+}
