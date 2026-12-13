@@ -10,7 +10,7 @@ the older run. Make `ci-gate` the one required status check: it fails if any job
 | `dags` | The DAG tests pass inside the Airflow 3.4.1 image with 0 skipped (the uv env has no airflow) | `scripts/ci/dags.sh` |
 | `integration-pg` | `tests/integration` against `postgres:17.12` (migrations, RLS, compiler, DQ, obskit), minus the engine files | `PG_TEST_DSN=<superuser dsn> uv run pytest tests/integration --ignore=...` (ignore list in the YAML) |
 | `integration-engines` | Spark Connect 4.3.0 fold, merge, hourly rerun, plus RabbitMQ 4.3 publish, restart, collector and queue depth | `PG_TEST_DSN=... scripts/ci/engines.sh up && scripts/ci/engines.sh test; scripts/ci/engines.sh down` |
-| `golden` | Metric golden values and property tests; a changed definition fails and prints the per-slice delta. Catalog: `tests/unit/fixtures/semantic` until M3 | `PG_TEST_DSN=... scripts/ci/golden.sh` |
+| `golden` | Metric golden values and property tests; a changed definition fails and prints the per-slice delta. Catalog: `semantic/` (the certified one; `GOLDEN_CATALOG_DIR` overrides) | `PG_TEST_DSN=... scripts/ci/golden.sh` |
 | `ci-gate` | Every job above succeeded | n/a |
 
 Notes:

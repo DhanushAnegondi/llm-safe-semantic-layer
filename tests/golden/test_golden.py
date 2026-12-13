@@ -76,7 +76,7 @@ def conn(frozen):
 
 def copy_catalog(tmp_path: Path) -> Path:
     copy = tmp_path / "catalog"
-    shutil.copytree(CATALOG_DIR, copy, ignore=shutil.ignore_patterns("golden"))
+    shutil.copytree(FIXTURE_CATALOG, copy, ignore=shutil.ignore_patterns("golden"))
     return copy
 
 
