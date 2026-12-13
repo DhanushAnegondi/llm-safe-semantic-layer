@@ -27,8 +27,9 @@ Source: `docs/evidence/m3.2a-ontology.md`.
 Golden question q001 (`evals/golden_questions.jsonl`) and its expected spec. The selector (`claude-haiku-5-5`) fills enum fields with
 certified names only and never writes SQL; the validator answers ask_back, reject or ok (red chips: the delivery_fees by
 `menu_item__category` case, rejected `unreachable`, then ask_back); the compiler writes one CTE per measure combined by union all and
-group by max; the runner executes under the caller's role (`SET LOCAL ROLE`, RLS). Same orders spec run as two roles (m3.2c row 5, orders total, clean catalog sha256:d592e8a3): `analyst_northeast` 3,593 orders, northeast only; `admin` 39,946; identical `sql_sha256` 40e2ed56... The answer carries metric versions, `sql_sha256` and `data_as_of`.
-Sources: `docs/evidence/m3.2c-failure-modes.md` rows 1 and 5 (ask_back case, role numbers); the spec shape is q001 from `evals/golden_questions.jsonl`, the row 5 run has no November window.
+group by max; the runner executes under the caller's role (`SET LOCAL ROLE`, RLS). Live record of q001 as two roles: `analyst_northeast` 2,389 orders, `admin` 25,909; identical `sql_sha256` b69a583a..., `metric_versions` orders: 1,
+`data_as_of` 2026-12-13 02:00:00+00:00; hand SQL by region gives the same total, 25,909. The answer carries metric versions, `sql_sha256` and `data_as_of`.
+Sources: `docs/evidence/m3.2a-live.log` lines 80-82 (q001 record), `docs/evidence/m3.2c-failure-modes.md` row 1 (the ask_back case); spec from `evals/golden_questions.jsonl` q001.
 
 ## fig-4-selector-vs-ao.png: selector vs Auto Ontology free SQL
 Left: numeric matches on the same 50 questions (stratified subset of the 74 non-empty goldens): Auto Ontology free SQL 11/50;
