@@ -9,6 +9,7 @@ import psycopg
 from semlayer.compiler import compile
 from semlayer.model import Catalog, Compiled, Spec, TimeRange
 from semlayer.ontology.verify import reference_value
+from semlayer.validate import CUMULATIVE_KEY
 
 UPSERT = """
 insert into ops.metric_drift (metric, day, compiled_value, reference_value, delta, definitions_version)
@@ -33,8 +34,9 @@ def golden_drift(conn: psycopg.Connection, catalog: Catalog, reference_sql_dir: 
     end = day + timedelta(days=1)
     rows = []
     for name in sorted(catalog.metrics):
-        spec = Spec((name,), (), (), (), TimeRange(day, end), (), 1)
-        value = conn.execute(compile_fn(spec, catalog).sql).fetchone()[0]
+        group_by = (CUMULATIVE_KEY,) if catalog.metrics[name].type == "cumulative" else ()
+        spec = Spec((name,), group_by, (), (), TimeRange(day, end), (), 1)
+        value = conn.execute(compile_fn(spec, catalog).sql).fetchone()[-1]
         compiled = None if value is None else Decimal(value)
         path = reference_sql_dir / f"{name}.sql"
         reference = reference_value(conn, path, day, end) if path.exists() else None

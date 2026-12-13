@@ -1,5 +1,6 @@
 import hashlib
 import json
+import shutil
 from dataclasses import replace
 from datetime import date
 from decimal import Decimal
@@ -259,9 +260,8 @@ def test_drift_with_both_values_null_is_an_empty_day_not_drift(conn, reference):
 def test_golden_drift_compiles_a_cumulative_metric_by_day(conn, reference):
     fixture = load_catalog(Path(__file__).parents[1] / "unit" / "fixtures" / "semantic")
     catalog = replace(fixture, metrics={"gmv_rolling_2d": fixture.metrics["gmv_rolling_2d"]})
-    (reference / "gmv_rolling_2d.sql").write_text(
-        "select sum(subtotal_cents) from core.fct_orders where status = 'delivered' "
-        "and placed_date_local >= %(end)s::date - 2 and placed_date_local < %(end)s")
+    conn.execute("update core.fct_orders set placed_at_local = placed_date_local + time '10:00'")
+    shutil.copy(Path(__file__).parents[2] / "semantic" / "golden" / "reference" / "gmv_rolling_2d.sql", reference)
     (row,) = golden_drift(conn, catalog, reference, date(2026, 12, 10))
     assert (row.compiled_value, row.reference_value, row.delta) == (Decimal(3000), Decimal(3000), Decimal(0))
 
