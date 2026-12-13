@@ -27,6 +27,10 @@ def dimension_refs(catalog: Catalog, graph: JoinGraph) -> list[str]:
     return sorted(set(references(graph, catalog)) | {f"metric_time__{g}" for g in grains})
 
 
+def ambiguous_refs(catalog: Catalog, graph: JoinGraph) -> dict[str, list[str]]:
+    return {}
+
+
 def output_schema(catalog: Catalog, graph: JoinGraph) -> dict:
     metrics = sorted(catalog.metrics)
     refs = dimension_refs(catalog, graph)

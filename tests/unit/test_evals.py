@@ -10,7 +10,8 @@ from semlayer.catalog import load_catalog
 from semlayer.compiler import compile
 from semlayer.evals import Prices, contains_sql, cost_usd, load_questions, rename, rows_match, run_eval, score
 from semlayer.graph import build_graph
-from semlayer.selector.schema import dimension_refs
+from semlayer.selector.prompt import system_prompt
+from semlayer.selector.schema import ambiguous_refs, dimension_refs, output_schema
 from semlayer.selector.select import select
 from semlayer.selector.values import DbValueIndex
 from semlayer.spec import from_json
@@ -310,3 +311,35 @@ def test_rename_maps_dimension_references_in_group_by_filters_and_order_by_only(
     assert got["filters"] == [{"dimension": "customer__customer_segment", "op": "eq", "values": ["new"]}]
     assert got["order_by"] == [{"field": "restaurant__restaurant_name", "direction": "desc"},
                                {"field": "gmv", "direction": "asc"}]
+
+
+# ask-back by the model itself (M3.2b): paths read off the fixture's join graph by hand --------------------------
+
+REGION_PATHS = {"customer__home_zone__region", "delivery_zone__region", "restaurant__zone__region",
+                "order__customer__home_zone__region", "order__delivery_zone__region", "order__restaurant__zone__region"}
+
+
+def test_bare_names_with_several_paths_are_listed_with_their_paths():
+    ambiguous = ambiguous_refs(CATALOG, GRAPH)
+    assert set(ambiguous["region"]) == REGION_PATHS
+    assert ambiguous["name"] == ["menu_item__name", "order__restaurant__name"]
+    assert "delivery_zone__region" not in ambiguous and "zone__region" not in ambiguous
+
+
+def test_the_schema_offers_no_ambiguous_bare_name_but_keeps_every_full_path():
+    group_by = output_schema(CATALOG, GRAPH)["properties"]["group_by"]["items"]["enum"]
+    assert "region" not in group_by and "name" not in group_by
+    assert REGION_PATHS <= set(group_by) and "status" in group_by
+
+
+def test_the_prompt_tells_the_model_to_ask_back_on_an_unnamed_path_and_lists_the_options():
+    lines = system_prompt(CATALOG, GRAPH).splitlines()
+    region = next(line for line in lines if line.startswith("- region:"))
+    assert all(path in region for path in REGION_PATHS)
+    assert any("ask_back" in line and "path" in line for line in lines)
+
+
+def test_the_prompt_tells_the_model_to_ask_back_on_a_cumulative_metric_not_grouped_by_day():
+    rule = next(line for line in system_prompt(CATALOG, GRAPH).splitlines() if "gmv_rolling_2d" in line
+                and "ask_back" in line)
+    assert "metric_time__day" in rule
