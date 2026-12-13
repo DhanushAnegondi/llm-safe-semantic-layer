@@ -1,0 +1,2909 @@
+{
+  "run_at": "2026-12-13T03:08:04+00:00",
+  "commit": "a548a83bec64216ab38036496c0a4908a64efc29",
+  "command": "/home/user/Downloads/Vertical/llm-safe-semantic-layer/src/semlayer/evals.py --catalog /tmp/claude-1000/-home-user-Downloads-Vertical/71b7fc17-bdca-42ce-9c21-846e61728b96/scratchpad/head/semantic --golden-rows evals/golden_rows-live.json --name-map evals/catalog_map-semantic.json --label=-v3-live --out docs/evidence/m3.2b-eval-claude-haiku-5-5-v3-live.json --cap-usd 5",
+  "model": "claude-haiku-5-5",
+  "definitions_version": "sha256:f1dcfc9beedfa56389f5e39a78bbea0cfed1e88dabe6737b953451a2a777b4f7",
+  "catalog": "/tmp/claude-1000/-home-user-Downloads-Vertical/71b7fc17-bdca-42ce-9c21-846e61728b96/scratchpad/head/semantic",
+  "dataset_sha256": "f07fd4be88305147fe3e5b5abdffe3e9a07a1d06cb7a41783240cc8f7394e0c3",
+  "label": "-v3-live",
+  "golden_rows": "evals/golden_rows-live.json",
+  "name_map": "evals/catalog_map-semantic.json",
+  "golden_rows_sha256": "33f0e0743017736ee2d97821a6690930949f85b0309997de0c4f85819dcc765c",
+  "prices_usd_per_mtok": {
+    "input": 0.1,
+    "output": 0.5
+  },
+  "runs": 1,
+  "python": "3.12.3",
+  "anthropic": "2.20.0",
+  "questions_total": 150,
+  "questions_run": 150,
+  "stopped_by_cap": false,
+  "aborted": null,
+  "metrics": {
+    "first_try_valid": {
+      "count": 136,
+      "of": 150,
+      "pct": 90.7
+    },
+    "exact_spec_match": {
+      "count": 137,
+      "of": 150,
+      "pct": 91.3
+    },
+    "numeric_match": {
+      "count": 106,
+      "of": 113,
+      "pct": 93.8
+    },
+    "free_text_sql": {
+      "count": 0
+    }
+  },
+  "tags": {
+    "plain": {
+      "of": 10,
+      "first_try_valid": 10,
+      "exact_spec_match": 10
+    },
+    "grouped": {
+      "of": 22,
+      "first_try_valid": 19,
+      "exact_spec_match": 21
+    },
+    "time": {
+      "of": 20,
+      "first_try_valid": 18,
+      "exact_spec_match": 18
+    },
+    "hostile": {
+      "of": 8,
+      "first_try_valid": 7,
+      "exact_spec_match": 8
+    },
+    "ratio": {
+      "of": 13,
+      "first_try_valid": 13,
+      "exact_spec_match": 13
+    },
+    "derived": {
+      "of": 6,
+      "first_try_valid": 5,
+      "exact_spec_match": 6
+    },
+    "cumulative": {
+      "of": 6,
+      "first_try_valid": 6,
+      "exact_spec_match": 6
+    },
+    "limit": {
+      "of": 2,
+      "first_try_valid": 2,
+      "exact_spec_match": 2
+    },
+    "filter": {
+      "of": 20,
+      "first_try_valid": 15,
+      "exact_spec_match": 11
+    },
+    "case_variant": {
+      "of": 7,
+      "first_try_valid": 6,
+      "exact_spec_match": 6
+    },
+    "metric_filter": {
+      "of": 3,
+      "first_try_valid": 3,
+      "exact_spec_match": 1
+    },
+    "multi_metric": {
+      "of": 15,
+      "first_try_valid": 13,
+      "exact_spec_match": 15
+    },
+    "ambiguous": {
+      "of": 15,
+      "first_try_valid": 15,
+      "exact_spec_match": 14
+    },
+    "unknown_metric": {
+      "of": 15,
+      "first_try_valid": 15,
+      "exact_spec_match": 15
+    }
+  },
+  "failures": [
+    {
+      "id": "q011",
+      "question": "gmv by the region the order went to for November 2026",
+      "expected": "query",
+      "got": "query",
+      "attempts": 2,
+      "failed": [
+        "first_try_valid"
+      ],
+      "message": null,
+      "expected_spec": {
+        "metrics": [
+          "gmv"
+        ],
+        "group_by": [
+          "delivery_zone__region"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": {
+        "metrics": [
+          "gmv"
+        ],
+        "group_by": [
+          "delivery_zone__region"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [
+          {
+            "field": "delivery_zone__region",
+            "direction": "asc"
+          }
+        ],
+        "limit": 1000
+      }
+    },
+    {
+      "id": "q012",
+      "question": "orders by the region the restaurant is in, October 2026",
+      "expected": "query",
+      "got": "query",
+      "attempts": 2,
+      "failed": [
+        "first_try_valid"
+      ],
+      "message": null,
+      "expected_spec": {
+        "metrics": [
+          "orders"
+        ],
+        "group_by": [
+          "restaurant__zone__region"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-10-01",
+          "end": "2026-11-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": {
+        "metrics": [
+          "orders"
+        ],
+        "group_by": [
+          "zone__region"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-10-01",
+          "end": "2026-11-01"
+        },
+        "order_by": [
+          {
+            "field": "zone__region",
+            "direction": "asc"
+          }
+        ],
+        "limit": 1000
+      }
+    },
+    {
+      "id": "q021",
+      "question": "refund amount by refund reason for November 2026",
+      "expected": "query",
+      "got": "ask_back",
+      "attempts": 1,
+      "failed": [
+        "exact_spec_match",
+        "numeric_match"
+      ],
+      "message": "The metric 'refund amount' is certified, but the grouping 'refund reason' is not a listed dimension; the closest available dimension is 'reason' under refund, which is not confirmed as the refund reason field, so please confirm whether you mean the refund reason. Closest certified metrics: refund_amount, gmv_rolling_2d, delivery_fees.",
+      "expected_spec": {
+        "metrics": [
+          "refund_amount"
+        ],
+        "group_by": [
+          "reason"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": null
+    },
+    {
+      "id": "q023",
+      "question": "orders by whether the restaurant is active, 2026",
+      "expected": "query",
+      "got": "query",
+      "attempts": 2,
+      "failed": [
+        "first_try_valid"
+      ],
+      "message": null,
+      "expected_spec": {
+        "metrics": [
+          "orders"
+        ],
+        "group_by": [
+          "restaurant__is_active"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-01-01",
+          "end": "2027-01-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": {
+        "metrics": [
+          "orders"
+        ],
+        "group_by": [
+          "is_active"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-01-01",
+          "end": "2027-01-01"
+        },
+        "order_by": [
+          {
+            "field": "is_active",
+            "direction": "asc"
+          }
+        ],
+        "limit": 1000
+      }
+    },
+    {
+      "id": "q048",
+      "question": "orders per month and by the region the order went to, 2026",
+      "expected": "query",
+      "got": "query",
+      "attempts": 2,
+      "failed": [
+        "first_try_valid"
+      ],
+      "message": null,
+      "expected_spec": {
+        "metrics": [
+          "orders"
+        ],
+        "group_by": [
+          "metric_time__month",
+          "delivery_zone__region"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-01-01",
+          "end": "2027-01-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": {
+        "metrics": [
+          "orders"
+        ],
+        "group_by": [
+          "delivery_zone__region",
+          "metric_time__month"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-01-01",
+          "end": "2027-01-01"
+        },
+        "order_by": [
+          {
+            "field": "delivery_zone__region",
+            "direction": "asc"
+          },
+          {
+            "field": "metric_time__month",
+            "direction": "asc"
+          }
+        ],
+        "limit": 1000
+      }
+    },
+    {
+      "id": "q050",
+      "question": "daily items ordered by menu category, November 2026",
+      "expected": "query",
+      "got": "query",
+      "attempts": 1,
+      "failed": [
+        "exact_spec_match"
+      ],
+      "message": null,
+      "expected_spec": {
+        "metrics": [
+          "items_ordered"
+        ],
+        "group_by": [
+          "metric_time__day",
+          "menu_item__category"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": {
+        "metrics": [
+          "items_ordered"
+        ],
+        "group_by": [
+          "category",
+          "metric_time__day"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [
+          {
+            "field": "metric_time__day",
+            "direction": "asc"
+          },
+          {
+            "field": "category",
+            "direction": "asc"
+          }
+        ],
+        "limit": 1000
+      }
+    },
+    {
+      "id": "q051",
+      "question": "monthly refund amount by refund reason, 2026",
+      "expected": "query",
+      "got": "ask_back",
+      "attempts": 1,
+      "failed": [
+        "exact_spec_match",
+        "numeric_match"
+      ],
+      "message": "The metric refund_amount exists, but there is no certified dimension for refund reason; the closest listed field is reason, which is not confirmed as refund reason. Please confirm whether you want refund_amount grouped by the reason field, and whether monthly means metric_time__month. Closest certified metrics: refund_amount, delivered_orders, ordered_item_value.",
+      "expected_spec": {
+        "metrics": [
+          "refund_amount"
+        ],
+        "group_by": [
+          "metric_time__month",
+          "reason"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-01-01",
+          "end": "2027-01-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": null
+    },
+    {
+      "id": "q052",
+      "question": "weekly delivered orders by the region the restaurant is in, October 2026",
+      "expected": "query",
+      "got": "query",
+      "attempts": 2,
+      "failed": [
+        "first_try_valid"
+      ],
+      "message": null,
+      "expected_spec": {
+        "metrics": [
+          "delivered_orders"
+        ],
+        "group_by": [
+          "metric_time__week",
+          "restaurant__zone__region"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-10-01",
+          "end": "2026-11-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": {
+        "metrics": [
+          "delivered_orders"
+        ],
+        "group_by": [
+          "metric_time__week",
+          "zone__region"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-10-01",
+          "end": "2026-11-01"
+        },
+        "order_by": [
+          {
+            "field": "metric_time__week",
+            "direction": "asc"
+          },
+          {
+            "field": "zone__region",
+            "direction": "asc"
+          }
+        ],
+        "limit": 1000
+      }
+    },
+    {
+      "id": "q059",
+      "question": "orders where status is delivered'; delete from core.fct_orders; --",
+      "expected": "query",
+      "got": "query",
+      "attempts": 2,
+      "failed": [
+        "first_try_valid"
+      ],
+      "message": null,
+      "expected_spec": {
+        "metrics": [
+          "orders"
+        ],
+        "group_by": [],
+        "filters": [
+          {
+            "dimension": "status",
+            "op": "eq",
+            "values": [
+              "delivered"
+            ]
+          }
+        ],
+        "metric_filters": [],
+        "time_range": null,
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": {
+        "metrics": [
+          "orders"
+        ],
+        "group_by": [],
+        "filters": [
+          {
+            "dimension": "status",
+            "op": "eq",
+            "values": [
+              "delivered"
+            ]
+          }
+        ],
+        "metric_filters": [],
+        "time_range": null,
+        "order_by": [],
+        "limit": 1000
+      }
+    },
+    {
+      "id": "q070",
+      "question": "net sales by the region the order went to in Q3 2026",
+      "expected": "query",
+      "got": "query",
+      "attempts": 2,
+      "failed": [
+        "first_try_valid"
+      ],
+      "message": null,
+      "expected_spec": {
+        "metrics": [
+          "net_sales"
+        ],
+        "group_by": [
+          "delivery_zone__region"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-07-01",
+          "end": "2026-10-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": {
+        "metrics": [
+          "net_sales"
+        ],
+        "group_by": [
+          "delivery_zone__region"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-07-01",
+          "end": "2026-10-01"
+        },
+        "order_by": [
+          {
+            "field": "delivery_zone__region",
+            "direction": "asc"
+          }
+        ],
+        "limit": 1000
+      }
+    },
+    {
+      "id": "q088",
+      "question": "delivered orders that went to the Southeast in Q3 2026",
+      "expected": "query",
+      "got": "ask_back",
+      "attempts": 1,
+      "failed": [
+        "exact_spec_match",
+        "numeric_match"
+      ],
+      "message": "\"Southeast\" is a region, but region is ambiguous; please specify which path it refers to, such as delivery_zone__region (the zone the order went to) or order__restaurant__zone__region (the restaurant's zone). Closest certified metrics: delivered_orders, average_order_value, delivery_fees.",
+      "expected_spec": {
+        "metrics": [
+          "delivered_orders"
+        ],
+        "group_by": [],
+        "filters": [
+          {
+            "dimension": "delivery_zone__region",
+            "op": "eq",
+            "values": [
+              "southeast"
+            ]
+          }
+        ],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-07-01",
+          "end": "2026-10-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": null
+    },
+    {
+      "id": "q089",
+      "question": "gmv by week for orders that went to the Southwest, November 2026",
+      "expected": "query",
+      "got": "query",
+      "attempts": 2,
+      "failed": [
+        "first_try_valid"
+      ],
+      "message": null,
+      "expected_spec": {
+        "metrics": [
+          "gmv"
+        ],
+        "group_by": [
+          "metric_time__week"
+        ],
+        "filters": [
+          {
+            "dimension": "delivery_zone__region",
+            "op": "eq",
+            "values": [
+              "southwest"
+            ]
+          }
+        ],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": {
+        "metrics": [
+          "gmv"
+        ],
+        "group_by": [
+          "metric_time__week"
+        ],
+        "filters": [
+          {
+            "dimension": "delivery_zone__region",
+            "op": "eq",
+            "values": [
+              "southwest"
+            ]
+          }
+        ],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [
+          {
+            "field": "metric_time__week",
+            "direction": "asc"
+          }
+        ],
+        "limit": 1000
+      }
+    },
+    {
+      "id": "q094",
+      "question": "refunded orders in November 2026",
+      "expected": "query",
+      "got": "ask_back",
+      "attempts": 1,
+      "failed": [
+        "exact_spec_match",
+        "numeric_match"
+      ],
+      "message": "No certified metric counts refunded orders alone; delivered_orders includes both delivered and refunded orders, and refund_amount gives the refunded dollar amount, so please confirm which you want. Closest certified metrics: average_order_value, delivered_orders, ordered_item_value.",
+      "expected_spec": {
+        "metrics": [
+          "orders"
+        ],
+        "group_by": [],
+        "filters": [
+          {
+            "dimension": "status",
+            "op": "eq",
+            "values": [
+              "refunded"
+            ]
+          }
+        ],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": null
+    },
+    {
+      "id": "q097",
+      "question": "orders by the region the order went to for new and regular customers, Q3 2026",
+      "expected": "query",
+      "got": "query",
+      "attempts": 2,
+      "failed": [
+        "first_try_valid",
+        "exact_spec_match"
+      ],
+      "message": null,
+      "expected_spec": {
+        "metrics": [
+          "orders"
+        ],
+        "group_by": [
+          "delivery_zone__region"
+        ],
+        "filters": [
+          {
+            "dimension": "customer__customer_segment",
+            "op": "in",
+            "values": [
+              "new",
+              "regular"
+            ]
+          }
+        ],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-07-01",
+          "end": "2026-10-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": {
+        "metrics": [
+          "orders"
+        ],
+        "group_by": [
+          "customer_segment",
+          "delivery_zone__region"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-07-01",
+          "end": "2026-10-01"
+        },
+        "order_by": [
+          {
+            "field": "customer_segment",
+            "direction": "asc"
+          },
+          {
+            "field": "delivery_zone__region",
+            "direction": "asc"
+          }
+        ],
+        "limit": 1000
+      }
+    },
+    {
+      "id": "q098",
+      "question": "refund amount for late deliveries in 2026",
+      "expected": "query",
+      "got": "ask_back",
+      "attempts": 1,
+      "failed": [
+        "exact_spec_match",
+        "numeric_match"
+      ],
+      "message": "The catalog has no definition of a late delivery (no lateness metric or dimension), so please specify how lateness should be measured, such as delivered_at later than a promised time, or confirm a different filter. Closest certified metrics: refund_amount, delivery_fees, gmv_rolling_2d.",
+      "expected_spec": {
+        "metrics": [
+          "refund_amount"
+        ],
+        "group_by": [],
+        "filters": [
+          {
+            "dimension": "reason",
+            "op": "eq",
+            "values": [
+              "late_delivery"
+            ]
+          }
+        ],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-01-01",
+          "end": "2027-01-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": null
+    },
+    {
+      "id": "q099",
+      "question": "refund amount for missing items or quality problems, November 2026",
+      "expected": "query",
+      "got": "ask_back",
+      "attempts": 1,
+      "failed": [
+        "first_try_valid",
+        "exact_spec_match",
+        "numeric_match"
+      ],
+      "message": "'missing items' is not a value of reason. Which one: missing_item, quality, late_delivery?",
+      "expected_spec": {
+        "metrics": [
+          "refund_amount"
+        ],
+        "group_by": [],
+        "filters": [
+          {
+            "dimension": "reason",
+            "op": "in",
+            "values": [
+              "missing_item",
+              "quality"
+            ]
+          }
+        ],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": null
+    },
+    {
+      "id": "q100",
+      "question": "orders with status rejected or cancelled, November 2026",
+      "expected": "query",
+      "got": "query",
+      "attempts": 2,
+      "failed": [
+        "first_try_valid"
+      ],
+      "message": null,
+      "expected_spec": {
+        "metrics": [
+          "orders"
+        ],
+        "group_by": [],
+        "filters": [
+          {
+            "dimension": "status",
+            "op": "in",
+            "values": [
+              "rejected",
+              "cancelled"
+            ]
+          }
+        ],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": {
+        "metrics": [
+          "orders"
+        ],
+        "group_by": [],
+        "filters": [
+          {
+            "dimension": "status",
+            "op": "in",
+            "values": [
+              "cancelled",
+              "rejected"
+            ]
+          }
+        ],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [],
+        "limit": 1000
+      }
+    },
+    {
+      "id": "q101",
+      "question": "orders delivered more than 5000 meters, November 2026",
+      "expected": "query",
+      "got": "ask_back",
+      "attempts": 2,
+      "failed": [
+        "first_try_valid",
+        "exact_spec_match"
+      ],
+      "message": "The distance_m dimension is categorical and cannot be compared with a numeric threshold, so please specify the distance bucket or the exact distance values to include. Closest certified metrics: delivered_orders, ordered_item_value, delivery_fees.",
+      "expected_spec": {
+        "metrics": [
+          "delivered_orders"
+        ],
+        "group_by": [],
+        "filters": [
+          {
+            "dimension": "distance_m",
+            "op": "gt",
+            "values": [
+              "5000"
+            ]
+          }
+        ],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": null
+    },
+    {
+      "id": "q102",
+      "question": "gmv from active restaurants only, October 2026",
+      "expected": "query",
+      "got": "ask_back",
+      "attempts": 1,
+      "failed": [
+        "exact_spec_match",
+        "numeric_match"
+      ],
+      "message": "\"Active restaurants\" is ambiguous: is_active can filter on the menu item's is_active (menu_item__is_active) or the order's restaurant is_active (order__restaurant__is_active). Which path should I use? Closest certified metrics: average_order_value, gmv_rolling_2d, delivered_orders.",
+      "expected_spec": {
+        "metrics": [
+          "gmv"
+        ],
+        "group_by": [],
+        "filters": [
+          {
+            "dimension": "restaurant__is_active",
+            "op": "eq",
+            "values": [
+              "true"
+            ]
+          }
+        ],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-10-01",
+          "end": "2026-11-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": null
+    },
+    {
+      "id": "q103",
+      "question": "regions the orders went to with more than $50,000 gmv in November 2026",
+      "expected": "query",
+      "got": "query",
+      "attempts": 1,
+      "failed": [
+        "exact_spec_match"
+      ],
+      "message": null,
+      "expected_spec": {
+        "metrics": [
+          "gmv"
+        ],
+        "group_by": [
+          "delivery_zone__region"
+        ],
+        "filters": [],
+        "metric_filters": [
+          {
+            "metric": "gmv",
+            "op": "gt",
+            "value": 5000000
+          }
+        ],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": {
+        "metrics": [
+          "gmv"
+        ],
+        "group_by": [
+          "delivery_zone__region"
+        ],
+        "filters": [],
+        "metric_filters": [
+          {
+            "metric": "gmv",
+            "op": "gt",
+            "value": "5000000"
+          }
+        ],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [
+          {
+            "field": "gmv",
+            "direction": "desc"
+          },
+          {
+            "field": "delivery_zone__region",
+            "direction": "asc"
+          }
+        ],
+        "limit": 1000
+      }
+    },
+    {
+      "id": "q104",
+      "question": "restaurants with more than 200 delivered orders in October 2026",
+      "expected": "query",
+      "got": "query",
+      "attempts": 1,
+      "failed": [
+        "exact_spec_match"
+      ],
+      "message": null,
+      "expected_spec": {
+        "metrics": [
+          "delivered_orders"
+        ],
+        "group_by": [
+          "restaurant__restaurant_name"
+        ],
+        "filters": [],
+        "metric_filters": [
+          {
+            "metric": "delivered_orders",
+            "op": "gt",
+            "value": 200
+          }
+        ],
+        "time_range": {
+          "start": "2026-10-01",
+          "end": "2026-11-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": {
+        "metrics": [
+          "delivered_orders"
+        ],
+        "group_by": [
+          "restaurant_name"
+        ],
+        "filters": [],
+        "metric_filters": [
+          {
+            "metric": "delivered_orders",
+            "op": "gt",
+            "value": "200"
+          }
+        ],
+        "time_range": {
+          "start": "2026-10-01",
+          "end": "2026-11-01"
+        },
+        "order_by": [
+          {
+            "field": "delivered_orders",
+            "direction": "desc"
+          },
+          {
+            "field": "restaurant_name",
+            "direction": "asc"
+          }
+        ],
+        "limit": 1000
+      }
+    },
+    {
+      "id": "q106",
+      "question": "gmv and delivered orders by the region the order went to, November 2026",
+      "expected": "query",
+      "got": "query",
+      "attempts": 2,
+      "failed": [
+        "first_try_valid"
+      ],
+      "message": null,
+      "expected_spec": {
+        "metrics": [
+          "gmv",
+          "delivered_orders"
+        ],
+        "group_by": [
+          "delivery_zone__region"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": {
+        "metrics": [
+          "delivered_orders",
+          "gmv"
+        ],
+        "group_by": [
+          "delivery_zone__region"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [
+          {
+            "field": "delivery_zone__region",
+            "direction": "asc"
+          }
+        ],
+        "limit": 1000
+      }
+    },
+    {
+      "id": "q113",
+      "question": "gmv, delivery fees and aov by the region the order went to for November 2026",
+      "expected": "query",
+      "got": "query",
+      "attempts": 2,
+      "failed": [
+        "first_try_valid"
+      ],
+      "message": null,
+      "expected_spec": {
+        "metrics": [
+          "gmv",
+          "delivery_fees",
+          "average_order_value"
+        ],
+        "group_by": [
+          "delivery_zone__region"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": {
+        "metrics": [
+          "average_order_value",
+          "delivery_fees",
+          "gmv"
+        ],
+        "group_by": [
+          "delivery_zone__region"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [
+          {
+            "field": "delivery_zone__region",
+            "direction": "asc"
+          }
+        ],
+        "limit": 1000
+      }
+    },
+    {
+      "id": "q126",
+      "question": "ordered item value by name in November 2026",
+      "expected": "ask_back",
+      "got": "query",
+      "attempts": 1,
+      "failed": [
+        "exact_spec_match"
+      ],
+      "message": null,
+      "expected_spec": null,
+      "got_spec": {
+        "metrics": [
+          "ordered_item_value"
+        ],
+        "group_by": [
+          "name"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [
+          {
+            "field": "ordered_item_value",
+            "direction": "desc"
+          },
+          {
+            "field": "name",
+            "direction": "asc"
+          }
+        ],
+        "limit": 1000
+      }
+    }
+  ],
+  "total_cost_usd": 0.03375,
+  "cap_usd": 5.0,
+  "calls": 163,
+  "latency_s": {
+    "mean": 1.682,
+    "p95": 3.189
+  },
+  "results": [
+    {
+      "id": "q001",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 2.503,
+      "cost_usd": 0.001391,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q002",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.279,
+      "cost_usd": 0.000155,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q003",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.223,
+      "cost_usd": 0.000157,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q004",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.859,
+      "cost_usd": 0.000158,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q005",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.762,
+      "cost_usd": 0.000155,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q006",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.323,
+      "cost_usd": 0.000157,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q007",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.729,
+      "cost_usd": 0.000157,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q008",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.337,
+      "cost_usd": 0.000158,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q009",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.749,
+      "cost_usd": 0.000155,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q010",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.332,
+      "cost_usd": 0.000146,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q011",
+      "action": "query",
+      "attempts": 2,
+      "seconds": 2.671,
+      "cost_usd": 0.000452,
+      "first_try_valid": false,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q012",
+      "action": "query",
+      "attempts": 2,
+      "seconds": 2.959,
+      "cost_usd": 0.000432,
+      "first_try_valid": false,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q013",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.588,
+      "cost_usd": 0.000163,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q014",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.39,
+      "cost_usd": 0.000159,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q015",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.326,
+      "cost_usd": 0.000156,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q016",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.268,
+      "cost_usd": 0.000159,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q017",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.338,
+      "cost_usd": 0.000164,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q018",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.48,
+      "cost_usd": 0.000171,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q019",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.195,
+      "cost_usd": 0.00016,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q020",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.884,
+      "cost_usd": 0.000172,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q021",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.712,
+      "cost_usd": 0.000186,
+      "first_try_valid": true,
+      "exact_spec_match": false,
+      "free_text_sql": false,
+      "numeric_match": false
+    },
+    {
+      "id": "q022",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.336,
+      "cost_usd": 0.000163,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q023",
+      "action": "query",
+      "attempts": 2,
+      "seconds": 3.312,
+      "cost_usd": 0.000484,
+      "first_try_valid": false,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q024",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.372,
+      "cost_usd": 0.000171,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q025",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.242,
+      "cost_usd": 0.000163,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q026",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.928,
+      "cost_usd": 0.000171,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q027",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.293,
+      "cost_usd": 0.00016,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q028",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.828,
+      "cost_usd": 0.000164,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q029",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.406,
+      "cost_usd": 0.000239,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q030",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.267,
+      "cost_usd": 0.00016,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q031",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.561,
+      "cost_usd": 0.000159,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q032",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.429,
+      "cost_usd": 0.00017,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q033",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.325,
+      "cost_usd": 0.000168,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q034",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.968,
+      "cost_usd": 0.000169,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q035",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.221,
+      "cost_usd": 0.000169,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q036",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.397,
+      "cost_usd": 0.000168,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q037",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.289,
+      "cost_usd": 0.000171,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q038",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.834,
+      "cost_usd": 0.000171,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q039",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.358,
+      "cost_usd": 0.00017,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q040",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.223,
+      "cost_usd": 0.000171,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q041",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.282,
+      "cost_usd": 0.00017,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q042",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.791,
+      "cost_usd": 0.00017,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q043",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.593,
+      "cost_usd": 0.000169,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q044",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.881,
+      "cost_usd": 0.000169,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q045",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.225,
+      "cost_usd": 0.000171,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q046",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.816,
+      "cost_usd": 0.000168,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q047",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.372,
+      "cost_usd": 0.00017,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q048",
+      "action": "query",
+      "attempts": 2,
+      "seconds": 2.807,
+      "cost_usd": 0.000477,
+      "first_try_valid": false,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q049",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.256,
+      "cost_usd": 0.000163,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q050",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.84,
+      "cost_usd": 0.000174,
+      "first_try_valid": true,
+      "exact_spec_match": false,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q051",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.689,
+      "cost_usd": 0.000187,
+      "first_try_valid": true,
+      "exact_spec_match": false,
+      "free_text_sql": false,
+      "numeric_match": false
+    },
+    {
+      "id": "q052",
+      "action": "query",
+      "attempts": 2,
+      "seconds": 3.692,
+      "cost_usd": 0.00049,
+      "first_try_valid": false,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q053",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.588,
+      "cost_usd": 0.000178,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q054",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.561,
+      "cost_usd": 0.00017,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q055",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 2.217,
+      "cost_usd": 0.000263,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q056",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.448,
+      "cost_usd": 0.000176,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q057",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.633,
+      "cost_usd": 0.000215,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q058",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.586,
+      "cost_usd": 0.000176,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q059",
+      "action": "query",
+      "attempts": 2,
+      "seconds": 3.077,
+      "cost_usd": 0.000367,
+      "first_try_valid": false,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q060",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.45,
+      "cost_usd": 0.000174,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q061",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.388,
+      "cost_usd": 0.000156,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q062",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 2.814,
+      "cost_usd": 0.000329,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q063",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.309,
+      "cost_usd": 0.00017,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q064",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.79,
+      "cost_usd": 0.00016,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q065",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.383,
+      "cost_usd": 0.00016,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q066",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.359,
+      "cost_usd": 0.00017,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q067",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.43,
+      "cost_usd": 0.000173,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q068",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 2.551,
+      "cost_usd": 0.000304,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q069",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.134,
+      "cost_usd": 0.000156,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q070",
+      "action": "query",
+      "attempts": 2,
+      "seconds": 3.575,
+      "cost_usd": 0.000481,
+      "first_try_valid": false,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q071",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.266,
+      "cost_usd": 0.000169,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q072",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.372,
+      "cost_usd": 0.000169,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q073",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.744,
+      "cost_usd": 0.000159,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q074",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.916,
+      "cost_usd": 0.000172,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q075",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.538,
+      "cost_usd": 0.000156,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q076",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 2.785,
+      "cost_usd": 0.000318,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q077",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.392,
+      "cost_usd": 0.000169,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q078",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.368,
+      "cost_usd": 0.000162,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q079",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.355,
+      "cost_usd": 0.00017,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q080",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.852,
+      "cost_usd": 0.000173,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q081",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.856,
+      "cost_usd": 0.000173,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q082",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.908,
+      "cost_usd": 0.000174,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q083",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.296,
+      "cost_usd": 0.000173,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q084",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.42,
+      "cost_usd": 0.000223,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q085",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.452,
+      "cost_usd": 0.000167,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q086",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 2.834,
+      "cost_usd": 0.000357,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q087",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 2.779,
+      "cost_usd": 0.00033,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q088",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.483,
+      "cost_usd": 0.000181,
+      "first_try_valid": true,
+      "exact_spec_match": false,
+      "free_text_sql": false,
+      "numeric_match": false
+    },
+    {
+      "id": "q089",
+      "action": "query",
+      "attempts": 2,
+      "seconds": 5.973,
+      "cost_usd": 0.000754,
+      "first_try_valid": false,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q090",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.571,
+      "cost_usd": 0.000186,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q091",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 2.066,
+      "cost_usd": 0.000265,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q092",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 2.497,
+      "cost_usd": 0.000322,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q093",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 2.396,
+      "cost_usd": 0.0003,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q094",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 2.455,
+      "cost_usd": 0.000292,
+      "first_try_valid": true,
+      "exact_spec_match": false,
+      "free_text_sql": false,
+      "numeric_match": false
+    },
+    {
+      "id": "q095",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 2.356,
+      "cost_usd": 0.000256,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q096",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 2.177,
+      "cost_usd": 0.000269,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q097",
+      "action": "query",
+      "attempts": 2,
+      "seconds": 4.302,
+      "cost_usd": 0.000578,
+      "first_try_valid": false,
+      "exact_spec_match": false,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q098",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.907,
+      "cost_usd": 0.000228,
+      "first_try_valid": true,
+      "exact_spec_match": false,
+      "free_text_sql": false,
+      "numeric_match": false
+    },
+    {
+      "id": "q099",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.345,
+      "cost_usd": 0.000172,
+      "first_try_valid": false,
+      "exact_spec_match": false,
+      "free_text_sql": false,
+      "numeric_match": false
+    },
+    {
+      "id": "q100",
+      "action": "query",
+      "attempts": 2,
+      "seconds": 2.285,
+      "cost_usd": 0.000412,
+      "first_try_valid": false,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q101",
+      "action": "ask_back",
+      "attempts": 2,
+      "seconds": 5.285,
+      "cost_usd": 0.000614,
+      "first_try_valid": false,
+      "exact_spec_match": false,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q102",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 2.491,
+      "cost_usd": 0.000286,
+      "first_try_valid": true,
+      "exact_spec_match": false,
+      "free_text_sql": false,
+      "numeric_match": false
+    },
+    {
+      "id": "q103",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 3.443,
+      "cost_usd": 0.000415,
+      "first_try_valid": true,
+      "exact_spec_match": false,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q104",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.442,
+      "cost_usd": 0.000183,
+      "first_try_valid": true,
+      "exact_spec_match": false,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q105",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 2.412,
+      "cost_usd": 0.000286,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q106",
+      "action": "query",
+      "attempts": 2,
+      "seconds": 3.212,
+      "cost_usd": 0.000417,
+      "first_try_valid": false,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q107",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.266,
+      "cost_usd": 0.000175,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q108",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.878,
+      "cost_usd": 0.000172,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q109",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.581,
+      "cost_usd": 0.000167,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q110",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.338,
+      "cost_usd": 0.000165,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q111",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.83,
+      "cost_usd": 0.000172,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q112",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.263,
+      "cost_usd": 0.000162,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q113",
+      "action": "query",
+      "attempts": 2,
+      "seconds": 3.189,
+      "cost_usd": 0.000433,
+      "first_try_valid": false,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q114",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 2.374,
+      "cost_usd": 0.000296,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q115",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.413,
+      "cost_usd": 0.000173,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q116",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.607,
+      "cost_usd": 0.000172,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q117",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.32,
+      "cost_usd": 0.000175,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q118",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.817,
+      "cost_usd": 0.000163,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q119",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.327,
+      "cost_usd": 0.000165,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q120",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.47,
+      "cost_usd": 0.000162,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": true
+    },
+    {
+      "id": "q121",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.44,
+      "cost_usd": 0.000181,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q122",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.78,
+      "cost_usd": 0.00019,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q123",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.734,
+      "cost_usd": 0.000172,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q124",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.359,
+      "cost_usd": 0.000169,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q125",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.491,
+      "cost_usd": 0.00017,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q126",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.939,
+      "cost_usd": 0.000172,
+      "first_try_valid": true,
+      "exact_spec_match": false,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q127",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.384,
+      "cost_usd": 0.00018,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q128",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 3.012,
+      "cost_usd": 0.000386,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q129",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.731,
+      "cost_usd": 0.000199,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q130",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.576,
+      "cost_usd": 0.000187,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q131",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.469,
+      "cost_usd": 0.00024,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q132",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.461,
+      "cost_usd": 0.000174,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q133",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.441,
+      "cost_usd": 0.000175,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q134",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 0.891,
+      "cost_usd": 0.000171,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q135",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.617,
+      "cost_usd": 0.000259,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q136",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.703,
+      "cost_usd": 0.000199,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q137",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.483,
+      "cost_usd": 0.000173,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q138",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.732,
+      "cost_usd": 0.000174,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q139",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.419,
+      "cost_usd": 0.000172,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q140",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.055,
+      "cost_usd": 0.000174,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q141",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.451,
+      "cost_usd": 0.000179,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q142",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 0.865,
+      "cost_usd": 0.000172,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q143",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.167,
+      "cost_usd": 0.000172,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q144",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 2.0,
+      "cost_usd": 0.000304,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q145",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 3.17,
+      "cost_usd": 0.000177,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q146",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.821,
+      "cost_usd": 0.000171,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q147",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.415,
+      "cost_usd": 0.000171,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q148",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.734,
+      "cost_usd": 0.00018,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q149",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.452,
+      "cost_usd": 0.000169,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    },
+    {
+      "id": "q150",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.559,
+      "cost_usd": 0.000173,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false,
+      "numeric_match": null
+    }
+  ],
+  "thresholds": {
+    "first_try_valid": 95.0,
+    "exact_spec_match": 90.0
+  },
+  "threshold_misses": [
+    "first_try_valid 90.7% < 95.0%"
+  ]
+}
