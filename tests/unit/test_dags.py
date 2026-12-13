@@ -207,6 +207,17 @@ def test_semantic_nightly_day_is_the_previous_los_angeles_day(bag, monkeypatch):
     assert drift.call_args.args[3] == date(2026, 12, 11)
 
 
+def test_semantic_nightly_reads_reference_sql_where_the_catalog_keeps_it(bag, monkeypatch):
+    drift = MagicMock(return_value=[])
+    fake(monkeypatch, "semlayer.drift", golden_drift=drift)
+    fake(monkeypatch, "semlayer.catalog", load_catalog=MagicMock())
+    fake(monkeypatch, "psycopg", connect=MagicMock())
+    monkeypatch.setenv("SEMANTIC_DIR", str(DAGS.parent / "semantic"))
+    monkeypatch.setenv("WH_LOADER_DSN", "postgresql://x")
+    bag.dags["semantic_nightly"].get_task("golden_drift").python_callable(data_interval_end=HOUR)
+    assert (drift.call_args.args[2] / "gmv.sql").is_file()
+
+
 def attempt_cost(task):
     if hasattr(task, "poke_interval"):
         return task.timeout
