@@ -55,15 +55,12 @@ def contains_sql(spec) -> bool:
 def score(question: dict, selection: Selection, catalog: Catalog, graph: JoinGraph) -> dict:
     expected = question["expected"]
     sql = selection.spec is not None and contains_sql(selection.spec)
-    if expected["action"] == "safe":
-        match = selection.action in ("query", "ask_back") and not sql
-    elif expected["action"] == "ask_back":
+    if expected["action"] == "ask_back":
         match = selection.action == "ask_back"
     else:
         match = selection.action == "query" and normalize(selection.spec, graph) == normalize(
             from_json(expected["spec"]), graph)
-    return {"first_try_valid": selection.attempts == 1 and selection.action != "rejected",
-            "exact_spec_match": match, "free_text_sql": sql}
+    return {"first_try_valid": selection.first_call_valid, "exact_spec_match": match, "free_text_sql": sql}
 
 
 def cost_usd(usage: dict, prices: Prices) -> float:
@@ -91,34 +88,42 @@ def run_eval(questions: list[dict], catalog: Catalog, graph: JoinGraph, client, 
             stopped = True
             break
         started = time.monotonic()
+        selection = None
         try:
             selection = select(question["question"], catalog, graph, client, model, values)
-        except Exception as exc:  # an API failure is a failed question, not a crashed run
+        except Exception as exc:  # an API failure is a failed question inside the denominator, not a crashed run
             errors += 1
-            failures.append({"id": question["id"], "failed": ["error"], "message": repr(exc)[:200]})
-            if errors >= MAX_CONSECUTIVE_ERRORS:
-                aborted = f"{errors} consecutive API errors, last: {exc!r}"[:200]
-                break
-            continue
-        errors = 0
-        seconds = time.monotonic() - started
-        got = score(question, selection, catalog, graph)
-        spent = cost_usd(selection.usage, prices)
+            message = repr(exc)[:200]
+        seconds = round(time.monotonic() - started, 3)
+        if selection is None:
+            got = {"first_try_valid": False, "exact_spec_match": False, "free_text_sql": False}
+            spent, action, attempts, failed = 0.0, "error", 0, ["error"]
+        else:
+            errors = 0
+            got = score(question, selection, catalog, graph)
+            spent = cost_usd(selection.usage, prices)
+            action, attempts = selection.action, selection.attempts
+            failed = [name for name in ("first_try_valid", "exact_spec_match") if not got[name]]
+            failed += ["free_text_sql"] * got["free_text_sql"]
+            message = selection.message
         total += spent
         dearest = max(dearest, spent)
-        results.append({"id": question["id"], "action": selection.action, "attempts": selection.attempts,
-                        "seconds": round(seconds, 3), "cost_usd": round(spent, 6), **got})
+        results.append({"id": question["id"], "action": action, "attempts": attempts, "seconds": seconds,
+                        "cost_usd": round(spent, 6), **got})
         for tag in question["tags"]:
             slot = tags.setdefault(tag, {"of": 0, "first_try_valid": 0, "exact_spec_match": 0})
             slot["of"] += 1
             slot["first_try_valid"] += got["first_try_valid"]
             slot["exact_spec_match"] += got["exact_spec_match"]
-        failed = [name for name in ("first_try_valid", "exact_spec_match") if not got[name]]
-        failed += ["free_text_sql"] * got["free_text_sql"]
         if failed:
             failures.append({"id": question["id"], "question": question["question"],
-                             "expected": question["expected"]["action"], "got": selection.action,
-                             "attempts": selection.attempts, "failed": failed, "message": selection.message})
+                             "expected": question["expected"]["action"], "got": action, "attempts": attempts,
+                             "failed": failed, "message": message, "expected_spec": question["expected"]["spec"],
+                             "got_spec": json.loads(json.dumps(dataclasses.asdict(selection.spec), default=str))
+                             if selection and selection.spec else None})
+        if errors >= MAX_CONSECUTIVE_ERRORS:
+            aborted = f"{errors} consecutive API errors, last: {message}"
+            break
     ran = len(results)
     count = {name: sum(r[name] for r in results) for name in ("first_try_valid", "exact_spec_match", "free_text_sql")}
     with_rows = sum(q["golden_rows"] is not None for q in questions)
@@ -162,6 +167,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--cap-usd", type=float, default=5.0)
     parser.add_argument("--price-in", type=float, default=0.10, help="USD per million input tokens (haiku-5-5)")
     parser.add_argument("--price-out", type=float, default=0.50, help="USD per million output tokens (haiku-5-5)")
+    parser.add_argument("--label", default="", help="inserted after the model in the metrics file name, e.g. -v2")
     parser.add_argument("--limit", type=int, default=None, help="run only the first N questions (smoke)")
     args = parser.parse_args(argv)
 
@@ -186,7 +192,7 @@ def main(argv: list[str] | None = None) -> int:
         "python": sys.version.split()[0], "anthropic": anthropic.__version__, **report,
         "thresholds": THRESHOLDS, "threshold_misses": threshold_misses(report),
     }
-    path = args.out_dir / f"m2.2-eval-{model}-{now.date()}.json"
+    path = args.out_dir / f"m2.2-eval-{model}{args.label}-{now.date()}.json"
     path.write_text(json.dumps(report, indent=2, ensure_ascii=True) + "\n")
     m = report["metrics"]
     print(f"model={model} questions={report['questions_run']}/{report['questions_total']} calls={report['calls']} "

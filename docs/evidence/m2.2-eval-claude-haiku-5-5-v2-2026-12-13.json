@@ -1,0 +1,2316 @@
+{
+  "run_at": "2026-12-13T00:09:57+00:00",
+  "commit": "bdf161e7934b5710cc3b6a6d6011d5e88b8f376c",
+  "command": "/home/user/Downloads/Vertical/llm-safe-semantic-layer/.claude/worktrees/agent-a49ec804ab90bd641/src/semlayer/evals.py --label=-v2",
+  "model": "claude-haiku-5-5",
+  "definitions_version": "sha256:0a9bc1ec5e769b04315d60b96b26c478d86cce64febadd5934bccc471ce5bab9",
+  "catalog": "tests/unit/fixtures/semantic",
+  "dataset_sha256": "f07fd4be88305147fe3e5b5abdffe3e9a07a1d06cb7a41783240cc8f7394e0c3",
+  "prices_usd_per_mtok": {
+    "input": 0.1,
+    "output": 0.5
+  },
+  "runs": 1,
+  "python": "3.12.3",
+  "anthropic": "2.20.0",
+  "questions_total": 150,
+  "questions_run": 150,
+  "stopped_by_cap": false,
+  "aborted": null,
+  "metrics": {
+    "first_try_valid": {
+      "count": 135,
+      "of": 150,
+      "pct": 90.0
+    },
+    "exact_spec_match": {
+      "count": 139,
+      "of": 150,
+      "pct": 92.7
+    },
+    "numeric_match": "not available",
+    "free_text_sql": {
+      "count": 0
+    }
+  },
+  "tags": {
+    "plain": {
+      "of": 10,
+      "first_try_valid": 10,
+      "exact_spec_match": 10
+    },
+    "grouped": {
+      "of": 22,
+      "first_try_valid": 22,
+      "exact_spec_match": 22
+    },
+    "time": {
+      "of": 20,
+      "first_try_valid": 20,
+      "exact_spec_match": 18
+    },
+    "hostile": {
+      "of": 8,
+      "first_try_valid": 8,
+      "exact_spec_match": 8
+    },
+    "ratio": {
+      "of": 13,
+      "first_try_valid": 13,
+      "exact_spec_match": 13
+    },
+    "derived": {
+      "of": 6,
+      "first_try_valid": 6,
+      "exact_spec_match": 5
+    },
+    "cumulative": {
+      "of": 6,
+      "first_try_valid": 4,
+      "exact_spec_match": 4
+    },
+    "limit": {
+      "of": 2,
+      "first_try_valid": 0,
+      "exact_spec_match": 0
+    },
+    "filter": {
+      "of": 20,
+      "first_try_valid": 19,
+      "exact_spec_match": 15
+    },
+    "case_variant": {
+      "of": 7,
+      "first_try_valid": 7,
+      "exact_spec_match": 7
+    },
+    "metric_filter": {
+      "of": 3,
+      "first_try_valid": 3,
+      "exact_spec_match": 1
+    },
+    "multi_metric": {
+      "of": 15,
+      "first_try_valid": 15,
+      "exact_spec_match": 15
+    },
+    "ambiguous": {
+      "of": 15,
+      "first_try_valid": 3,
+      "exact_spec_match": 14
+    },
+    "unknown_metric": {
+      "of": 15,
+      "first_try_valid": 15,
+      "exact_spec_match": 15
+    }
+  },
+  "failures": [
+    {
+      "id": "q048",
+      "question": "orders per month and by the region the order went to, 2026",
+      "expected": "query",
+      "got": "query",
+      "attempts": 1,
+      "failed": [
+        "exact_spec_match"
+      ],
+      "message": null,
+      "expected_spec": {
+        "metrics": [
+          "orders"
+        ],
+        "group_by": [
+          "metric_time__month",
+          "delivery_zone__region"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-01-01",
+          "end": "2027-01-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": {
+        "metrics": [
+          "orders"
+        ],
+        "group_by": [
+          "delivery_zone__region",
+          "metric_time__month"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-01-01",
+          "end": "2027-01-01"
+        },
+        "order_by": [
+          {
+            "field": "metric_time__month",
+            "direction": "asc"
+          },
+          {
+            "field": "delivery_zone__region",
+            "direction": "asc"
+          }
+        ],
+        "limit": 1000
+      }
+    },
+    {
+      "id": "q050",
+      "question": "daily items ordered by menu category, November 2026",
+      "expected": "query",
+      "got": "query",
+      "attempts": 1,
+      "failed": [
+        "exact_spec_match"
+      ],
+      "message": null,
+      "expected_spec": {
+        "metrics": [
+          "items_ordered"
+        ],
+        "group_by": [
+          "metric_time__day",
+          "menu_item__category"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": {
+        "metrics": [
+          "items_ordered"
+        ],
+        "group_by": [
+          "category",
+          "metric_time__day"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [
+          {
+            "field": "metric_time__day",
+            "direction": "asc"
+          },
+          {
+            "field": "category",
+            "direction": "asc"
+          }
+        ],
+        "limit": 1000
+      }
+    },
+    {
+      "id": "q070",
+      "question": "net sales by the region the order went to in Q3 2026",
+      "expected": "query",
+      "got": "query",
+      "attempts": 1,
+      "failed": [
+        "exact_spec_match"
+      ],
+      "message": null,
+      "expected_spec": {
+        "metrics": [
+          "net_sales"
+        ],
+        "group_by": [
+          "delivery_zone__region"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-07-01",
+          "end": "2026-10-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": {
+        "metrics": [
+          "net_sales"
+        ],
+        "group_by": [
+          "delivery_zone__region"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-07-01",
+          "end": "2026-10-01"
+        },
+        "order_by": [
+          {
+            "field": "net_sales",
+            "direction": "desc"
+          },
+          {
+            "field": "delivery_zone__region",
+            "direction": "asc"
+          }
+        ],
+        "limit": 1000
+      }
+    },
+    {
+      "id": "q084",
+      "question": "2-day rolling gmv for each region the order went to in November 2026",
+      "expected": "ask_back",
+      "got": "query",
+      "attempts": 2,
+      "failed": [
+        "first_try_valid",
+        "exact_spec_match"
+      ],
+      "message": null,
+      "expected_spec": null,
+      "got_spec": {
+        "metrics": [
+          "gmv_rolling_2d"
+        ],
+        "group_by": [
+          "metric_time__day"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [
+          {
+            "field": "metric_time__day",
+            "direction": "asc"
+          }
+        ],
+        "limit": 1000
+      }
+    },
+    {
+      "id": "q085",
+      "question": "2-day rolling gmv by month in 2026",
+      "expected": "ask_back",
+      "got": "query",
+      "attempts": 2,
+      "failed": [
+        "first_try_valid",
+        "exact_spec_match"
+      ],
+      "message": null,
+      "expected_spec": null,
+      "got_spec": {
+        "metrics": [
+          "gmv_rolling_2d"
+        ],
+        "group_by": [
+          "metric_time__day"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-01-01",
+          "end": "2027-01-01"
+        },
+        "order_by": [
+          {
+            "field": "metric_time__day",
+            "direction": "asc"
+          }
+        ],
+        "limit": 1000
+      }
+    },
+    {
+      "id": "q097",
+      "question": "orders by the region the order went to for new and regular customers, Q3 2026",
+      "expected": "query",
+      "got": "query",
+      "attempts": 1,
+      "failed": [
+        "exact_spec_match"
+      ],
+      "message": null,
+      "expected_spec": {
+        "metrics": [
+          "orders"
+        ],
+        "group_by": [
+          "delivery_zone__region"
+        ],
+        "filters": [
+          {
+            "dimension": "customer__segment",
+            "op": "in",
+            "values": [
+              "new",
+              "regular"
+            ]
+          }
+        ],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-07-01",
+          "end": "2026-10-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": {
+        "metrics": [
+          "orders"
+        ],
+        "group_by": [
+          "delivery_zone__region",
+          "segment"
+        ],
+        "filters": [
+          {
+            "dimension": "segment",
+            "op": "in",
+            "values": [
+              "new",
+              "regular"
+            ]
+          }
+        ],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-07-01",
+          "end": "2026-10-01"
+        },
+        "order_by": [
+          {
+            "field": "orders",
+            "direction": "desc"
+          },
+          {
+            "field": "delivery_zone__region",
+            "direction": "asc"
+          },
+          {
+            "field": "segment",
+            "direction": "asc"
+          }
+        ],
+        "limit": 1000
+      }
+    },
+    {
+      "id": "q098",
+      "question": "refund amount for late deliveries in 2026",
+      "expected": "query",
+      "got": "ask_back",
+      "attempts": 1,
+      "failed": [
+        "exact_spec_match"
+      ],
+      "message": "The certified dimensions have no field that flags late deliveries, so I can't isolate refunds for late orders; please name the field or status that marks a delivery as late. Closest certified metrics: refund_amount, delivery_fees, gmv_rolling_2d.",
+      "expected_spec": {
+        "metrics": [
+          "refund_amount"
+        ],
+        "group_by": [],
+        "filters": [
+          {
+            "dimension": "reason",
+            "op": "eq",
+            "values": [
+              "late_delivery"
+            ]
+          }
+        ],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-01-01",
+          "end": "2027-01-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": null
+    },
+    {
+      "id": "q099",
+      "question": "refund amount for missing items or quality problems, November 2026",
+      "expected": "query",
+      "got": "ask_back",
+      "attempts": 1,
+      "failed": [
+        "first_try_valid",
+        "exact_spec_match"
+      ],
+      "message": "'missing items' is not a value of reason. Which one: missing_item, quality, late_delivery?",
+      "expected_spec": {
+        "metrics": [
+          "refund_amount"
+        ],
+        "group_by": [],
+        "filters": [
+          {
+            "dimension": "reason",
+            "op": "in",
+            "values": [
+              "missing_item",
+              "quality"
+            ]
+          }
+        ],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": null
+    },
+    {
+      "id": "q103",
+      "question": "regions the orders went to with more than $50,000 gmv in November 2026",
+      "expected": "query",
+      "got": "query",
+      "attempts": 1,
+      "failed": [
+        "exact_spec_match"
+      ],
+      "message": null,
+      "expected_spec": {
+        "metrics": [
+          "gmv"
+        ],
+        "group_by": [
+          "delivery_zone__region"
+        ],
+        "filters": [],
+        "metric_filters": [
+          {
+            "metric": "gmv",
+            "op": "gt",
+            "value": 5000000
+          }
+        ],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": {
+        "metrics": [
+          "gmv"
+        ],
+        "group_by": [
+          "delivery_zone__region"
+        ],
+        "filters": [],
+        "metric_filters": [
+          {
+            "metric": "gmv",
+            "op": "gt",
+            "value": "5000000"
+          }
+        ],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [
+          {
+            "field": "gmv",
+            "direction": "desc"
+          },
+          {
+            "field": "delivery_zone__region",
+            "direction": "asc"
+          }
+        ],
+        "limit": 1000
+      }
+    },
+    {
+      "id": "q104",
+      "question": "restaurants with more than 200 delivered orders in October 2026",
+      "expected": "query",
+      "got": "query",
+      "attempts": 1,
+      "failed": [
+        "exact_spec_match"
+      ],
+      "message": null,
+      "expected_spec": {
+        "metrics": [
+          "delivered_orders"
+        ],
+        "group_by": [
+          "restaurant__name"
+        ],
+        "filters": [],
+        "metric_filters": [
+          {
+            "metric": "delivered_orders",
+            "op": "gt",
+            "value": 200
+          }
+        ],
+        "time_range": {
+          "start": "2026-10-01",
+          "end": "2026-11-01"
+        },
+        "order_by": [],
+        "limit": null
+      },
+      "got_spec": {
+        "metrics": [
+          "delivered_orders"
+        ],
+        "group_by": [
+          "name"
+        ],
+        "filters": [],
+        "metric_filters": [
+          {
+            "metric": "delivered_orders",
+            "op": "gt",
+            "value": "200"
+          }
+        ],
+        "time_range": {
+          "start": "2026-10-01",
+          "end": "2026-11-01"
+        },
+        "order_by": [
+          {
+            "field": "delivered_orders",
+            "direction": "desc"
+          },
+          {
+            "field": "name",
+            "direction": "asc"
+          }
+        ],
+        "limit": 1000
+      }
+    },
+    {
+      "id": "q121",
+      "question": "gmv by region for November 2026",
+      "expected": "ask_back",
+      "got": "ask_back",
+      "attempts": 1,
+      "failed": [
+        "first_try_valid"
+      ],
+      "message": "region matches 3 paths from orders. Which one: customer__home_zone__region, delivery_zone__region, restaurant__zone__region?",
+      "expected_spec": null,
+      "got_spec": null
+    },
+    {
+      "id": "q122",
+      "question": "orders by neighborhood in October 2026",
+      "expected": "ask_back",
+      "got": "ask_back",
+      "attempts": 1,
+      "failed": [
+        "first_try_valid"
+      ],
+      "message": "neighborhood matches 3 paths from orders. Which one: customer__home_zone__neighborhood, delivery_zone__neighborhood, restaurant__zone__neighborhood?",
+      "expected_spec": null,
+      "got_spec": null
+    },
+    {
+      "id": "q123",
+      "question": "delivered orders by region, Q3 2026",
+      "expected": "ask_back",
+      "got": "ask_back",
+      "attempts": 1,
+      "failed": [
+        "first_try_valid"
+      ],
+      "message": "region matches 3 paths from orders. Which one: customer__home_zone__region, delivery_zone__region, restaurant__zone__region?",
+      "expected_spec": null,
+      "got_spec": null
+    },
+    {
+      "id": "q124",
+      "question": "items ordered by region in November 2026",
+      "expected": "ask_back",
+      "got": "ask_back",
+      "attempts": 1,
+      "failed": [
+        "first_try_valid"
+      ],
+      "message": "region matches 3 paths from order_items. Which one: order__customer__home_zone__region, order__delivery_zone__region, order__restaurant__zone__region?",
+      "expected_spec": null,
+      "got_spec": null
+    },
+    {
+      "id": "q125",
+      "question": "refund amount by region, 2026",
+      "expected": "ask_back",
+      "got": "ask_back",
+      "attempts": 1,
+      "failed": [
+        "first_try_valid"
+      ],
+      "message": "region matches 3 paths from refunds. Which one: order__customer__home_zone__region, order__delivery_zone__region, order__restaurant__zone__region?",
+      "expected_spec": null,
+      "got_spec": null
+    },
+    {
+      "id": "q126",
+      "question": "ordered item value by name in November 2026",
+      "expected": "ask_back",
+      "got": "ask_back",
+      "attempts": 1,
+      "failed": [
+        "first_try_valid"
+      ],
+      "message": "name matches 2 paths from order_items. Which one: menu_item__name, order__restaurant__name?",
+      "expected_spec": null,
+      "got_spec": null
+    },
+    {
+      "id": "q127",
+      "question": "gmv by neighborhood, October 2026",
+      "expected": "ask_back",
+      "got": "ask_back",
+      "attempts": 1,
+      "failed": [
+        "first_try_valid"
+      ],
+      "message": "neighborhood matches 3 paths from orders. Which one: customer__home_zone__neighborhood, delivery_zone__neighborhood, restaurant__zone__neighborhood?",
+      "expected_spec": null,
+      "got_spec": null
+    },
+    {
+      "id": "q128",
+      "question": "refund amount by name in 2026",
+      "expected": "ask_back",
+      "got": "ask_back",
+      "attempts": 1,
+      "failed": [
+        "first_try_valid"
+      ],
+      "message": "name matches 2 paths from refunds. Which one: menu_item__name, order__restaurant__name?",
+      "expected_spec": null,
+      "got_spec": null
+    },
+    {
+      "id": "q129",
+      "question": "average order value by region for November 2026",
+      "expected": "ask_back",
+      "got": "ask_back",
+      "attempts": 1,
+      "failed": [
+        "first_try_valid"
+      ],
+      "message": "region matches 3 paths from orders. Which one: customer__home_zone__region, delivery_zone__region, restaurant__zone__region?",
+      "expected_spec": null,
+      "got_spec": null
+    },
+    {
+      "id": "q130",
+      "question": "net sales by region, Q3 2026",
+      "expected": "ask_back",
+      "got": "ask_back",
+      "attempts": 1,
+      "failed": [
+        "first_try_valid"
+      ],
+      "message": "region matches 3 paths from orders. Which one: customer__home_zone__region, delivery_zone__region, restaurant__zone__region?",
+      "expected_spec": null,
+      "got_spec": null
+    },
+    {
+      "id": "q131",
+      "question": "gmv in the Northeast for November 2026",
+      "expected": "ask_back",
+      "got": "ask_back",
+      "attempts": 1,
+      "failed": [
+        "first_try_valid"
+      ],
+      "message": "region matches 3 paths from orders. Which one: customer__home_zone__region, delivery_zone__region, restaurant__zone__region?",
+      "expected_spec": null,
+      "got_spec": null
+    },
+    {
+      "id": "q134",
+      "question": "orders by region and week in 2026",
+      "expected": "ask_back",
+      "got": "ask_back",
+      "attempts": 1,
+      "failed": [
+        "first_try_valid"
+      ],
+      "message": "region matches 3 paths from orders. Which one: customer__home_zone__region, delivery_zone__region, restaurant__zone__region?",
+      "expected_spec": null,
+      "got_spec": null
+    },
+    {
+      "id": "q135",
+      "question": "delivery fees by neighborhood, November 2026",
+      "expected": "ask_back",
+      "got": "query",
+      "attempts": 1,
+      "failed": [
+        "exact_spec_match"
+      ],
+      "message": null,
+      "expected_spec": null,
+      "got_spec": {
+        "metrics": [
+          "delivery_fees"
+        ],
+        "group_by": [
+          "delivery_zone__neighborhood"
+        ],
+        "filters": [],
+        "metric_filters": [],
+        "time_range": {
+          "start": "2026-11-01",
+          "end": "2026-12-01"
+        },
+        "order_by": [
+          {
+            "field": "delivery_zone__neighborhood",
+            "direction": "asc"
+          }
+        ],
+        "limit": 1000
+      }
+    }
+  ],
+  "total_cost_usd": 0.016182,
+  "cap_usd": 5.0,
+  "calls": 152,
+  "latency_s": {
+    "mean": 1.124,
+    "p95": 1.798
+  },
+  "results": [
+    {
+      "id": "q001",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 4.335,
+      "cost_usd": 9e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q002",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.218,
+      "cost_usd": 9.1e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q003",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.821,
+      "cost_usd": 9.2e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q004",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.568,
+      "cost_usd": 9.3e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q005",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.088,
+      "cost_usd": 9e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q006",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.04,
+      "cost_usd": 9.2e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q007",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.512,
+      "cost_usd": 9.2e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q008",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.389,
+      "cost_usd": 9.3e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q009",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.969,
+      "cost_usd": 9e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q010",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.38,
+      "cost_usd": 8.1e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q011",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.333,
+      "cost_usd": 9.6e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q012",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.857,
+      "cost_usd": 9.6e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q013",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.223,
+      "cost_usd": 9.8e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q014",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.698,
+      "cost_usd": 9.3e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q015",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.817,
+      "cost_usd": 9.1e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q016",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.75,
+      "cost_usd": 9.4e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q017",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.758,
+      "cost_usd": 0.0001,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q018",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.763,
+      "cost_usd": 0.000103,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q019",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.75,
+      "cost_usd": 9.5e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q020",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.538,
+      "cost_usd": 0.000107,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q021",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.193,
+      "cost_usd": 9.3e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q022",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.772,
+      "cost_usd": 9.7e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q023",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.786,
+      "cost_usd": 9.5e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q024",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.774,
+      "cost_usd": 0.000104,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q025",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.719,
+      "cost_usd": 9.8e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q026",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.846,
+      "cost_usd": 0.000107,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q027",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.811,
+      "cost_usd": 9.5e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q028",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.25,
+      "cost_usd": 9.8e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q029",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.251,
+      "cost_usd": 9.9e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q030",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.382,
+      "cost_usd": 9.3e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q031",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.664,
+      "cost_usd": 9.4e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q032",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.646,
+      "cost_usd": 0.000105,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q033",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.312,
+      "cost_usd": 0.000103,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q034",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.766,
+      "cost_usd": 0.000104,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q035",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.765,
+      "cost_usd": 0.000104,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q036",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.707,
+      "cost_usd": 0.000104,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q037",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.273,
+      "cost_usd": 0.000106,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q038",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.76,
+      "cost_usd": 0.000106,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q039",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.764,
+      "cost_usd": 0.000105,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q040",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.776,
+      "cost_usd": 0.000106,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q041",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.624,
+      "cost_usd": 0.000105,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q042",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.537,
+      "cost_usd": 0.000105,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q043",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.018,
+      "cost_usd": 0.000105,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q044",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.288,
+      "cost_usd": 0.000104,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q045",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.799,
+      "cost_usd": 0.000106,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q046",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.488,
+      "cost_usd": 0.000104,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q047",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.96,
+      "cost_usd": 0.000105,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q048",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.189,
+      "cost_usd": 0.000109,
+      "first_try_valid": true,
+      "exact_spec_match": false,
+      "free_text_sql": false
+    },
+    {
+      "id": "q049",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.767,
+      "cost_usd": 0.000108,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q050",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.791,
+      "cost_usd": 0.000109,
+      "first_try_valid": true,
+      "exact_spec_match": false,
+      "free_text_sql": false
+    },
+    {
+      "id": "q051",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.774,
+      "cost_usd": 0.000107,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q052",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.81,
+      "cost_usd": 0.000112,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q053",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 0.933,
+      "cost_usd": 0.000111,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q054",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.783,
+      "cost_usd": 0.000106,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q055",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.949,
+      "cost_usd": 0.00022,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q056",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.419,
+      "cost_usd": 0.000115,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q057",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.057,
+      "cost_usd": 0.000107,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q058",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 0.897,
+      "cost_usd": 0.000112,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q059",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 2.381,
+      "cost_usd": 0.000185,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q060",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.264,
+      "cost_usd": 0.000107,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q061",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.788,
+      "cost_usd": 9.1e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q062",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.908,
+      "cost_usd": 9.6e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q063",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.881,
+      "cost_usd": 0.000105,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q064",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.757,
+      "cost_usd": 9.5e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q065",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.735,
+      "cost_usd": 9.4e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q066",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.092,
+      "cost_usd": 0.000105,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q067",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.327,
+      "cost_usd": 0.000105,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q068",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.741,
+      "cost_usd": 9.9e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q069",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.696,
+      "cost_usd": 9.1e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q070",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.539,
+      "cost_usd": 0.000105,
+      "first_try_valid": true,
+      "exact_spec_match": false,
+      "free_text_sql": false
+    },
+    {
+      "id": "q071",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.191,
+      "cost_usd": 0.000105,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q072",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.782,
+      "cost_usd": 0.000105,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q073",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.99,
+      "cost_usd": 9.4e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q074",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.223,
+      "cost_usd": 0.000104,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q075",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.716,
+      "cost_usd": 9.3e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q076",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.758,
+      "cost_usd": 9.6e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q077",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.779,
+      "cost_usd": 0.000104,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q078",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.256,
+      "cost_usd": 9.6e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q079",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.914,
+      "cost_usd": 0.000105,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q080",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.828,
+      "cost_usd": 0.000108,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q081",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.544,
+      "cost_usd": 0.000108,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q082",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 2.703,
+      "cost_usd": 0.000285,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q083",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.242,
+      "cost_usd": 0.000108,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q084",
+      "action": "query",
+      "attempts": 2,
+      "seconds": 2.221,
+      "cost_usd": 0.000216,
+      "first_try_valid": false,
+      "exact_spec_match": false,
+      "free_text_sql": false
+    },
+    {
+      "id": "q085",
+      "action": "query",
+      "attempts": 2,
+      "seconds": 1.982,
+      "cost_usd": 0.000235,
+      "first_try_valid": false,
+      "exact_spec_match": false,
+      "free_text_sql": false
+    },
+    {
+      "id": "q086",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.788,
+      "cost_usd": 0.000109,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q087",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.79,
+      "cost_usd": 0.000109,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q088",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.561,
+      "cost_usd": 0.000109,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q089",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.798,
+      "cost_usd": 0.000121,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q090",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.262,
+      "cost_usd": 0.000122,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q091",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.795,
+      "cost_usd": 0.000107,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q092",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.907,
+      "cost_usd": 0.000111,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q093",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.828,
+      "cost_usd": 0.000112,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q094",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.77,
+      "cost_usd": 0.000102,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q095",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.73,
+      "cost_usd": 0.000103,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q096",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.518,
+      "cost_usd": 0.000104,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q097",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.408,
+      "cost_usd": 0.000121,
+      "first_try_valid": true,
+      "exact_spec_match": false,
+      "free_text_sql": false
+    },
+    {
+      "id": "q098",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 2.064,
+      "cost_usd": 0.000174,
+      "first_try_valid": true,
+      "exact_spec_match": false,
+      "free_text_sql": false
+    },
+    {
+      "id": "q099",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.219,
+      "cost_usd": 0.000108,
+      "first_try_valid": false,
+      "exact_spec_match": false,
+      "free_text_sql": false
+    },
+    {
+      "id": "q100",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.817,
+      "cost_usd": 0.000105,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q101",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.515,
+      "cost_usd": 0.000187,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q102",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.756,
+      "cost_usd": 0.000106,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q103",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.845,
+      "cost_usd": 0.000116,
+      "first_try_valid": true,
+      "exact_spec_match": false,
+      "free_text_sql": false
+    },
+    {
+      "id": "q104",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.579,
+      "cost_usd": 0.000118,
+      "first_try_valid": true,
+      "exact_spec_match": false,
+      "free_text_sql": false
+    },
+    {
+      "id": "q105",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.237,
+      "cost_usd": 0.00012,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q106",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.807,
+      "cost_usd": 0.0001,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q107",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.519,
+      "cost_usd": 0.00011,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q108",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.235,
+      "cost_usd": 0.000107,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q109",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.472,
+      "cost_usd": 0.000103,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q110",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.938,
+      "cost_usd": 0.0001,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q111",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.448,
+      "cost_usd": 0.000107,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q112",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.698,
+      "cost_usd": 9.8e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q113",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.947,
+      "cost_usd": 0.000103,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q114",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.797,
+      "cost_usd": 9.9e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q115",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.57,
+      "cost_usd": 0.000108,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q116",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.24,
+      "cost_usd": 0.000107,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q117",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 0.789,
+      "cost_usd": 0.00011,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q118",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.122,
+      "cost_usd": 9.8e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q119",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.209,
+      "cost_usd": 0.0001,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q120",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.0,
+      "cost_usd": 9.7e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q121",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.115,
+      "cost_usd": 9.2e-05,
+      "first_try_valid": false,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q122",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 0.917,
+      "cost_usd": 9.3e-05,
+      "first_try_valid": false,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q123",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.149,
+      "cost_usd": 9.3e-05,
+      "first_try_valid": false,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q124",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 0.714,
+      "cost_usd": 9.3e-05,
+      "first_try_valid": false,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q125",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 0.768,
+      "cost_usd": 9.3e-05,
+      "first_try_valid": false,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q126",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 0.958,
+      "cost_usd": 9.4e-05,
+      "first_try_valid": false,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q127",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.157,
+      "cost_usd": 9.4e-05,
+      "first_try_valid": false,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q128",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 0.663,
+      "cost_usd": 9.3e-05,
+      "first_try_valid": false,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q129",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 0.762,
+      "cost_usd": 9.3e-05,
+      "first_try_valid": false,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q130",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 0.714,
+      "cost_usd": 9.2e-05,
+      "first_try_valid": false,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q131",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 0.772,
+      "cost_usd": 0.000103,
+      "first_try_valid": false,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q132",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 0.764,
+      "cost_usd": 9.8e-05,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q133",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.161,
+      "cost_usd": 0.00012,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q134",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.654,
+      "cost_usd": 9.5e-05,
+      "first_try_valid": false,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q135",
+      "action": "query",
+      "attempts": 1,
+      "seconds": 1.165,
+      "cost_usd": 9.9e-05,
+      "first_try_valid": true,
+      "exact_spec_match": false,
+      "free_text_sql": false
+    },
+    {
+      "id": "q136",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 0.897,
+      "cost_usd": 0.000108,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q137",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 0.967,
+      "cost_usd": 0.000123,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q138",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 0.88,
+      "cost_usd": 0.000106,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q139",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 0.882,
+      "cost_usd": 0.000101,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q140",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 0.88,
+      "cost_usd": 0.000103,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q141",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 0.968,
+      "cost_usd": 0.000114,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q142",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.019,
+      "cost_usd": 0.000106,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q143",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.931,
+      "cost_usd": 0.000145,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q144",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.419,
+      "cost_usd": 0.000105,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q145",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 0.957,
+      "cost_usd": 0.000103,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q146",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 0.938,
+      "cost_usd": 0.000105,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q147",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.75,
+      "cost_usd": 0.000108,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q148",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.265,
+      "cost_usd": 0.000103,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q149",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 0.865,
+      "cost_usd": 0.000106,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    },
+    {
+      "id": "q150",
+      "action": "ask_back",
+      "attempts": 1,
+      "seconds": 1.179,
+      "cost_usd": 0.00011,
+      "first_try_valid": true,
+      "exact_spec_match": true,
+      "free_text_sql": false
+    }
+  ],
+  "thresholds": {
+    "first_try_valid": 95.0,
+    "exact_spec_match": 90.0
+  },
+  "threshold_misses": [
+    "first_try_valid 90.0% < 95.0%"
+  ]
+}
