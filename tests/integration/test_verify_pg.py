@@ -12,7 +12,7 @@ from semlayer.drift import golden_drift
 from semlayer.model import Catalog, Compiled, FilterDef, MeasureDef
 from semlayer.ontology.client import refresh
 from semlayer.ontology.convert import ossie_to_drafts
-from semlayer.ontology.verify import verify
+from semlayer.ontology.verify import verify, verify_certified
 
 OSSIE = (Path(__file__).parents[1] / "fixtures" / "ossie" / "foodflow.ossie.yaml").read_text()
 
@@ -265,3 +265,10 @@ def test_key_on_a_column_the_table_lacks_is_rejected_not_a_crash(conn, reference
 
     assert (v.object_kind, v.verdict, v.reason) == ("key", "rejected", "no_constraint")
     assert v.evidence["declared"] == [["fct_order_items_pkey", ["order_id", "line_no"]]]
+
+
+def test_verify_certified_counts_the_human_objects_of_the_catalog(conn, reference):
+    models, _, _ = ossie_to_drafts(OSSIE)
+    zones = {m.name: m for m in models}["zones"]
+    catalog = Catalog({"zones": replace(zones, origin="human")}, {}, "v1")
+    assert verify_certified(conn, catalog, reference).summary["human_added"] == 1

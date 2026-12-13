@@ -1,5 +1,6 @@
 import dataclasses
 import hashlib
+import shutil
 from pathlib import Path
 
 import pytest
@@ -203,3 +204,15 @@ def test_cumulative_reads_a_day_spine():
     sql = compiled({"metrics": ["gmv_rolling_2d"], "group_by": ["metric_time__day"],
                     "time_range": {"start": "2026-12-02", "end": "2026-12-05"}}).sql
     assert "GENERATE_SERIES(CAST(CAST('2026-12-01' AS DATE) AS TIMESTAMP), CAST(CAST('2026-12-04' AS DATE)" in sql
+
+
+def test_catalog_rejects_two_dimensions_with_the_same_name_in_one_model(tmp_path):
+    copy = tmp_path / "semantic"
+    shutil.copytree(FIXTURE, copy)
+    orders = copy / "models" / "orders.yaml"
+    orders.write_text(orders.read_text().replace(
+        "  - {name: status, column: status, type: categorical}\n",
+        "  - {name: status, column: status, type: categorical}\n"
+        "  - {name: placed_at, column: placed_at, type: time, grains: [day]}\n"))
+    with pytest.raises(ValueError, match="orders: duplicate dimension placed_at"):
+        load_catalog(copy)
