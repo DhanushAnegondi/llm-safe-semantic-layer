@@ -1,4 +1,4 @@
-from lib import *
+from lib import CREAM, MINT, MUST, Fig
 
 f = Fig(
     "fig-5-governance",
@@ -37,7 +37,12 @@ rows = [
     ("net_sales", "total", "34600", "27800", "-6800"),
     ("gmv_rolling_2d", "day:2026-12-02", "36800", "30000", "-6800"),
 ]
-fmt = lambda r: f"{r[0]:<19} | {r[1]:<16} | {r[2]:<8} | {r[3]:<6} | {r[4]}".replace(" ", "\u00a0")
+
+
+def fmt(r):
+    return f"{r[0]:<19} | {r[1]:<16} | {r[2]:<8} | {r[3]:<6} | {r[4]}".replace(" ", "\u00a0")
+
+
 f.box(330, 440, 780, 240, MUST, 2)
 f.box(330, 440, 780, 36, "#000", 0)
 f.text(350, 465, fmt(rows[0]), 18, 700, "#fff", "start", True)
