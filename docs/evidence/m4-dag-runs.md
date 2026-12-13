@@ -56,3 +56,16 @@ The three failed runs failed in `obskit` with `AttributeError: 'datetime.timedel
 '_to_microseconds'` (pendulum interval divided by timedelta). M3.1 fixed that in f454245. Every scheduled run since
 02:00 UTC is green. Task states of `scheduled__2026-12-13T04:00`: land_forecast, upsert_weather, dq_gate and obskit
 all success. No rerun diff was captured for `weather_hourly`; its write is an upsert keyed on `hour_utc`.
+
+## Lead notes
+- The lead wrote these four fixes itself, with no builder agent. ponytail-review ran on the diff afterwards: Ship.
+  One nice-to-have was applied: the drafts mount now follows `SEMANTIC_DRAFTS_DIR`
+  (`./data/semantic/drafts:${SEMANTIC_DRAFTS_DIR}`).
+- Fix 65b5bc3 also edits its RED test (8efc86f). With the fix in place, the test still failed with
+  `(None, 3000, None)`. The cause was the test's input, not the fix: the seed sets `placed_date_local` only, and the
+  measure's time column is `placed_at_local`. The edit sets `placed_at_local` on the seeded orders and swaps the
+  hand-written reference SQL for the real `semantic/golden/reference/gmv_rolling_2d.sql`. The assertion (3,000 = 3,000,
+  delta 0, derived by hand from the seed) is unchanged. Mutation check: reading `fetchone()[0]` (the day column)
+  instead of `[-1]` fails the test.
+- RED 6e45ade fails on `TypeError` (the task did not accept `dag_run`), not on the live `astimezone` error. The live
+  failed run `manual__2026-12-13T04:35:40` (retry) is the real reproduction.

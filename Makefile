@@ -12,7 +12,7 @@ ao-images:
 	  (cd vendor/auto-ontology && docker compose --env-file .env.example build auto-ontology auto-ontology-frontend)
 
 up: env ao-images
-	mkdir -p data/landing data/staging data/sim data/secrets data/semantic dags dq semantic
+	mkdir -p data/landing data/staging data/sim data/secrets data/semantic/drafts dags dq semantic
 	chmod 777 data/staging
 	@docker compose ps -q postgres | grep -q . || for p in 55432 55672 58080 3000; do \
 	  ! ss -ltn | grep -q ":$$p " || { echo "host port $$p is taken"; exit 1; }; done

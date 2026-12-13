@@ -38,7 +38,7 @@ x-airflow: &airflow
     - ./semantic:/opt/airflow/semantic:ro
     - ./data/landing:${LANDING_DIR}
     - ./data/staging:${STAGING_DIR}:ro
-    - ./data/semantic:/data/semantic
+    - ./data/semantic/drafts:${SEMANTIC_DRAFTS_DIR}
     - ./data/secrets:/data/secrets:ro
     - airflow-logs:/opt/airflow/logs
   depends_on: &airflow-deps
