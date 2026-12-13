@@ -11,8 +11,10 @@ import re
 import subprocess
 import sys
 import time
+from collections import Counter
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from semlayer.model import Catalog, JoinGraph
@@ -73,13 +75,50 @@ def pct(count: int, of: int) -> float:
     return round(100 * count / of, 1) if of else 0.0
 
 
+def cell(value, scale=1) -> str:
+    """Numbers to 6 decimals (integers stay exact), midnight timestamps as the day, other text as is."""
+    if isinstance(value, str):
+        try:
+            value = Decimal(value)
+        except InvalidOperation:
+            try:
+                value = datetime.fromisoformat(value)
+            except ValueError:
+                return value.strip()
+    if isinstance(value, int | float | Decimal) and not isinstance(value, bool):
+        return f"{Decimal(str(value)) * scale:.6f}"
+    if isinstance(value, datetime):
+        return value.date().isoformat() if value.time() == datetime.min.time() else value.isoformat()
+    if isinstance(value, date):
+        return value.isoformat()
+    return str(value)
+
+
 def rows_match(got, golden, scale=1) -> bool:
-    return False
+    """Same row count, and each golden row's cells sit in a distinct got row; extra got columns are allowed.
+
+    scale multiplies the numbers of `got` only (100 reads a dollar answer as cents).
+    shortcut: greedy row pairing, can miss a match when extra columns make two rows fit; fine for <= 1000 rows.
+    """
+    if len(got) != len(golden):
+        return False
+    unused = [Counter(cell(v, scale) for v in row) for row in got]
+    for row in golden:
+        want = Counter(cell(v) for v in row)
+        hit = next((i for i, have in enumerate(unused) if not want - have), None)
+        if hit is None:
+            return False
+        unused.pop(hit)
+    return True
 
 
 def run_eval(questions: list[dict], catalog: Catalog, graph: JoinGraph, client, model: str, values,
-             prices: Prices, cap_usd: float, execute=None, golden_rows=None) -> dict:
-    """Stops before a question that could pass the cap: spent + the dearest question so far must fit."""
+             prices: Prices, cap_usd: float, execute=None, golden_rows: dict | None = None) -> dict:
+    """Stops before a question that could pass the cap: spent + the dearest question so far must fit.
+
+    With golden_rows ({id: rows}) every query question that has rows is scored numerically: the produced spec runs
+    through `execute` and its rows must equal the golden rows (`rows_match`).
+    """
     results: list[dict] = []
     failures: list[dict] = []
     tags: dict[str, dict] = {}
@@ -110,10 +149,20 @@ def run_eval(questions: list[dict], catalog: Catalog, graph: JoinGraph, client, 
             failed = [name for name in ("first_try_valid", "exact_spec_match") if not got[name]]
             failed += ["free_text_sql"] * got["free_text_sql"]
             message = selection.message
+        numeric = None
+        if golden_rows is not None and question["expected"]["action"] == "query" and question["id"] in golden_rows:
+            numeric = False
+            if selection is not None and selection.action == "query":
+                try:
+                    numeric = rows_match(execute(selection.spec), golden_rows[question["id"]])
+                except Exception as exc:  # a spec the warehouse refuses is a numeric miss, kept in the message
+                    message = f"execute: {exc!r}"[:200]
+            if not numeric:
+                failed.append("numeric_match")
         total += spent
         dearest = max(dearest, spent)
         results.append({"id": question["id"], "action": action, "attempts": attempts, "seconds": seconds,
-                        "cost_usd": round(spent, 6), **got})
+                        "cost_usd": round(spent, 6), **got, "numeric_match": numeric})
         for tag in question["tags"]:
             slot = tags.setdefault(tag, {"of": 0, "first_try_valid": 0, "exact_spec_match": 0})
             slot["of"] += 1
@@ -131,6 +180,7 @@ def run_eval(questions: list[dict], catalog: Catalog, graph: JoinGraph, client, 
     ran = len(results)
     count = {name: sum(r[name] for r in results) for name in ("first_try_valid", "exact_spec_match", "free_text_sql")}
     with_rows = sum(q["golden_rows"] is not None for q in questions)
+    numeric = [r["numeric_match"] for r in results if r["numeric_match"] is not None]
     seconds = sorted(r["seconds"] for r in results)
     return {
         "questions_total": len(questions), "questions_run": ran, "stopped_by_cap": stopped, "aborted": aborted,
@@ -139,7 +189,8 @@ def run_eval(questions: list[dict], catalog: Catalog, graph: JoinGraph, client, 
                                 "pct": pct(count["first_try_valid"], ran)},
             "exact_spec_match": {"count": count["exact_spec_match"], "of": ran,
                                  "pct": pct(count["exact_spec_match"], ran)},
-            "numeric_match": "not available" if not with_rows else
+            "numeric_match": {"count": sum(numeric), "of": len(numeric), "pct": pct(sum(numeric), len(numeric))}
+            if golden_rows is not None else "not available" if not with_rows else
             f"not available: {with_rows} questions carry golden_rows but the runner has no warehouse connection",
             "free_text_sql": {"count": count["free_text_sql"]},
         },
@@ -173,6 +224,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--price-out", type=float, default=0.50, help="USD per million output tokens (haiku-5-5)")
     parser.add_argument("--label", default="", help="inserted after the model in the metrics file name, e.g. -v2")
     parser.add_argument("--limit", type=int, default=None, help="run only the first N questions (smoke)")
+    parser.add_argument("--golden-rows", type=Path, default=None,
+                        help="live mode: values from ops.dimension_values, specs run as admin on WH_RUNNER_DSN_HOST")
+    parser.add_argument("--out", type=Path, default=None, help="metrics file path (default: name from model, label)")
     args = parser.parse_args(argv)
 
     import anthropic
@@ -183,26 +237,43 @@ def main(argv: list[str] | None = None) -> int:
     model = os.environ["SELECTOR_MODEL"]
     catalog = load_catalog(args.catalog)
     questions = load_questions(args.questions)[: args.limit]
-    values = DbValueIndex(json.loads(args.values.read_text()))
+    execute = golden = None
+    if args.golden_rows:
+        import psycopg
+
+        from semlayer.runner import run_spec
+        from semlayer.selector.values import load_value_index
+
+        dsn = os.environ["WH_RUNNER_DSN_HOST"]
+        with psycopg.connect(dsn) as conn:
+            values = load_value_index(conn)
+        golden = json.loads(args.golden_rows.read_text())["rows"]
+
+        def execute(spec):
+            return run_spec(spec, "admin", catalog, dsn).rows
+    else:
+        values = DbValueIndex(json.loads(args.values.read_text()))
     client = anthropic.Anthropic(timeout=30, max_retries=0)
     report = run_eval(questions, catalog, build_graph(catalog), client, model, values,
-                      Prices(args.price_in, args.price_out), args.cap_usd)
+                      Prices(args.price_in, args.price_out), args.cap_usd, execute, golden)
     now = datetime.now(UTC)
     report = {
         "run_at": now.isoformat(timespec="seconds"), "commit": git_commit(), "command": " ".join(sys.argv),
         "model": model, "definitions_version": catalog.definitions_version, "catalog": str(args.catalog),
-        "dataset_sha256": hashlib.sha256(args.questions.read_bytes()).hexdigest(),
+        "dataset_sha256": hashlib.sha256(args.questions.read_bytes()).hexdigest(), "label": args.label,
+        "golden_rows": str(args.golden_rows) if args.golden_rows else None,
+        "golden_rows_sha256": hashlib.sha256(args.golden_rows.read_bytes()).hexdigest() if args.golden_rows else None,
         "prices_usd_per_mtok": {"input": args.price_in, "output": args.price_out}, "runs": 1,
         "python": sys.version.split()[0], "anthropic": anthropic.__version__, **report,
         "thresholds": THRESHOLDS, "threshold_misses": threshold_misses(report),
     }
-    path = args.out_dir / f"m2.2-eval-{model}{args.label}-{now.date()}.json"
+    path = args.out or args.out_dir / f"m2.2-eval-{model}{args.label}-{now.date()}.json"
     path.write_text(json.dumps(report, indent=2, ensure_ascii=True) + "\n")
     m = report["metrics"]
     print(f"model={model} questions={report['questions_run']}/{report['questions_total']} calls={report['calls']} "
           f"cost=${report['total_cost_usd']:.4f} cap_stop={report['stopped_by_cap']} aborted={report['aborted']}")
     print(f"first_try_valid={m['first_try_valid']['pct']}% exact_spec_match={m['exact_spec_match']['pct']}% "
-          f"numeric_match={m['numeric_match'][:13]} free_text_sql={m['free_text_sql']['count']}")
+          f"numeric_match={m['numeric_match']} free_text_sql={m['free_text_sql']['count']}")
     print("failing ids:", ", ".join(f["id"] for f in report["failures"]) or "none")
     print("metrics file:", path)
     return 1 if report["threshold_misses"] or report["stopped_by_cap"] or report["aborted"] else 0
