@@ -1,0 +1,86 @@
+commit 3860436
+catalog sha256:f1dcfc9beedfa56389f5e39a78bbea0cfed1e88dabe6737b953451a2a777b4f7 models 10 metrics 11
+dimension_values inserted 232447
+dimension_values courier.courier_id 150
+dimension_values courier.home_zone_id 37
+dimension_values courier.onboard_date 137
+dimension_values courier.vehicle 3
+dimension_values customer.customer_id 1500
+dimension_values customer.customer_segment 3
+dimension_values customer.home_zone_id 41
+dimension_values customer.signup_date 342
+dimension_values date_dimension.date_key 2191
+dimension_values date_dimension.day_name 7
+dimension_values date_dimension.day_of_week 7
+dimension_values date_dimension.is_weekend 2
+dimension_values date_dimension.month_start 72
+dimension_values date_dimension.week_start 314
+dimension_values date_dimension.year 6
+dimension_values dim_zone.neighborhood 42
+dimension_values dim_zone.region 5
+dimension_values dim_zone.zone_id 42
+dimension_values menu_item.area 38
+dimension_values menu_item.category 13
+dimension_values menu_item.is_active 1
+dimension_values menu_item.meal_id 556
+dimension_values menu_item.menu_item_id 2400
+dimension_values menu_item.name 556
+dimension_values menu_item.price_cents 52
+dimension_values menu_item.restaurant_id 300
+dimension_values order.accepted_at 39379
+dimension_values order.cancelled_at 1581
+dimension_values order.cancel_reason 6
+dimension_values order.courier_assigned_at 39138
+dimension_values order.courier_id 150
+dimension_values order.customer_id 1499
+dimension_values order.delivered_at 37994
+dimension_values order.delivery_fee_cents 240
+dimension_values order.delivery_zone_id 41
+dimension_values order.discount_cents 154
+dimension_values order.distance_m 5956
+dimension_values order.item_count 4
+dimension_values order_items.region 4
+dimension_values order.last_arrival_hour 2
+dimension_values order.last_seq 5
+dimension_values order.order_id 39946
+dimension_values order.picked_up_at 37994
+dimension_values order.placed_date_local 30
+dimension_values order.placed_hour_utc 720
+dimension_values order.promo_code 2
+dimension_values order.region 4
+dimension_values order.rejected_at 371
+dimension_values order.restaurant_id 300
+dimension_values order.service_fee_cents 134
+dimension_values order.small_order_fee_cents 2
+dimension_values order.status 4
+dimension_values order.subtotal_cents 991
+dimension_values order.tip_cents 721
+dimension_values order.total_cents 10028
+dimension_values refund.amount_cents 263
+dimension_values refund.delivery_zone_id 41
+dimension_values refund.menu_item_id 373
+dimension_values refund.order_id 1085
+dimension_values refund.order_placed_at_local 1085
+dimension_values refund.order_placed_date_local 30
+dimension_values refund.reason 3
+dimension_values refund.refunded_date_local 31
+dimension_values refund.refund_id 1085
+dimension_values refund.region 4
+dimension_values restaurant.cuisine_type 50
+dimension_values restaurant.is_active 1
+dimension_values restaurant.price_tier 3
+dimension_values restaurant.restaurant_id 300
+dimension_values restaurant.restaurant_name 284
+dimension_values restaurant.zone_id 34
+dimension_values weather_observation.hour_local 768
+dimension_values weather_observation.hour_utc 768
+dimension_values weather_observation.is_rainy 2
+dimension_values weather_observation.weather_condition_code 10
+dimension_values weather_observation.weather_condition_label 10
+hand SQL q001 orders Nov 2026 by region {'northeast': 2389, 'northwest': 5195, 'southeast': 6418, 'southwest': 11907} total 25909
+q001 analyst_northeast {"question": "How many orders did we get in November 2026?", "columns": ["orders"], "rows": [[2389]], "row_count": 1, "metric_versions": {"orders": 1}, "sql_sha256": "b69a583a7c25aaba533d40ad6a36992149ae64b645d4c7ebe96ba27377733778", "caller_role": "analyst_northeast", "data_as_of": "2026-12-13 02:00:00+00:00"}
+q001 admin {"question": "How many orders did we get in November 2026?", "columns": ["orders"], "rows": [[25909]], "row_count": 1, "metric_versions": {"orders": 1}, "sql_sha256": "b69a583a7c25aaba533d40ad6a36992149ae64b645d4c7ebe96ba27377733778", "caller_role": "admin", "data_as_of": "2026-12-13 02:00:00+00:00"}
+q011 analyst_northeast {"question": "gmv by the region the order went to for November 2026", "columns": ["delivery_zone__region", "gmv"], "rows": [["northeast", 8788798]], "row_count": 1, "metric_versions": {"gmv": 1}, "sql_sha256": "4cc12d12b48a6fae3e61b6fe663d8ec585e4c35cc57ef64aae56057eb263b7d3", "caller_role": "analyst_northeast", "data_as_of": "2026-12-13 02:00:00+00:00"}
+q011 admin {"question": "gmv by the region the order went to for November 2026", "columns": ["delivery_zone__region", "gmv"], "rows": [["northeast", 8788798], ["northwest", 19124449], ["southeast", 27255562], ["southwest", 45022724]], "row_count": 4, "metric_versions": {"gmv": 1}, "sql_sha256": "4cc12d12b48a6fae3e61b6fe663d8ec585e4c35cc57ef64aae56057eb263b7d3", "caller_role": "admin", "data_as_of": "2026-12-13 02:00:00+00:00"}
+q061 analyst_northeast {"question": "average order value in November 2026", "columns": ["average_order_value"], "rows": [["3854.7359649122807018"]], "row_count": 1, "metric_versions": {"average_order_value": 1}, "sql_sha256": "d774d3843a07bed0952622173c29406679f9b32c0fc29a27cb97112aacfd9697", "caller_role": "analyst_northeast", "data_as_of": "2026-12-13 02:00:00+00:00"}
+q061 admin {"question": "average order value in November 2026", "columns": ["average_order_value"], "rows": [["4067.3703162424390046"]], "row_count": 1, "metric_versions": {"average_order_value": 1}, "sql_sha256": "d774d3843a07bed0952622173c29406679f9b32c0fc29a27cb97112aacfd9697", "caller_role": "admin", "data_as_of": "2026-12-13 02:00:00+00:00"}

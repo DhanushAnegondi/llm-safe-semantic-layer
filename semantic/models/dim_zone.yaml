@@ -11,10 +11,6 @@ origin_reason: null
 description: Spatial zone metadata used in the dataset.
 relationships: []
 dimensions:
-- name: geo_json_geometry
-  column: geojson
-  type: categorical
-  grains: []
 - name: zone_id
   column: zone_id
   type: categorical
@@ -25,18 +21,6 @@ dimensions:
   grains: []
 - name: region
   column: region
-  type: categorical
-  grains: []
-- name: centroid_longitude
-  column: centroid_lon
-  type: categorical
-  grains: []
-- name: centroid_latitude
-  column: centroid_lat
-  type: categorical
-  grains: []
-- name: area_km2
-  column: area_km2
   type: categorical
   grains: []
 measures: []

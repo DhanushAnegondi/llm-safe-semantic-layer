@@ -19,20 +19,12 @@ dimensions:
   column: hour_local
   type: categorical
   grains: []
-- name: temperature_c
-  column: temperature_c
-  type: categorical
-  grains: []
 - name: hour_utc
   column: hour_utc
   type: categorical
   grains: []
 - name: weather_condition_code
   column: weather_code
-  type: categorical
-  grains: []
-- name: precipitation_mm
-  column: precipitation_mm
   type: categorical
   grains: []
 - name: is_rainy

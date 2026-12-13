@@ -20,10 +20,6 @@ relationships:
   to: menu_item
   cardinality: many_to_one
 dimensions:
-- name: refunded_at
-  column: refunded_at
-  type: categorical
-  grains: []
 - name: delivery_zone_id
   column: delivery_zone_id
   type: categorical

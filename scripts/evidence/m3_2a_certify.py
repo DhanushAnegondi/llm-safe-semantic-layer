@@ -32,6 +32,8 @@ ROLES = {"order_delivery_zone_id_to_dim_zone": "delivery_zone", "order_customer_
          "courier_home_zone_id_to_dim_zone": "home_zone", "restaurant_zone_id_to_dim_zone": "zone"}
 # design.md section 7: menu_items -> restaurants is deliberately not certified in v1 (ambiguous-path injection).
 DROP_ROLES = {"menu_item_restaurant_id_to_restaurant"}
+# Not groupable categories: AO typed every field categorical, including GeoJSON blobs and float coordinates.
+NOT_CATEGORICAL = {"json", "jsonb", "double precision", "real", "numeric", "USER-DEFINED"}
 TIME_DIMS = {"order": ("placed_at", "placed_at_local"), "refund": ("refunded_at", "refunded_at_local")}
 MEASURES = {
     "order": [{"name": "order_count", "agg": "count", "column": "order_id", "agg_time": "placed_at"},
@@ -46,7 +48,8 @@ MEASURES = {
 }
 NO_AO_METRICS = "AO export 2026-12-13 has no metrics key; definition from design.md section 7 and the golden catalog"
 ORDER_ITEMS = {
-    "name": "order_items", "table": "core.fct_order_items", "entity": "order_line", "primary_key": ["order_id", "line_no"],
+    "name": "order_items", "table": "core.fct_order_items", "entity": "order_line",
+    "primary_key": ["order_id", "line_no"],
     "owner": "ops-analytics", "status": "certified", "version": 1, "origin": "human",
     "origin_reason": "AO proposed key (order_id, line_number); line_number does not exist, verify rejected "
                      "no_constraint (declared fct_order_items_pkey (order_id, line_no)); its order and menu_item "
@@ -110,9 +113,11 @@ for name, owner in AO_MODELS.items():
     print("certified", run("certify", f"model:{name}", "--owner", owner, "--drafts", str(DRAFTS)))
 
 with psycopg.connect(os.environ["WH_LOADER_DSN"]) as conn:
-    columns = {f"{s}.{t}": set(c) for s, t, c in conn.execute(
-        "select table_schema, table_name, array_agg(column_name::text) from information_schema.columns"
-        " where table_schema = 'core' group by 1, 2")}
+    columns: dict[str, dict[str, str]] = {}
+    for table, column, data_type in conn.execute(
+            "select table_schema || '.' || table_name, column_name::text, data_type::text"
+            " from information_schema.columns where table_schema = 'core'"):
+        columns.setdefault(table, {})[column] = data_type
 for path in sorted((SEMANTIC / "models").glob("*.yaml")):
     doc = yaml.safe_load(path.read_text())
     name = doc["name"]
@@ -127,10 +132,16 @@ for path in sorted((SEMANTIC / "models").glob("*.yaml")):
     if missing:
         print(f"rejected dimensions {name}: column_missing {missing}")
     doc["dimensions"] = [d for d in doc["dimensions"] if d["column"] in columns[doc["table"]]]
+    typed = {d["name"]: columns[doc["table"]][d["column"]] for d in doc["dimensions"]
+             if columns[doc["table"]][d["column"]] in NOT_CATEGORICAL}
+    if typed:
+        print(f"rejected dimensions {name}: not_categorical {typed}")
+    doc["dimensions"] = [d for d in doc["dimensions"] if d["name"] not in typed]
     if name in TIME_DIMS:
         dim, column = TIME_DIMS[name]
         print(f"human edit {name}: time dimension {dim} on {column} (AO marked no field is_time)")
-        doc["dimensions"] = [d for d in doc["dimensions"] if d["column"] != column] + [
+        # AO also names the UTC column placed_at / refunded_at: replace by name and by column, never duplicate a name
+        doc["dimensions"] = [d for d in doc["dimensions"] if column != d["column"] and d["name"] != dim] + [
             {"name": dim, "column": column, "type": "time", "grains": TIME_GRAINS}]
     if name in MEASURES:
         print(f"human edit {name}: measures {[m['name'] for m in MEASURES[name]]} (AO proposed no measures)")

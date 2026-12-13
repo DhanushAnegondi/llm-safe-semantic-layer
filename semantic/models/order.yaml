@@ -111,10 +111,6 @@ dimensions:
   column: discount_cents
   type: categorical
   grains: []
-- name: delivery_minutes
-  column: delivery_minutes
-  type: categorical
-  grains: []
 - name: subtotal_cents
   column: subtotal_cents
   type: categorical
@@ -125,10 +121,6 @@ dimensions:
   grains: []
 - name: courier_id
   column: courier_id
-  type: categorical
-  grains: []
-- name: placed_at
-  column: placed_at
   type: categorical
   grains: []
 - name: accepted_at

@@ -1,4 +1,4 @@
-commit baee470
+commit 3860436
 $ semlayer verify docs/evidence/m3.2a-ao-export.ossie.yaml --out data/ontology/drafts/2026-12-13 -> exit 0
 ao verify summary {'accepted': 25, 'proposed': 0, 'rejected': 1, 'agrees': 0, 'human_added': 0}
 $ semlayer certify model:order --owner ops-analytics --drafts data/ontology/drafts/2026-12-13 -> exit 0
@@ -21,12 +21,14 @@ $ semlayer certify model:weather_observation --owner ops-analytics --drafts data
 certified semantic/models/weather_observation.yaml
 human edit courier: role courier_home_zone_id_to_dim_zone -> home_zone
 human edit customer: role customer_home_zone_id_to_dim_zone -> home_zone
+rejected dimensions dim_zone: not_categorical {'geo_json_geometry': 'jsonb', 'centroid_longitude': 'numeric', 'centroid_latitude': 'numeric', 'area_km2': 'numeric'}
 human edit menu_item: drop accepted edge menu_item_restaurant_id_to_restaurant (design.md section 7, not certified in v1)
 human edit order: role order_placed_date_local_to_date_dimension -> placed_date
 human edit order: role order_customer_id_to_customer -> customer
 human edit order: role order_delivery_zone_id_to_dim_zone -> delivery_zone
 human edit order: role order_restaurant_id_to_restaurant -> restaurant
 human edit order: role order_courier_id_to_courier -> courier
+rejected dimensions order: not_categorical {'delivery_minutes': 'numeric'}
 human edit order: time dimension placed_at on placed_at_local (AO marked no field is_time)
 human edit order: measures ['order_count', 'delivered_count', 'delivered_subtotal', 'delivered_fees'] (AO proposed no measures)
 human edit refund: role refund_order_id_to_order -> order
@@ -34,10 +36,12 @@ human edit refund: role refund_menu_item_id_to_menu_item -> menu_item
 human edit refund: time dimension refunded_at on refunded_at_local (AO marked no field is_time)
 human edit refund: measures ['amount', 'refund_count'] (AO proposed no measures)
 human edit restaurant: role restaurant_zone_id_to_dim_zone -> zone
+rejected dimensions restaurant: not_categorical {'longitude': 'numeric', 'latitude': 'numeric'}
+rejected dimensions weather_observation: not_categorical {'temperature_c': 'numeric', 'precipitation_mm': 'numeric'}
 human model order_items: AO proposed key (order_id, line_number); line_number does not exist, verify rejected no_constraint (declared fct_order_items_pkey (order_id, line_no)); its order and menu_item edges were accepted by verify (fct_order_items_order_id_fkey, fct_order_items_menu_item_id_fkey)
 human metrics ['orders', 'delivered_orders', 'gmv', 'delivery_fees', 'items_ordered', 'ordered_item_value', 'refund_amount', 'average_order_value', 'order_share', 'net_sales', 'gmv_rolling_2d']
 $ semlayer check -> exit 0
-check sha256:97aff8e298539dacb684ce3666d80a39e55319e0d31cb05630530529a48d2248 models=10 metrics=11
+check sha256:f1dcfc9beedfa56389f5e39a78bbea0cfed1e88dabe6737b953451a2a777b4f7 models=10 metrics=11
 $ semlayer verify --certified -> exit 0
 verify --certified summary {'accepted': 29, 'proposed': 0, 'rejected': 0, 'agrees': 0, 'human_added': 0}
 certified verdict key courier accepted None {"rows": 150, "distinct": 150, "nulls": 0, "constraint": "dim_courier_pkey"}

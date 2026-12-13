@@ -24,14 +24,6 @@ dimensions:
   column: cuisine
   type: categorical
   grains: []
-- name: longitude
-  column: lon
-  type: categorical
-  grains: []
-- name: latitude
-  column: lat
-  type: categorical
-  grains: []
 - name: restaurant_id
   column: restaurant_id
   type: categorical
