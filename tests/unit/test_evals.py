@@ -246,3 +246,10 @@ def test_no_question_copies_a_metric_name_or_a_path_name():
 def test_the_value_vocabulary_covers_every_categorical_dimension():
     keys = {f"{m.name}.{d.name}" for m in CATALOG.models.values() for d in m.dimensions if d.type == "categorical"}
     assert keys <= set(json.loads((ROOT / "evals/dimension_values.json").read_text()))
+
+
+def test_the_report_with_a_time_range_in_a_failure_is_json_serialisable():
+    tr = {"start": "2026-11-01", "end": "2026-12-01"}
+    qs = [golden("q1", "gmv", spec=expected_spec(group_by=["status"]))]
+    report = run(qs, FakeClient({"gmv": llm(time_range=tr)}))
+    assert json.loads(json.dumps(report))["failures"][0]["got_spec"]["time_range"]["start"] == "2026-11-01"
