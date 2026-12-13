@@ -24,3 +24,6 @@
   M1.11 evidence rerun from committed script (c752f35). M2.3 CI merged (6 jobs, ci-gate); ruff src root fixed. M2.2
   merged: 150 questions, live Haiku eval first_try_valid 98.0 %, exact_spec_match 92.0 %, $0.0167; fact-check on Neon
   running. M2.1 (property, goldens, crash tests) running. Push held until M2.1 merges (golden job red by design).
+- 2026-12-13 M2 merged and pushed (af16e7c): M2.1 golden 4 + property 9 (10,000 cases) + crash 3; M2.2 v2 eval
+  first_try_valid 90.0 % MISS (strict rule kept), exact 92.7 %; M2.3 CI 6 jobs, engines job local 48 passed. First
+  GitHub CI run 49044389621 in progress. Next: M3.1 live run, M3.2 AO + eval, then M4 diagrams/README, final gate.
