@@ -1,0 +1,13 @@
+diff --git a/semantic/models/order.yaml b/semantic/models/order.yaml
+index 1ed5d56..acc13f7 100644
+--- a/semantic/models/order.yaml
++++ b/semantic/models/order.yaml
+@@ -169,7 +169,7 @@ measures:
+   agg: sum
+   column: subtotal_cents
+   agg_time: placed_at
+-  filter: *id001
++  filter: [{column: status, op: eq, value: delivered}]
+ - name: delivered_fees
+   agg: sum
+   column: delivery_fee_cents
