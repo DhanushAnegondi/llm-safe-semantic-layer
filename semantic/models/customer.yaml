@@ -16,16 +16,8 @@ relationships:
   to: dim_zone
   cardinality: many_to_one
 dimensions:
-- name: home_zone_id
-  column: home_zone_id
-  type: categorical
-  grains: []
 - name: signup_date
   column: signup_date
-  type: categorical
-  grains: []
-- name: customer_id
-  column: customer_id
   type: categorical
   grains: []
 - name: customer_segment

@@ -18,7 +18,7 @@ dimensions:
   grains: []
 - name: year
   column: year
-  type: categorical
+  type: number
   grains: []
 - name: day_name
   column: day_name
@@ -34,10 +34,6 @@ dimensions:
   grains: []
 - name: day_of_week
   column: day_of_week
-  type: categorical
-  grains: []
-- name: date_key
-  column: date_key
-  type: categorical
+  type: number
   grains: []
 measures: []

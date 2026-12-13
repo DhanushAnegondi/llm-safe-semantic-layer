@@ -11,10 +11,6 @@ origin_reason: null
 description: Spatial zone metadata used in the dataset.
 relationships: []
 dimensions:
-- name: zone_id
-  column: zone_id
-  type: categorical
-  grains: []
 - name: neighborhood
   column: neighborhood
   type: categorical

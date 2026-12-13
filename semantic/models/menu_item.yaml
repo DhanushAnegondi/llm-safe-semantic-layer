@@ -13,15 +13,7 @@ relationships: []
 dimensions:
 - name: price_cents
   column: price_cents
-  type: categorical
-  grains: []
-- name: restaurant_id
-  column: restaurant_id
-  type: categorical
-  grains: []
-- name: meal_id
-  column: meal_id
-  type: categorical
+  type: number
   grains: []
 - name: category
   column: category
@@ -37,10 +29,6 @@ dimensions:
   grains: []
 - name: name
   column: name
-  type: categorical
-  grains: []
-- name: menu_item_id
-  column: menu_item_id
   type: categorical
   grains: []
 measures: []

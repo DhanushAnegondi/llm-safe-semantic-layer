@@ -15,16 +15,8 @@ relationships:
   to: dim_zone
   cardinality: many_to_one
 dimensions:
-- name: courier_id
-  column: courier_id
-  type: categorical
-  grains: []
 - name: onboard_date
   column: onboard_date
-  type: categorical
-  grains: []
-- name: home_zone_id
-  column: home_zone_id
   type: categorical
   grains: []
 - name: vehicle

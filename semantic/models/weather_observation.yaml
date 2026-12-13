@@ -19,13 +19,9 @@ dimensions:
   column: hour_local
   type: categorical
   grains: []
-- name: hour_utc
-  column: hour_utc
-  type: categorical
-  grains: []
 - name: weather_condition_code
   column: weather_code
-  type: categorical
+  type: number
   grains: []
 - name: is_rainy
   column: is_rainy

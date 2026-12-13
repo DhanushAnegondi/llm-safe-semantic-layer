@@ -24,20 +24,12 @@ dimensions:
   column: cuisine
   type: categorical
   grains: []
-- name: restaurant_id
-  column: restaurant_id
-  type: categorical
-  grains: []
-- name: zone_id
-  column: zone_id
-  type: categorical
-  grains: []
 - name: is_active
   column: is_active
   type: categorical
   grains: []
 - name: price_tier
   column: price_tier
-  type: categorical
+  type: number
   grains: []
 measures: []

@@ -39,21 +39,13 @@ dimensions:
   column: courier_assigned_at
   type: categorical
   grains: []
-- name: restaurant_id
-  column: restaurant_id
-  type: categorical
-  grains: []
-- name: delivery_zone_id
-  column: delivery_zone_id
-  type: categorical
-  grains: []
 - name: last_arrival_hour
   column: last_arrival_hour
   type: categorical
   grains: []
 - name: delivery_fee_cents
   column: delivery_fee_cents
-  type: categorical
+  type: number
   grains: []
 - name: cancel_reason
   column: cancel_reason
@@ -69,23 +61,19 @@ dimensions:
   grains: []
 - name: small_order_fee_cents
   column: small_order_fee_cents
-  type: categorical
+  type: number
   grains: []
 - name: tip_cents
   column: tip_cents
-  type: categorical
+  type: number
   grains: []
 - name: last_seq
   column: last_seq
-  type: categorical
-  grains: []
-- name: customer_id
-  column: customer_id
-  type: categorical
+  type: number
   grains: []
 - name: total_cents
   column: total_cents
-  type: categorical
+  type: number
   grains: []
 - name: rejected_at
   column: rejected_at
@@ -103,25 +91,17 @@ dimensions:
   column: cancelled_at
   type: categorical
   grains: []
-- name: order_id
-  column: order_id
-  type: categorical
-  grains: []
 - name: discount_cents
   column: discount_cents
-  type: categorical
+  type: number
   grains: []
 - name: subtotal_cents
   column: subtotal_cents
-  type: categorical
+  type: number
   grains: []
 - name: service_fee_cents
   column: service_fee_cents
-  type: categorical
-  grains: []
-- name: courier_id
-  column: courier_id
-  type: categorical
+  type: number
   grains: []
 - name: accepted_at
   column: accepted_at
@@ -129,11 +109,11 @@ dimensions:
   grains: []
 - name: distance_m
   column: distance_m
-  type: categorical
+  type: number
   grains: []
 - name: item_count
   column: item_count
-  type: categorical
+  type: number
   grains: []
 - name: status
   column: status

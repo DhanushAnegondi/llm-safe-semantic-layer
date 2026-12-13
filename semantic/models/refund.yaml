@@ -20,20 +20,12 @@ relationships:
   to: menu_item
   cardinality: many_to_one
 dimensions:
-- name: delivery_zone_id
-  column: delivery_zone_id
-  type: categorical
-  grains: []
 - name: order_placed_at_local
   column: order_placed_at_local
   type: categorical
   grains: []
 - name: region
   column: region
-  type: categorical
-  grains: []
-- name: refund_id
-  column: refund_id
   type: categorical
   grains: []
 - name: reason
@@ -44,17 +36,9 @@ dimensions:
   column: refunded_date_local
   type: categorical
   grains: []
-- name: order_id
-  column: order_id
-  type: categorical
-  grains: []
 - name: amount_cents
   column: amount_cents
-  type: categorical
-  grains: []
-- name: menu_item_id
-  column: menu_item_id
-  type: categorical
+  type: number
   grains: []
 - name: order_placed_date_local
   column: order_placed_date_local

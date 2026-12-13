@@ -34,6 +34,7 @@ ROLES = {"order_delivery_zone_id_to_dim_zone": "delivery_zone", "order_customer_
 DROP_ROLES = {"menu_item_restaurant_id_to_restaurant"}
 # Not groupable categories: AO typed every field categorical, including GeoJSON blobs and float coordinates.
 NOT_CATEGORICAL = {"json", "jsonb", "double precision", "real", "numeric", "USER-DEFINED"}
+NUMBER = {"smallint", "integer", "bigint"}
 TIME_DIMS = {"order": ("placed_at", "placed_at_local"), "refund": ("refunded_at", "refunded_at_local")}
 MEASURES = {
     "order": [{"name": "order_count", "agg": "count", "column": "order_id", "agg_time": "placed_at"},
@@ -137,6 +138,16 @@ for path in sorted((SEMANTIC / "models").glob("*.yaml")):
     if typed:
         print(f"rejected dimensions {name}: not_categorical {typed}")
     doc["dimensions"] = [d for d in doc["dimensions"] if d["name"] not in typed]
+    # M3.2d: keys are join columns, not categories; they bloat the selector enums and the value index
+    keys = [d["name"] for d in doc["dimensions"] if d["column"] in doc["primary_key"] or d["column"].endswith("_id")]
+    if keys:
+        print(f"human edit {name}: drop id/key dimensions {keys} (joins use relationships, not dimensions)")
+    doc["dimensions"] = [d for d in doc["dimensions"] if d["name"] not in keys]
+    for d in doc["dimensions"]:
+        if columns[doc["table"]][d["column"]] in NUMBER:
+            print(f"human edit {name}: {d['name']} categorical -> number "
+                  f"({columns[doc['table']][d['column']]}; comparisons such as gt need it)")
+            d["type"] = "number"
     if name in TIME_DIMS:
         dim, column = TIME_DIMS[name]
         print(f"human edit {name}: time dimension {dim} on {column} (AO marked no field is_time)")
