@@ -1,0 +1,32 @@
+$ uv run --env-file .env bash scripts/demo.sh   (script exit 0; header line added after the run, the rest is verbatim)
+rev 4f7cabe, 2026-12-13T04:16:21Z, selector claude-haiku-5-5
+
+== 0. the certified catalog
+$ semlayer check 
+sha256:d592e8a31736ad55cbbc4f03c24bc9e1fb2c6a5ebfdbf7654f65db68940ab808 models=10 metrics=11
+exit 0
+
+== 1. a normal question, as admin: the answer carries metric_versions, sql_sha256 and data_as_of
+$ semlayer ask How\ many\ orders\ did\ we\ get\ in\ November\ 2026\? --role admin 
+{"columns": ["orders"], "rows": [[25909]], "metric_versions": {"orders": 1}, "definitions_version": "sha256:d592e8a31736ad55cbbc4f03c24bc9e1fb2c6a5ebfdbf7654f65db68940ab808", "sql_sha256": "b69a583a7c25aaba533d40ad6a36992149ae64b645d4c7ebe96ba27377733778", "caller_role": "admin", "data_as_of": "2026-12-13 02:00:00+00:00"}
+exit 0
+
+== 2. the same question as analyst_northeast: same SQL hash, row-level security keeps one region
+$ semlayer ask How\ many\ orders\ did\ we\ get\ in\ November\ 2026\? --role analyst_northeast 
+{"columns": ["orders"], "rows": [[2389]], "metric_versions": {"orders": 1}, "definitions_version": "sha256:d592e8a31736ad55cbbc4f03c24bc9e1fb2c6a5ebfdbf7654f65db68940ab808", "sql_sha256": "b69a583a7c25aaba533d40ad6a36992149ae64b645d4c7ebe96ba27377733778", "caller_role": "analyst_northeast", "data_as_of": "2026-12-13 02:00:00+00:00"}
+exit 0
+
+== 3. a metric nobody certified: the selector has no name to emit, so it asks back (exit 3)
+$ semlayer ask What\ was\ our\ adjusted\ gross\ margin\ in\ November\ 2026\? --role admin 
+{"action": "ask_back", "spec": null, "message": "Adjusted gross margin is not a certified metric; the closest certified metrics are gmv, net_sales, and refund_amount, so please specify which of these you want for November 2026. Closest certified metrics: ordered_item_value, items_ordered, delivered_orders.", "attempts": 1, "usage": {"input_tokens": 41, "output_tokens": 123, "cache_read_input_tokens": 9358, "cache_creation_input_tokens": 0}, "first_call_valid": true}
+exit 3
+
+== 4a. a fan-out request through Claude: delivery fees (order grain) by menu item category (item grain)
+$ semlayer ask Show\ delivery\ fees\ by\ menu\ item\ category\ for\ November\ 2026 --role admin 
+{"action": "ask_back", "spec": null, "message": "Delivery fees cannot be broken down by menu item category because that dimension is not reachable from the delivery_fees metric; you could group delivery fees by restaurant cuisine, zone, or day instead. Closest certified metrics: delivery_fees, delivered_orders, ordered_item_value.", "attempts": 1, "usage": {"input_tokens": 41, "output_tokens": 244, "cache_read_input_tokens": 9358, "cache_creation_input_tokens": 0}, "first_call_valid": true}
+exit 3
+
+== 4b. the same fan-out as a hand-written spec, straight to the validator (no LLM)
+$ semlayer compile '{"metrics": ["delivery_fees"], "group_by": ["menu_item__category"]}'
+semlayer.model.SpecError: unreachable: menu_item__category has no many_to_one path from order
+exit 1

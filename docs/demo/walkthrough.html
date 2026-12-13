@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>semlayer demo: four questions on the live warehouse</title><style>
+:root { --bg:#fff; --fg:#1b1f24; --muted:#57606a; --line:#d0d7de; --card:#f6f8fa; --accent:#0969da;
+  --on:#ddf4ff; --on-line:#0969da; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0d1117; --fg:#e6edf3; --muted:#9198a1;
+  --line:#30363d; --card:#161b22; --accent:#58a6ff; --on:#10284a; --on-line:#58a6ff; } }
+:root[data-theme="dark"] { --bg:#0d1117; --fg:#e6edf3; --muted:#9198a1;
+  --line:#30363d; --card:#161b22; --accent:#58a6ff; --on:#10284a; --on-line:#58a6ff; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width:60rem; margin:0 auto; padding:1.25rem 1rem 3rem; }
+h1 { font-size:1.4rem; margin:0 0 .25rem; }
+.intro { color:var(--muted); margin:0 0 1rem; }
+#flow { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; margin:1rem 0; }
+.node { border:2px solid var(--line); border-radius:8px; padding:.35rem .75rem;
+  background:var(--card);
+  color:var(--muted); transition:background .15s,border-color .15s; }
+.node.on { background:var(--on); border-color:var(--on-line); color:var(--fg); font-weight:600; }
+.arrow { color:var(--muted); }
+#stage { background:var(--card); border:1px solid var(--line); border-radius:8px;
+  padding:1rem 1.25rem; }
+#step-title { margin:0 0 .25rem; font-size:1.15rem; }
+#text { margin:0 0 .75rem; }
+pre { font:13px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace; background:var(--bg);
+  border:1px solid var(--line); border-radius:6px; padding:.6rem .75rem; margin:.5rem 0;
+  white-space:pre-wrap; overflow-wrap:anywhere; }
+#panels { display:grid; grid-template-columns:repeat(auto-fit,minmax(15rem,1fr)); gap:.6rem;
+  margin-top:.75rem; }
+.panel { background:var(--bg); border:1px solid var(--line); border-radius:6px;
+  padding:.5rem .7rem; }
+.panel b { display:block; color:var(--muted); font-size:12px; text-transform:uppercase;
+  letter-spacing:.04em; }
+.panel span { font:13px ui-monospace,Consolas,monospace; overflow-wrap:anywhere; }
+#controls { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin-top:1rem; }
+button { font:inherit; color:var(--fg); background:var(--card); border:1px solid var(--line);
+  border-radius:6px; padding:.3rem .9rem; cursor:pointer; }
+button:hover { border-color:var(--accent); }
+button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+#counter { color:var(--muted); margin-left:auto; font-variant-numeric:tabular-nums; }
+</style></head><body><main><h1>semlayer demo: four questions on the live warehouse</h1><p class="intro">Captured run of scripts/demo.sh at rev 4f7cabe, 2026-12-13T04:16:21Z, selector claude-haiku-5-5 (docs/demo/demo-run.txt). Every value below is copied from that file. Claude only picks names; the validator, compiler and runner are deterministic code.</p><div id="flow"></div><div id="stage"><h2 id="step-title"></h2><p id="text"></p><pre id="code"></pre><div id="panels"></div><div id="controls"><button id="back">Back</button><button id="next">Next</button><button id="play">Play</button><button id="reset">Reset</button><span id="counter"></span></div></div></main><script type="application/json" id="spec">{"nodes": [{"id": "catalog", "label": "certified catalog"}, {"id": "selector", "label": "Claude selector"}, {"id": "validator", "label": "validator"}, {"id": "compiler", "label": "compiler"}, {"id": "runner", "label": "runner (role, RLS)"}, {"id": "answer", "label": "stamped answer"}], "title": "semlayer demo: four questions on the live warehouse", "intro": "Captured run of scripts/demo.sh at rev 4f7cabe, 2026-12-13T04:16:21Z, selector claude-haiku-5-5 (docs/demo/demo-run.txt). Every value below is copied from that file. Claude only picks names; the validator, compiler and runner are deterministic code.", "steps": [{"title": "0. Load the certified catalog", "text": "semantic/ in git: 10 models and 11 metrics. The definitions_version is a sha256 over the catalog, and every answer repeats it.", "highlight": "catalog", "code": "$ semlayer check\nsha256:d592e8a31736ad55cbbc4f03c24bc9e1fb2c6a5ebfdbf7654f65db68940ab808 models=10 metrics=11\nexit 0", "panels": [{"label": "models", "text": "10"}, {"label": "metrics", "text": "11"}]}, {"title": "1. Ask as admin", "text": "Claude fills a JSON spec from enums of certified names (orders, November 2026). It writes no SQL. The compiler writes the SQL and the runner executes it as admin.", "highlight": "selector", "code": "$ semlayer ask 'How many orders did we get in November 2026?' --role admin", "panels": [{"label": "question", "text": "How many orders did we get in November 2026?"}, {"label": "role", "text": "admin"}]}, {"title": "1. The answer carries its stamp", "text": "The result names the metric version, the hash of the exact SQL that ran, and how fresh the data is.", "highlight": "answer", "code": "\"rows\": [[25909]], \"metric_versions\": {\"orders\": 1},\n\"sql_sha256\": \"b69a583a7c25aaba...\", \"caller_role\": \"admin\",\n\"data_as_of\": \"2026-12-13 02:00:00+00:00\"", "panels": [{"label": "orders", "text": "25,909"}, {"label": "sql_sha256", "text": "b69a583a..."}, {"label": "data_as_of", "text": "2026-12-13 02:00 UTC"}]}, {"title": "2. Same question as analyst_northeast", "text": "Same spec, same SQL (same sql_sha256). The runner sets the caller's role, and Postgres row-level security returns only the northeast region.", "highlight": "runner", "code": "$ semlayer ask 'How many orders did we get in November 2026?' --role analyst_northeast\n\"rows\": [[2389]], \"sql_sha256\": \"b69a583a7c25aaba...\", \"caller_role\": \"analyst_northeast\"", "panels": [{"label": "admin", "text": "25,909"}, {"label": "analyst_northeast", "text": "2,389"}, {"label": "sql_sha256", "text": "identical"}]}, {"title": "3. A metric nobody certified", "text": "adjusted_gross_margin is not in the 11-name metric enum, so Claude has no name to emit. It asks back; the CLI exits 3. No SQL is compiled.", "highlight": "selector", "code": "$ semlayer ask 'What was our adjusted gross margin in November 2026?' --role admin\n{\"action\": \"ask_back\", \"spec\": null, \"message\": \"Adjusted gross margin is not a certified metric; ...\"}\nexit 3", "panels": [{"label": "action", "text": "ask_back"}, {"label": "spec", "text": "null"}, {"label": "exit", "text": "3"}]}, {"title": "4a. A fan-out request through Claude", "text": "Delivery fees live on the order; menu item category lives on the order item. Claude sees only the references reachable from each metric, so it asks back instead of producing a spec.", "highlight": "selector", "code": "$ semlayer ask 'Show delivery fees by menu item category for November 2026' --role admin\n{\"action\": \"ask_back\", \"spec\": null, \"message\": \"Delivery fees cannot be broken down by menu item category because that dimension is not reachable ...\"}\nexit 3", "panels": [{"label": "action", "text": "ask_back"}, {"label": "exit", "text": "3"}]}, {"title": "4b. The same fan-out, straight to the validator", "text": "A hand-written spec skips the LLM. The validator rejects it: there is no many-to-one path from order to menu_item__category, so nothing could double count.", "highlight": "validator", "code": "$ semlayer compile '{\"metrics\": [\"delivery_fees\"], \"group_by\": [\"menu_item__category\"]}'\nsemlayer.model.SpecError: unreachable: menu_item__category has no many_to_one path from order\nexit 1", "panels": [{"label": "kind", "text": "unreachable"}, {"label": "exit", "text": "1"}]}]}</script><script>
+const spec = JSON.parse(document.getElementById("spec").textContent);
+const $ = (id) => document.getElementById(id);
+const last = spec.steps.length - 1;
+let i = 0, timer = null;
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+spec.nodes.forEach((n, k) => {
+  if (k) $("flow").append(el("span", "arrow", "\u2192"));
+  const box = el("span", "node", n.label);
+  box.id = "node-" + n.id;
+  $("flow").append(box);
+});
+
+function show() {
+  const s = spec.steps[i];
+  spec.nodes.forEach((n) => $("node-" + n.id).classList.toggle("on", n.id === s.highlight));
+  $("step-title").textContent = s.title;
+  $("text").textContent = s.text || "";
+  $("code").textContent = s.code || "";
+  $("code").hidden = !s.code;
+  $("panels").replaceChildren(...(s.panels || []).map((p) => {
+    const d = el("div", "panel");
+    d.append(el("b", "", p.label), el("span", "", p.text));
+    return d;
+  }));
+  $("counter").textContent = (i + 1) + " / " + spec.steps.length;
+}
+function go(k) { i = Math.max(0, Math.min(last, k)); show(); }
+function stop() { clearInterval(timer); timer = null; $("play").textContent = "Play"; }
+function play() {
+  if (timer) return stop();
+  if (i === last) go(0);
+  $("play").textContent = "Pause";
+  timer = setInterval(() => { if (i >= last) stop(); else go(i + 1); }, 1800);
+}
+$("next").onclick = () => { stop(); go(i + 1); };
+$("back").onclick = () => { stop(); go(i - 1); };
+$("reset").onclick = () => { stop(); go(0); };
+$("play").onclick = play;
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") { stop(); go(i + 1); }
+  else if (e.key === "ArrowLeft") { stop(); go(i - 1); }
+});
+show();
+</script></body></html>
