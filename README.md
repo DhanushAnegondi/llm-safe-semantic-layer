@@ -224,7 +224,7 @@ built from `vendor/auto-ontology` at `7070611`, selector `claude-haiku-5-5` at l
 | 6. AO drafts are verified with evidence | AO: 12 datasets, 14 edges, 0 metrics. `verify`: accepted 25, rejected 1. `verify --certified`: accepted 29, rejected 0, human_added 12 | pass | [m3.2a-ontology.md](docs/evidence/m3.2a-ontology.md) |
 | 7. Golden values equal hand-written reference SQL | 7 simple metrics, live data, delta 0; all 11 equal `values.yaml` on the fixture warehouse | pass (4 metrics fixture only) | [m3.2a-ontology.md](docs/evidence/m3.2a-ontology.md) |
 | 7. Property test, 10,000 cases, 0 double counts | M2.1: property 9, 10,000 cases | pass per [STATE.md](ledger/STATE.md); no capture in `docs/evidence/` | [STATE.md](ledger/STATE.md) |
-| 7. p95 compile < 200 ms, < 20 ms on a cache hit | Not captured in `docs/evidence/` | open | - |
+| 7. p95 compile < 200 ms, < 20 ms on a cache hit | 114 golden specs, 5 passes each: cache miss p95 9.85 ms (max 124 ms), cache hit p95 0.691 ms | pass, on one laptop | [m4-compile-latency.txt](docs/evidence/m4-compile-latency.txt) |
 | 8. first_try_valid >= 95% | v5: 98.7 / 98.7 / 99.3%, mean 98.9%, lower 95% bound 97.9% | pass | [m3.2e-eval.md](docs/evidence/m3.2e-eval.md) |
 | 8. exact_spec_match >= 90% | v5: 91.3 / 92.7 / 93.3%, mean 92.4%, lower 95% bound 89.9% | pass on the mean and each run; not at the lower bound | [m3.2e-eval.md](docs/evidence/m3.2e-eval.md) |
 | 8. 0 free-text SQL | 0 in all 10 eval runs (v2 to v5) | pass | [m3.2b](docs/evidence/m3.2b-eval.md), [m3.2d](docs/evidence/m3.2d-eval.md), [m3.2e](docs/evidence/m3.2e-eval.md) |
@@ -412,7 +412,6 @@ report with the lead's verification and closure) and [reviews/](ledger/reviews/)
 - **Redelivery** landed in the same arrival hour as the originals, so the cross-hour merge path was not exercised live
   ([m3.1-live-run.md](docs/evidence/m3.1-live-run.md) §5).
 - **`semantic_nightly`** last ran red in M3.1, before `semantic/` was certified; no later run is captured.
-- **Compile latency** (PLAN p95 < 200 ms) has no capture in `docs/evidence/`.
 - **Catalog typing.** Date and timestamp columns are still categorical (about 160,000 of the 161,032 values in
   `ops.dimension_values`). Integer codes typed `number` (price_tier, day_of_week) lost the `in` operator
   ([M3.2d handoff](ledger/handoffs/2026-12-13-M3.2d.md)).

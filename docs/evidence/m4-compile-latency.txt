@@ -1,0 +1,7 @@
+commit 287edbb
+command uv run python scripts/evidence/m4_compile_latency.py
+python 3.12.3 machine x86_64
+definitions_version sha256:d592e8a31736
+specs 114 passes 5 samples 570 each
+cache miss ms: p50 3.56 p95 9.85 max 124.37 (target p95 < 200)
+cache hit  ms: p50 0.285 p95 0.691 max 1.721 (target p95 < 20)

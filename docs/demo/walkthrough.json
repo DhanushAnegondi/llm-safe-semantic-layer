@@ -1,6 +1,6 @@
 {
   "title": "semlayer demo: four questions on the live warehouse",
-  "intro": "Captured run of scripts/demo.sh at rev 4f7cabe, 2026-12-13T04:16:21Z, selector claude-haiku-5-5 (docs/demo/demo-run.txt). Every value below is copied from that file. Claude only picks names; the validator, compiler and runner are deterministic code.",
+  "intro": "Captured run of scripts/demo.sh at rev 4f7cabe, 2026-12-13T04:16:21Z, selector claude-haiku-5-5 (docs/demo/demo-run.txt). Every value below is copied from that file. The restaurants, neighbourhoods, dishes and weather are real San Francisco data; the orders, customers and couriers are simulated. Claude only picks names; the validator, compiler and runner are deterministic code.",
   "nodes": [
     {"id": "catalog", "label": "certified catalog"},
     {"id": "selector", "label": "Claude selector"},
