@@ -70,7 +70,7 @@ def orders_hourly():
                 results,
                 source="orders_hourly",
                 interval_start=data_interval_start,
-                conn=conn,
+                dsn=os.environ["WH_LOADER_DSN"],
                 webhook_url=os.environ.get("OBSKIT_WEBHOOK_URL") or None,
             )
 
