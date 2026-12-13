@@ -28,6 +28,7 @@ x-airflow: &airflow
     SEMANTIC_DRAFTS_DIR: ${SEMANTIC_DRAFTS_DIR}
     DQ_CHECKS_DIR: /opt/airflow/dq/checks
     SEED_DIR: /opt/airflow/seed
+    SIM_SEED: ${SIM_SEED}
     OBSKIT_WEBHOOK_URL: ${OBSKIT_WEBHOOK_URL:-}
   volumes:
     - ./dags:/opt/airflow/dags
