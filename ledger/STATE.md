@@ -28,3 +28,10 @@
   first_try_valid 90.0 % MISS (strict rule kept), exact 92.7 %; M2.3 CI 6 jobs, engines job local 48 passed. First
   GitHub CI run 49044389621 in progress. Next: M3.1 live run, M3.2 AO + eval, then M4 diagrams/README, final gate.
 - 2026-12-13 00:15 UTC first GitHub CI run 49044389621 on af16e7c: all 6 jobs success (docs/evidence/m2.3-first-ci-run.txt). M2 CLOSED.
+- 2026-12-13 ~03:00 UTC M3.1 CLOSED (live run: 197,485 events, 39,946 orders, rerun 0 rows changed; data_as_of fix
+  a94d933). M3.1b CLOSED: reference snapshot freshness alert (ops.alert 9) and arrival-hour volume (alert 7) live.
+  M3.2a CLOSED: AO proposed 12 datasets, 14 edges, 0 metrics; verify accepted 25, rejected 1 (invented key column);
+  semantic/ certified 10 models + 11 human metrics; live verify --certified 29/0, human_added 12. Lead fixes:
+  duplicate dimension names rejected, human_added counted. Pushed db10cfa; CI run 49057210631 green on e89b824.
+  Running: M3.2b (Opus) eval 150 + AO 50 subset + ask-back fix; M3.2c (Sonnet) failure modes 1-5 live + CI golden
+  gate on semantic/ + gmv patch. Next: lead opens governance PR, Fable fact-check of M3.2, M4.1, M4.2, final gate.
