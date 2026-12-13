@@ -27,3 +27,4 @@
 - 2026-12-13 M2 merged and pushed (af16e7c): M2.1 golden 4 + property 9 (10,000 cases) + crash 3; M2.2 v2 eval
   first_try_valid 90.0 % MISS (strict rule kept), exact 92.7 %; M2.3 CI 6 jobs, engines job local 48 passed. First
   GitHub CI run 49044389621 in progress. Next: M3.1 live run, M3.2 AO + eval, then M4 diagrams/README, final gate.
+- 2026-12-13 00:15 UTC first GitHub CI run 49044389621 on af16e7c: all 6 jobs success (docs/evidence/m2.3-first-ci-run.txt). M2 CLOSED.
