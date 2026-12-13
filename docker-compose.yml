@@ -186,7 +186,7 @@ services:
   airflow-scheduler:
     <<: *airflow
     command: scheduler
-    mem_limit: 704m
+    mem_limit: 1024m
     depends_on:
       <<: *airflow-deps
       spark-connect:

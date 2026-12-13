@@ -7,7 +7,7 @@
   Neon failed on quota at ~18:45 UTC (resets ~23:30 UTC) -> Sonnet data-reviewer (PLAN fallback, L-010).
 - 2026-12-12 M0.3 CLOSED (rulings M1-M11, re-check measured union-all combine 224 ms vs spine 25 s). M1.2 CLOSED
   (20 RLS tests; review SHIP WITH FIXES, shared-cluster findings downgraded). M1.1 built (5490f0b): 10 services healthy,
-  ~2.3 GB resident, limits total 6,178 MB (dag-processor/apiserver raised to 384m after OOM 137), Spark Connect 4.3.0
+  ~2.3 GB resident, limits total 6,178 MB (dag-processor/apiserver raised to 384m after OOM 137; 6,498 MB after M3.1 raised the scheduler to 1024m), Spark Connect 4.3.0
   round trip, restart persistence proven. Lead verified: compose ps, migrate no-op, RLS 20/20 on the stack Postgres.
 - 2026-12-12 ~22:40 UTC wave 2 merged (M1.3-M1.9) on main: unit 145 passed / 1 skipped, ruff clean, 119 integration
   collected (Spark/PG tests moved out of tests/unit, 9595590). M1.7 CLOSED (fix ec79cd2). Running: M1.8 fix round

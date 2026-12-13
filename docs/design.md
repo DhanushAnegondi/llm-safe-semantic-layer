@@ -50,11 +50,11 @@ Memory budget (container `mem_limit`, laptop 15.6 GB, ~8 GB available `measured`
 | postgres (`postgres:17.12`: `warehouse`, `airflow`) | 640 MB | measured idle 75-160 MB in sibling projects |
 | ao-postgres (`pgvector/pgvector:pg17`, Auto Ontology app DB only; D-002, R2) | 384 MB | inferred |
 | rabbitmq 4.3 | 384 MB | inferred; high watermark 0.6 |
-| airflow-apiserver / scheduler / dag-processor (LocalExecutor) | 320 / 704 / 224 MB | measured idle 54 / 188 / 118 MB (replay-engine); scheduler hosts task processes |
+| airflow-apiserver / scheduler / dag-processor (LocalExecutor) | 384 / 1,024 / 384 MB | measured idle 54 / 188 / 118 MB (replay-engine); apiserver and dag-processor raised after OOM 137 (M1.1); scheduler hosts task processes and reached 703 of 704 MB with 4 OOM restarts in M3.1, raised to 1,024 |
 | spark-connect (driver `-Xmx768m`, `local[2]`) | 1,250 MB | inferred |
 | simulator / collector | 160 / 96 MB | inferred |
 | ao-backend / ao-ingestion / ao-frontend (no MCP server, R5) | 640 / 640 / 512 MB | unverified (C-5) |
-| Total | 5,954 MB | under 6 GB with 46 MB slack; M1.1 records `docker stats`; over budget lowers spark-connect first |
+| Total | 6,498 MB | over the 6 GB cap by 498 MB after M1.1 (6,178) and the M3.1 scheduler raise (+320); about 6.5 GB available `measured` 2026-12-13; over budget lowers spark-connect first |
 
 ## 2. Sources
 
