@@ -132,7 +132,7 @@ services:
   spark-connect:
     image: apache/spark:4.3.0
     restart: unless-stopped
-    mem_limit: 1250m
+    mem_limit: 1536m
     user: "185:0"
     environment:
       SPARK_NO_DAEMONIZE: "1"
