@@ -1,5 +1,4 @@
 import importlib.util
-import os
 import secrets
 from pathlib import Path
 
@@ -24,10 +23,8 @@ def load_migrate():
 
 
 @pytest.fixture(scope="module")
-def warehouse():
-    base_dsn = os.environ.get("PG_TEST_DSN")
-    if not base_dsn:
-        pytest.fail("PG_TEST_DSN is not set; point it at a throwaway postgres:17 superuser DSN")
+def warehouse(pg_test_dsn):
+    base_dsn = pg_test_dsn
     dbname = "m12_" + secrets.token_hex(4)
     passwords = {setting: secrets.token_hex(8) for setting in LOGIN_ROLES.values()}
     with psycopg.connect(base_dsn, autocommit=True) as admin:
@@ -37,9 +34,7 @@ def warehouse():
         load_migrate().apply(dsn, passwords)
         yield {
             "super": dsn,
-            "as": lambda role: make_conninfo(
-                dsn, user=role, password=passwords[LOGIN_ROLES[role]]
-            ),
+            "as": lambda role: make_conninfo(dsn, user=role, password=passwords[LOGIN_ROLES[role]]),
         }
     finally:
         with psycopg.connect(base_dsn, autocommit=True) as admin:

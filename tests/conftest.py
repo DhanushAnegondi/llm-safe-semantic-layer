@@ -11,11 +11,24 @@ ROOT = Path(__file__).resolve().parents[1]
 PASSWORD_SETTINGS = ("wh.loader_pw", "wh.runner_pw", "wh.ontology_pw", "wh.sim_pw")
 
 
-@pytest.fixture(scope="module")
-def frozen():
+@pytest.fixture(scope="session")
+def pg_test_dsn():
     base_dsn = os.environ.get("PG_TEST_DSN")
     if not base_dsn:
         pytest.fail("PG_TEST_DSN is not set; point it at a throwaway postgres:17 superuser DSN")
+    with psycopg.connect(base_dsn, autocommit=True) as admin:
+        stack = admin.execute("select 1 from pg_database where datname = 'warehouse'").fetchone()
+    if stack:
+        pytest.fail(
+            "PG_TEST_DSN points at a cluster with a 'warehouse' database (the compose stack): roles are cluster-wide "
+            "and migrate.apply would reset their passwords; use a throwaway postgres:17"
+        )
+    return base_dsn
+
+
+@pytest.fixture(scope="module")
+def frozen(pg_test_dsn):
+    base_dsn = pg_test_dsn
     dbname = "m21_" + secrets.token_hex(4)
     spec = importlib.util.spec_from_file_location("wh_migrate", ROOT / "sql" / "migrate.py")
     migrate = importlib.util.module_from_spec(spec)
