@@ -15,7 +15,7 @@ from semlayer.selector.select import Selection, select
 from semlayer.selector.values import load_value_index
 
 KNOWN_ROLE = "select %(role)s = 'admin' or exists (select 1 from ops.analyst_region where role_name = %(role)s)"
-DATA_AS_OF = "select max(interval_end) from ops.batch_log where pipeline = 'orders_hourly' and status = 'ok'"
+DATA_AS_OF = "select max(interval_end) from ops.batch_log where pipeline = 'orders_hourly' and status = 'success'"
 AUDIT = """
 insert into ops.query_audit (session_user_name, caller_role, question, spec, sql_text, sql_sha256, metric_versions,
                              definitions_version, row_count, status, error, duration_ms, data_as_of)

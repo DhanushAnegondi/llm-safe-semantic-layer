@@ -29,8 +29,8 @@ def db(warehouse):
             conn.execute("insert into core.fct_orders (order_id, delivery_zone_id, region, status, last_seq, "
                          "last_arrival_hour) values (%s, %s, %s, 'delivered', 1, timestamptz '2026-12-01 00:00+00')",
                          (oid, zone, region))
-        for pipeline, end, status in [("orders_hourly", "01:00", "ok"), ("orders_hourly", "02:00", "ok"),
-                                      ("orders_hourly", "03:00", "failed"), ("weather_hourly", "05:00", "ok")]:
+        for pipeline, end, status in [("orders_hourly", "01:00", "success"), ("orders_hourly", "02:00", "success"),
+                                      ("orders_hourly", "03:00", "failed"), ("weather_hourly", "05:00", "success")]:
             conn.execute("insert into ops.batch_log (pipeline, interval_start, interval_end, attempt, status, "
                          "rows_in, rows_changed, started_at) values (%(p)s, %(end)s::timestamptz - interval '1 hour', "
                          "%(end)s::timestamptz, 1, %(s)s, '{}', '{}', now())",

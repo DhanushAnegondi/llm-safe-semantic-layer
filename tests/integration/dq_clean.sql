@@ -8,7 +8,8 @@ insert into core.dim_customer (customer_id, home_zone_id, segment, signup_date)
 insert into core.dim_courier (courier_id, vehicle, home_zone_id, onboard_date)
   values ('00000000-0000-0000-0000-0000000000b1', 'bike', 1, '2026-01-01');
 insert into core.dim_date (date_key, day_of_week, day_name, is_weekend, week_start, month_start, year)
-  values ('2026-12-12', 6, 'Saturday', true, '2026-12-07', '2026-12-01', 2026);
+  values ('2026-12-12', 6, 'Saturday', true, '2026-12-07', '2026-12-01', 2026)
+  on conflict (date_key) do nothing;
 insert into core.fct_orders (order_id, customer_id, restaurant_id, courier_id, delivery_zone_id, region, status,
   placed_at, placed_at_local, placed_date_local, placed_hour_utc, accepted_at, courier_assigned_at, picked_up_at,
   delivered_at, distance_m, subtotal_cents, delivery_fee_cents, service_fee_cents, small_order_fee_cents,
@@ -36,7 +37,7 @@ insert into core.fct_weather_hourly (hour_utc, hour_local, is_rainy, source, sou
   select h, h at time zone 'America/Los_Angeles', false, 'archive', 2, h
   from generate_series('2026-12-10 19:00+00'::timestamptz, '2026-12-12 18:00+00', interval '1 hour') as h;
 insert into ops.batch_log (pipeline, interval_start, interval_end, attempt, status, rows_in, rows_changed, started_at)
-  select 'orders_hourly', h, h + interval '1 hour', 1, 'ok', '{}', '{}', h
+  select 'orders_hourly', h, h + interval '1 hour', 1, 'success', '{}', '{}', h
   from generate_series('2026-12-12 15:00+00'::timestamptz, '2026-12-12 17:00+00', interval '1 hour') as h;
 insert into ops.batch_log (pipeline, interval_start, interval_end, attempt, status, rows_in, rows_changed, started_at)
   values ('orders_hourly', '2026-12-12 18:00+00', '2026-12-12 19:00+00', 1, 'running',

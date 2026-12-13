@@ -33,7 +33,8 @@ insert into core.dim_courier (courier_id, vehicle, home_zone_id, onboard_date) v
   ('00000000-0000-0000-0000-0000000000d1', 'bike', 1, '2026-09-01'),
   ('00000000-0000-0000-0000-0000000000d2', 'car', 2, '2026-09-01');
 insert into core.dim_date (date_key, day_of_week, day_name, is_weekend, week_start, month_start, year) values
-  ('2026-12-10', 4, 'Thursday', false, '2026-12-07', '2026-12-01', 2026);
+  ('2026-12-10', 4, 'Thursday', false, '2026-12-07', '2026-12-01', 2026)
+on conflict (date_key) do nothing;
 insert into core.fct_weather_hourly (hour_utc, hour_local, is_rainy, source, source_rank, as_of_hour) values
   ('2026-12-10 18:00+00', '2026-12-10 10:00', false, 'archive', 1, '2026-12-11 00:00+00'),
   ('2026-12-10 19:00+00', '2026-12-10 11:00', true, 'archive', 1, '2026-12-11 00:00+00'),

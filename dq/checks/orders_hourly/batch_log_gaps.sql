@@ -1,7 +1,7 @@
 with first_ok as (
     select min(interval_start) as first_hour
     from ops.batch_log
-    where pipeline = 'orders_hourly' and status = 'ok'
+    where pipeline = 'orders_hourly' and status = 'success'
 ),
 
 expected as (
@@ -14,5 +14,5 @@ select
     to_char(e.hour_utc at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as key
 from expected as e
 left join ops.batch_log as l
-    on l.pipeline = 'orders_hourly' and l.interval_start = e.hour_utc and l.status = 'ok'
+    on l.pipeline = 'orders_hourly' and l.interval_start = e.hour_utc and l.status = 'success'
 where l.interval_start is null
