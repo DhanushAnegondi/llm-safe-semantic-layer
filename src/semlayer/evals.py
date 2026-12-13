@@ -119,7 +119,8 @@ def run_eval(questions: list[dict], catalog: Catalog, graph: JoinGraph, client, 
             failures.append({"id": question["id"], "question": question["question"],
                              "expected": question["expected"]["action"], "got": action, "attempts": attempts,
                              "failed": failed, "message": message, "expected_spec": question["expected"]["spec"],
-                             "got_spec": dataclasses.asdict(selection.spec) if selection and selection.spec else None})
+                             "got_spec": json.loads(json.dumps(dataclasses.asdict(selection.spec), default=str))
+                             if selection and selection.spec else None})
         if errors >= MAX_CONSECUTIVE_ERRORS:
             aborted = f"{errors} consecutive API errors, last: {message}"
             break
