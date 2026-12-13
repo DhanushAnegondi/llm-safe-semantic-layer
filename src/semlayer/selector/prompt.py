@@ -1,5 +1,5 @@
 from semlayer.model import Catalog, JoinGraph
-from semlayer.selector.schema import ambiguous_refs, dimension_refs
+from semlayer.selector.schema import ambiguous_refs, reachable_refs
 from semlayer.validate import CUMULATIVE_KEY
 
 RULES = """You turn a business question about a food delivery company into one JSON query spec.
@@ -8,7 +8,8 @@ You never write SQL. Every name you return must come from the lists below; the o
 Rules:
 - metrics: the certified metrics the question asks for. If the question asks for a metric that is not listed,
   return action "ask_back", empty metrics and a one-sentence clarification naming what is missing.
-- group_by and filters[].dimension: dimension references from the list below. Time grouping uses
+- group_by and filters[].dimension: a reference listed under "Dimension references by metric" for every requested
+  metric. A reference listed only for other metrics is unreachable from these and is rejected. Time grouping uses
   metric_time__<grain>.
 - A name under "Ambiguous names" reaches a field by several paths and is never valid alone. If the question says
   which path (for example the region the order went to), use that full path reference. If it does not say, return
@@ -38,5 +39,6 @@ def system_prompt(catalog: Catalog, graph: JoinGraph) -> str:
         rules, "Certified metrics:", *metrics, "", "Entities:", *entities, "",
         "Ambiguous names (never valid alone; ask back unless the question names the path):",
         *(f"- {name}: {', '.join(options)}" for name, options in ambiguous_refs(catalog, graph).items()), "",
-        "Dimension references:", *(f"- {r}" for r in dimension_refs(catalog, graph)),
+        "Dimension references by metric:",
+        *(f"- {', '.join(metrics)}: {', '.join(refs)}" for metrics, refs in reachable_refs(catalog, graph).items()),
     ])

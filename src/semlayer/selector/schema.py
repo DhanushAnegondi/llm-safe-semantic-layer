@@ -1,5 +1,6 @@
 from semlayer.graph import paths, references
-from semlayer.model import Catalog, JoinGraph
+from semlayer.model import Catalog, JoinGraph, SpecError
+from semlayer.validate import _dimension
 
 FILTER_OPS = ["eq", "ne", "in", "not_in", "gt", "gte", "lt", "lte", "between"]
 METRIC_FILTER_OPS = ["gt", "gte", "lt", "lte", "eq", "ne"]
@@ -40,6 +41,24 @@ def dimension_refs(catalog: Catalog, graph: JoinGraph) -> list[str]:
     grains = {g for m in catalog.models.values() for d in m.dimensions if d.type == "time" for g in d.grains}
     refs = set(references(graph, catalog)) - set(ambiguous_refs(catalog, graph))
     return sorted(refs | {f"metric_time__{g}" for g in grains})
+
+
+def reachable_refs(catalog: Catalog, graph: JoinGraph) -> dict[tuple[str, ...], list[str]]:
+    """Metrics grouped by the models they read, with each full path the validator resolves from all of those models."""
+    groups: dict[tuple[str, ...], list[str]] = {}
+    for name in sorted(catalog.metrics):
+        groups.setdefault(graph.metric_models[name], []).append(name)
+    return {tuple(metrics): sorted({p.name for m in models for p in paths(graph, m)
+                                    if _resolves(catalog, graph, models, p.name)})
+            for models, metrics in groups.items()}
+
+
+def _resolves(catalog: Catalog, graph: JoinGraph, models: tuple[str, ...], reference: str) -> bool:
+    """The validator's own rule; time fields are left out because they group only through metric_time."""
+    try:
+        return _dimension(catalog, graph, list(models), reference)[1].type != "time"
+    except SpecError:
+        return False
 
 
 def output_schema(catalog: Catalog, graph: JoinGraph) -> dict:

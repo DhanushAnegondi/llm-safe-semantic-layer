@@ -27,7 +27,6 @@ from semlayer.selector import prompt, schema, select
 
 REFS = ["customer__home_zone__region", "delivery_zone__region", "region", "restaurant__zone__region", "status"]
 AMBIGUOUS = ("customer__home_zone__region", "delivery_zone__region", "restaurant__zone__region")
-GRAPH = JoinGraph(edges={}, dimensions={}, metric_models={})
 
 
 def metric(name, synonyms=(), unit="usd_cents", kind="simple", description="d"):
@@ -57,6 +56,7 @@ CATALOG = Catalog(
     ]},
     definitions_version="sha256:test",
 )
+GRAPH = JoinGraph(edges={}, dimensions={}, metric_models=dict.fromkeys(CATALOG.metrics, ()))
 
 
 def fake_from_json(obj):
