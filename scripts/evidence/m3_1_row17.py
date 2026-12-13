@@ -20,7 +20,12 @@ def inject_unparseable_hour(landing: Path) -> Path:
         "arrival_hour": "2030-01-01T00:00:00Z",
         "collector_id": "m31",
         "files": [
-            {"name": "part-m31-0-00000.jsonl", "lines": 3, "bytes": len(body), "sha256": hashlib.sha256(body).hexdigest()}
+            {
+                "name": "part-m31-0-00000.jsonl",
+                "lines": 3,
+                "bytes": len(body),
+                "sha256": hashlib.sha256(body).hexdigest(),
+            }
         ],
     }
     (folder / "_CLOSED").write_text(json.dumps(manifest))
