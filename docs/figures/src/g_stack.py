@@ -1,4 +1,4 @@
-from lib import *
+from lib import CREAM, LAV, MINT, PERI, Fig
 
 H = 2230
 f = Fig(
@@ -111,7 +111,14 @@ f.box(30, 1080, 920, 250, LAV, 5)
 f.logo("postgres", 50, 1094, 44)
 f.text(106, 1126, "Postgres 17", 30, 700, PERI, "start")
 f.text(900, 1126, "warehouse", 18, 700, "#000", "end", True)
-f.card(54, 1160, 430, 150, "core", ["dim_restaurant, dim_courier", "fct_orders, fct_order_items", "fct_refunds, fct_weather_hourly"])
+f.card(
+    54,
+    1160,
+    430,
+    150,
+    "core",
+    ["dim_restaurant, dim_courier", "fct_orders, fct_order_items", "fct_refunds, fct_weather_hourly"],
+)
 f.card(500, 1160, 430, 150, "ops", ["batch_log, alert", "dq_result, dimension_values"])
 plain(1030, 1080, 386, 110, "obskit, dqkit", "ops.alert, ops.dq_result", "python")
 
@@ -141,7 +148,14 @@ f.arrow([(270, 2080), (330, 2080)])
 f.box(330, 1990, 1086, 180, MINT, 3)
 f.text(350, 2026, "6 jobs (ci.yml)", 20, 700, "#000", "start")
 x = 350
-for s, w in [("lint-unit", 140), ("dags", 100), ("integration-pg", 200), ("integration-engines", 250), ("golden", 120), ("ci-gate", 120)]:
+for s, w in [
+    ("lint-unit", 140),
+    ("dags", 100),
+    ("integration-pg", 200),
+    ("integration-engines", 250),
+    ("golden", 120),
+    ("ci-gate", 120),
+]:
     f.box(x, 2056, w, 56, "#fff", 2)
     f.text(x + w / 2, 2091, s, 18, 700, "#000", "middle", True)
     x += w + 16

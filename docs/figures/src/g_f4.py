@@ -1,4 +1,4 @@
-from lib import *
+from lib import GREY, MUST, TEAL, Fig
 
 f = Fig(
     "fig-4-selector-vs-ao",

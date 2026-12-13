@@ -1,4 +1,4 @@
-from lib import *
+from lib import CREAM, MINT, Fig
 
 f = Fig(
     "fig-5-governance",
@@ -28,14 +28,21 @@ f.text(1130, 186, "GitHub Actions", 24, 700, "#000", "start")
 f.chip(1090, 210, "golden FAILED", 250, 36)
 f.chip(1090, 256, "ci-gate FAILED", 250, 36)
 f.chip(1090, 302, "4 jobs passed", 200, 36, "purple", 20)
-f.card(330, 440, 700, 240, "metric | slice | expected | got | delta", [
-    "gmv | total | 36800 | 30000 | -6800",
-    "gmv | region:northeast | 19400 | 17200 | -2200",
-    "gmv | region:southwest | 17400 | 12800 | -4600",
-    "average_order_value | total | 1472 | 1200 | -272",
-    "net_sales | total | 34600 | 27800 | -6800",
-    "gmv_rolling_2d | day:2026-12-02 | 36800 | 30000 | -6800",
-])
+f.card(
+    330,
+    440,
+    700,
+    240,
+    "metric | slice | expected | got | delta",
+    [
+        "gmv | total | 36800 | 30000 | -6800",
+        "gmv | region:northeast | 19400 | 17200 | -2200",
+        "gmv | region:southwest | 17400 | 12800 | -4600",
+        "average_order_value | total | 1472 | 1200 | -272",
+        "net_sales | total | 34600 | 27800 | -6800",
+        "gmv_rolling_2d | day:2026-12-02 | 36800 | 30000 | -6800",
+    ],
+)
 f.chip(330, 720, "1 failed, 13 passed", 240, 44, "purple", 22)
 f.chip(590, 720, "18 delta rows in the log", 300, 44, "purple", 22)
 f.caption("(sources: CAPTIONS.md)", 856)

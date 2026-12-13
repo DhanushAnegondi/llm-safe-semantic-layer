@@ -1,4 +1,4 @@
-from lib import *
+from lib import GREY, MINT, Fig
 
 f = Fig(
     "fig-2-trust",

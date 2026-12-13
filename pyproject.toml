@@ -35,6 +35,7 @@ extend-exclude = ["vendor", ".claude", "docs/evidence"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]
+per-file-ignores = { "docs/figures/src/*" = ["E501"] }  # SVG/HTML markup strings
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
