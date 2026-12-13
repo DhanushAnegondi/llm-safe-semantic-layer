@@ -197,4 +197,5 @@ def verify(models: list[ModelDef], metrics: list[MetricDef], conn: psycopg.Conne
 
 
 def verify_certified(conn: psycopg.Connection, catalog: Catalog, reference_sql_dir: Path) -> VerifyReport:
-    return verify(list(catalog.models.values()), list(catalog.metrics.values()), conn, None, reference_sql_dir)
+    checked = verify(list(catalog.models.values()), list(catalog.metrics.values()), conn, None, reference_sql_dir)
+    return report(list(checked.verdicts), catalog)

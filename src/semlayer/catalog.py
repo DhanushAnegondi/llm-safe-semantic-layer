@@ -20,6 +20,10 @@ def load_catalog(semantic_dir: Path, statuses: frozenset[str] = frozenset({"cert
         validator.validate(doc)
         docs.append(doc)
     models = {m.name: m for m in map(_model, docs[:-1]) if m.status in statuses}
+    for model in models.values():
+        names = [d.name for d in model.dimensions]
+        if dupes := sorted({n for n in names if names.count(n) > 1}):
+            raise ValueError(f"model {model.name}: duplicate dimension {', '.join(dupes)}")
     metrics = {m.name: m for m in map(_metric, docs[-1]["metrics"]) if m.status in statuses}
     for metric in metrics.values():
         for ref in filter(None, (metric.measure, metric.numerator, metric.denominator)):
