@@ -293,3 +293,37 @@ def test_reference_daily_manual_run_gates_and_alerts_on_the_day_ending_at_run_af
     dag.get_task("obskit").python_callable(data_interval_start=None, dag_run=MANUAL["dag_run"])
     assert dq.run.call_args.args[2:4] == (RUN_AFTER - timedelta(days=1), RUN_AFTER)
     assert emit.call_args.kwargs["interval_start"] == RUN_AFTER - timedelta(days=1)
+
+
+def test_reference_daily_obskit_checks_the_age_of_the_snapshots_load_staging_read(bag, monkeypatch):
+    landed = {"osm": date(2026, 12, 13), "datasf": date(2026, 12, 12), "mealdb": date(2026, 12, 13)}
+    days = []
+
+    def latest(landing, source, day):
+        days.append(day)
+        return landing / "reference" / source / f"fetch_date={landed[source].isoformat()}" / "response.json"
+
+    snapshot, emit = MagicMock(return_value="SNAP"), MagicMock()
+    fake(monkeypatch, "obskit", emit=emit, missing=MagicMock(return_value="MISSING"), snapshot_freshness=snapshot)
+    fake(monkeypatch, "foodflow.sources", latest_landed=latest)
+    fake(monkeypatch, "psycopg", connect=MagicMock())
+    monkeypatch.setenv("WH_LOADER_DSN", "postgresql://x")
+    monkeypatch.setenv("LANDING_DIR", "/l")
+    bag.dags["reference_daily"].get_task("obskit").python_callable(
+        data_interval_start=None, data_interval_end=None, dag_run=MANUAL["dag_run"]
+    )
+    assert snapshot.call_args.args == (landed, timedelta(hours=24), RUN_AFTER)
+    assert set(days) == {date(2026, 12, 13)}
+    assert emit.call_args.args[0] == ["MISSING", "SNAP"]
+
+
+def test_orders_hourly_volume_counts_arrival_hour_so_a_past_hour_loaded_now_is_not_empty(bag, monkeypatch):
+    volume = MagicMock()
+    fake(monkeypatch, "obskit", emit=MagicMock(), freshness=MagicMock(), volume=volume, queue_depth=MagicMock())
+    fake(monkeypatch, "psycopg", connect=MagicMock())
+    monkeypatch.setenv("WH_LOADER_DSN", "postgresql://x")
+    monkeypatch.setenv("RABBITMQ_URL", "amqp://x")
+    bag.dags["orders_hourly"].get_task("obskit").python_callable(
+        data_interval_start=HOUR, data_interval_end=HOUR + timedelta(hours=1)
+    )
+    assert volume.call_args.args[1:3] == ("core.fct_orders", "last_arrival_hour")

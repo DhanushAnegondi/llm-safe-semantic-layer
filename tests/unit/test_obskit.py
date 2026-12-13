@@ -1,14 +1,14 @@
 import json
 import logging
 import threading
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import psycopg
 import pytest
 
 import obskit
-from obskit import CheckResult, emit, freshness, missing, volume
+from obskit import CheckResult, emit, freshness, missing, snapshot_freshness, volume
 
 T0 = datetime(2026, 7, 1, 0, 0, tzinfo=UTC)
 
@@ -225,3 +225,24 @@ def test_volume_counts_hours_when_airflow_passes_pendulum_like_datetimes_whose_d
     start = Moment(2026, 12, 13, 0, tzinfo=UTC)
     result = volume(CannedConn([(T0, 5)]), "core.fct_orders", "placed_at", start, start + timedelta(hours=2), 1)
     assert result.status == "fail" and len(result.details["empty_hours"]) == 2
+
+
+SNAPSHOT_AS_OF = datetime(2026, 12, 13, 8, 30, tzinfo=UTC)
+
+
+def test_snapshot_freshness_fails_naming_the_source_whose_snapshot_is_a_day_stale():
+    fetched = {"osm": date(2026, 12, 13), "datasf": date(2026, 12, 12), "mealdb": date(2026, 12, 13)}
+    result = snapshot_freshness(fetched, timedelta(hours=24), SNAPSHOT_AS_OF)
+    assert (result.name, result.status, result.observed, result.threshold) == ("freshness", "fail", 32.5, 24.0)
+    assert result.details["stale"] == ["datasf"]
+
+
+def test_snapshot_freshness_is_ok_when_every_snapshot_landed_the_same_day():
+    fetched = {"osm": date(2026, 12, 13), "datasf": date(2026, 12, 13)}
+    result = snapshot_freshness(fetched, timedelta(hours=24), SNAPSHOT_AS_OF)
+    assert (result.status, result.observed, result.details["stale"]) == ("ok", 8.5, [])
+
+
+def test_snapshot_freshness_age_equal_to_the_limit_is_ok():
+    result = snapshot_freshness({"osm": date(2026, 12, 12)}, timedelta(hours=24), datetime(2026, 12, 13, tzinfo=UTC))
+    assert (result.status, result.observed) == ("ok", 24.0)

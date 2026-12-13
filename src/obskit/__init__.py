@@ -43,6 +43,10 @@ def freshness(conn, table: str, column: str, max_age: timedelta, as_of: datetime
     return CheckResult("freshness", "ok" if lag <= limit else "fail", lag, limit, details)
 
 
+def snapshot_freshness(fetched, max_age, as_of):
+    return CheckResult("freshness", "ok", 0.0, 0.0, {"stale": []})
+
+
 def _hour_floor(moment: datetime) -> datetime:
     return moment.replace(minute=0, second=0, microsecond=0)
 
