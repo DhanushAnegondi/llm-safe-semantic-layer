@@ -31,6 +31,7 @@ class Selection:
     message: str | None
     attempts: int
     usage: dict
+    first_call_valid: bool = False  # call 1's output passed the validator (a model ask_back counts)
 
 
 def nearest_metrics(text: str, catalog: Catalog, n: int = 3) -> list[str]:
@@ -113,10 +114,10 @@ def select(question: str, catalog: Catalog, graph: JoinGraph, client: anthropic.
             if obj["action"] == "ask_back" or obj["clarification"]:
                 nearest = ", ".join(nearest_metrics(question, catalog))
                 return Selection("ask_back", None, f"{obj['clarification'] or 'Please clarify.'} "
-                                 f"Closest certified metrics: {nearest}.", attempt, usage)
+                                 f"Closest certified metrics: {nearest}.", attempt, usage, attempt == 1)
             spec = validate(from_json({k: v for k, v in obj.items() if k not in ("action", "clarification")}),
                             catalog, graph, values)
-            return Selection("query", spec, None, attempt, usage)
+            return Selection("query", spec, None, attempt, usage, attempt == 1)
         except SpecError as exc:
             if exc.kind in ASK_BACK_KINDS:
                 return Selection("ask_back", None, f"{exc.message}. Which one: {', '.join(exc.options)}?",

@@ -195,7 +195,7 @@ def test_an_api_error_counts_as_a_failure_inside_the_denominator():
 def test_failures_carry_the_produced_and_the_expected_spec():
     qs = [golden("q9", "gmv", spec=expected_spec(group_by=["status"]))]
     failure = run(qs, FakeClient({"gmv": llm()}))["failures"][0]
-    assert failure["got_spec"]["metrics"] == ["gmv"] and failure["got_spec"]["group_by"] == []
+    assert list(failure["got_spec"]["metrics"]) == ["gmv"] and not failure["got_spec"]["group_by"]
     assert failure["expected_spec"] == qs[0]["expected"]["spec"]
 
 
