@@ -253,3 +253,15 @@ def test_drift_with_both_values_null_is_an_empty_day_not_drift(conn, reference):
 
     (row,) = golden_drift(conn, catalog, reference, date(2026, 12, 11), compile_fn=empty)
     assert (row.compiled_value, row.reference_value, row.delta) == (None, None, Decimal(0))
+
+
+def test_key_on_a_column_the_table_lacks_is_rejected_not_a_crash(conn, reference):
+    # Live AO export 2026-12-13 proposed order_item keyed (order_id, line_number); the column is line_no.
+    models, metrics, _ = ossie_to_drafts(OSSIE)
+    items = next(m for m in models if m.table == "core.fct_order_items")
+    hallucinated = replace(items, primary_key=("order_id", "line_number"), relationships=())
+
+    v = verify([hallucinated], [], conn, None, reference).verdicts[0]
+
+    assert (v.object_kind, v.verdict, v.reason) == ("key", "rejected", "no_constraint")
+    assert v.evidence["declared"] == [["fct_order_items_pkey", ["order_id", "line_no"]]]
