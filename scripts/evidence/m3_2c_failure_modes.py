@@ -1,8 +1,9 @@
 """M3.2c: design.md section 12 failure rows 1-5, injected on the live certified catalog through the real path.
 
 Run from the repo root on the host:
-    uv run --env-file .env python scripts/evidence/m3_2c_failure_modes.py SCRATCH_DIR > docs/evidence/m3.2c-failure-modes.log 2>&1
-Every mode prints the system's own output, then one line `VERDICT row N: ok|FINDING ...` from a hand-written expectation.
+    uv run --env-file .env python scripts/evidence/m3_2c_failure_modes.py SCRATCH_DIR \
+        > docs/evidence/m3.2c-failure-modes.log 2>&1
+Every mode prints the system's own output, then `VERDICT row N: ok|FINDING ...` from a hand-written expectation.
 """
 import json
 import os
@@ -113,12 +114,13 @@ model["relationships"] = [{"name": "restaurant", "column": "restaurant_id", "to"
 path.write_text(yaml.safe_dump(model))
 copy_catalog = load_catalog(copy)
 copy_graph = build_graph(copy_catalog)
+REFS = ("restaurant__restaurant_name", "order__restaurant__restaurant_name", "menu_item__restaurant__restaurant_name")
 for label, cat, grph in (("certified", catalog, graph), ("copy with menu_item->restaurant", copy_catalog, copy_graph)):
-    for ref in ("restaurant__restaurant_name", "order__restaurant__restaurant_name", "menu_item__restaurant__restaurant_name"):
+    for ref in REFS:
         err = rejection({"metrics": ["ordered_item_value"], "group_by": [ref]}, cat, grph)
         show(f"{label} ordered_item_value by {ref}",
              {"ok": err is None} if err is None else {"kind": err.kind, "message": str(err), "options": err.options})
-err = rejection({"metrics": ["ordered_item_value"], "group_by": ["restaurant__restaurant_name"]}, copy_catalog, copy_graph)
+err = rejection({"metrics": ["ordered_item_value"], "group_by": [REFS[0]]}, copy_catalog, copy_graph)
 show("question via Claude selector on the copy", asked("Item revenue by restaurant name", "admin", copy_catalog))
 verdict(4, err is not None and err.kind == "ambiguous", f"kind={err and err.kind}, options={err and err.options}")
 
@@ -138,8 +140,11 @@ for row in audit:
     show("audit", row)
 a, n = answers["admin", "by_region"], answers["analyst_northeast", "by_region"]
 regions = {r[0] for r in n.rows}
-same_sql = all(answers["admin", k].sql_sha256 == answers["analyst_northeast", k].sql_sha256 for k in ("by_region", "total"))
-verdict(5, regions == {"northeast"} and len(a.rows) > 1 and same_sql and {r[0] for r in audit} >= {"admin", "analyst_northeast"}
+same_sql = all(answers["admin", k].sql_sha256 == answers["analyst_northeast", k].sql_sha256
+               for k in ("by_region", "total"))
+audited = {r[0] for r in audit} >= {"admin", "analyst_northeast"}
+verdict(5, regions == {"northeast"} and len(a.rows) > 1 and same_sql and audited
         and answers["admin", "total"].rows != answers["analyst_northeast", "total"].rows,
-        f"analyst regions={sorted(regions)}, admin regions={sorted(r[0] for r in a.rows)}, same sql_sha256={same_sql}, "
+        f"analyst regions={sorted(regions)}, admin regions={sorted(r[0] for r in a.rows)}, "
+        f"same sql_sha256={same_sql}, "
         f"totals admin={answers['admin', 'total'].rows} analyst={answers['analyst_northeast', 'total'].rows}")
