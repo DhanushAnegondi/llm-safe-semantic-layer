@@ -30,7 +30,9 @@ Read these before the numbers.
 
 - **The certified metrics are human-written, not AI-generated.** AO proposed structure only: 12 datasets, 14
   relationships, **0 metrics** and no time field ([m3.2a-ontology.md](docs/evidence/m3.2a-ontology.md)). All 11
-  metrics, the 6 measures, the two time dimensions and the model `order_items` are `origin: human`. AO's keys, tables
+  metrics, all 8 measures and all 3 time dimensions were written by people. In the YAML, the 11 metrics and the model
+  `order_items` carry `origin: human`; the schema has no per-measure or per-dimension origin field, so the human edits
+  on the AO-origin models are listed in [m3.2a-ontology.md](docs/evidence/m3.2a-ontology.md). AO's keys, tables
   and joins were kept after verification. Decision R1 asked the README to say this if the drafts turned out this weak
   ([decisions.md](ledger/decisions.md)).
 - **7 of the 11 metrics are checked against hand-written SQL on live data, 4 only on a fixture.** The 7 simple
@@ -186,7 +188,7 @@ group by max; the runner executes under the caller's role (`SET LOCAL ROLE`, RLS
 `data_as_of` 2026-12-13 02:00:00+00:00; hand SQL by region gives the same total, 25,909. The answer carries metric versions, `sql_sha256` and `data_as_of`.
 Sources: [m3.2a-live.log](docs/evidence/m3.2a-live.log) lines 80-82 (q001 record), [m3.2c-failure-modes.md](docs/evidence/m3.2c-failure-modes.md) row 1 (the ask_back case).
 
-![Selector vs Auto Ontology free SQL: left, numeric matches on the same 50 questions: Auto Ontology free SQL 11 of 50, selector v2 47, v3 46, 45, 46, v4 47, 48, 46, v5 48, 47, 48; right, means over 150 questions and 3 runs for v2 to v5: first_try_valid 86.0, 89.6, 99.3, 98.9 (target 95) and exact_spec_match 88.7, 90.7, 86.9, 92.4 (target 90)](docs/figures/fig-4-selector-vs-ao.png)
+![Selector vs Auto Ontology free SQL: left, numeric matches on the same 50 questions: Auto Ontology free SQL 11 of 50, selector v2 47, v3 46, 45, 46, v4 47, 48, 46, v5 48, 47, 48; right, means over 150 questions for v2 (1 run) and v3 to v5 (3 runs each): first_try_valid 86.0, 89.6, 99.3, 98.9 (target 95) and exact_spec_match 88.7, 90.7, 86.9, 92.4 (target 90)](docs/figures/fig-4-selector-vs-ao.png)
 
 Left: numeric matches on the same 50 questions (stratified subset of the 74 non-empty goldens): Auto Ontology free SQL 11/50;
 selector v2 47, v3 46/45/46, v4 47/48/46, v5 48/47/48 (headline v5: 47-48/50 vs 11/50). Two of AO's 11 matches (q004, q088) are 0 = 0 answers.
@@ -312,7 +314,7 @@ line is a hand-written expectation. Each mode ran once.
 
 ## Run it
 
-Prerequisites: Docker with room for the containers' memory limits (6,498 MB in total, [STATE.md](ledger/STATE.md)), [uv](https://docs.astral.sh/uv/), an
+Prerequisites: Docker with room for the containers' memory limits (6,784 MB summed over every service's `mem_limit` in [docker-compose.yml](docker-compose.yml)), [uv](https://docs.astral.sh/uv/), an
 Anthropic API key (selector) and an NVIDIA API key (Auto Ontology). Ports 55432, 55672, 58080 and 3000 must be free.
 
 ```bash
@@ -334,6 +336,7 @@ which folds each closed arrival hour.
 Draft, verify and certify the semantic layer ([m3.2a-ontology.md](docs/evidence/m3.2a-ontology.md)):
 
 ```bash
+AO_API_URL=http://localhost:3000 AO_TOKEN_FILE=data/secrets/ao_token uv run --env-file .env semlayer ontology token
 uv run --env-file .env python scripts/evidence/m3_2a_ao_run.py    # AO registers the warehouse, compiles, exports Ossie YAML
 uv run --env-file .env python scripts/evidence/m3_2a_certify.py   # semlayer verify, certify, verify --certified
 ```
