@@ -1,4 +1,4 @@
-from semlayer.graph import references
+from semlayer.graph import paths, references
 from semlayer.model import Catalog, JoinGraph
 
 FILTER_OPS = ["eq", "ne", "in", "not_in", "gt", "gte", "lt", "lte", "between"]
@@ -22,13 +22,24 @@ def nullable(schema: dict) -> dict:
     return {"anyOf": [schema, {"type": "null"}]}
 
 
-def dimension_refs(catalog: Catalog, graph: JoinGraph) -> list[str]:
-    grains = {g for m in catalog.models.values() for d in m.dimensions if d.type == "time" for g in d.grains}
-    return sorted(set(references(graph, catalog)) | {f"metric_time__{g}" for g in grains})
-
-
 def ambiguous_refs(catalog: Catalog, graph: JoinGraph) -> dict[str, list[str]]:
-    return {}
+    """Bare references that match several paths from some metric's model, with those paths (resolve rejects them)."""
+    found: dict[str, set[str]] = {}
+    refs = references(graph, catalog)
+    for model in {m for ms in graph.metric_models.values() for m in ms}:
+        names = [p.name for p in paths(graph, model)]
+        for ref in refs:
+            matches = [n for n in names if n == ref or n.endswith("__" + ref)]
+            if len(matches) > 1:
+                found.setdefault(ref, set()).update(matches)
+    return {ref: sorted(found[ref]) for ref in sorted(found)}
+
+
+def dimension_refs(catalog: Catalog, graph: JoinGraph) -> list[str]:
+    """Every reference the model may return: ambiguous bare names are left out, their full paths stay."""
+    grains = {g for m in catalog.models.values() for d in m.dimensions if d.type == "time" for g in d.grains}
+    refs = set(references(graph, catalog)) - set(ambiguous_refs(catalog, graph))
+    return sorted(refs | {f"metric_time__{g}" for g in grains})
 
 
 def output_schema(catalog: Catalog, graph: JoinGraph) -> dict:
