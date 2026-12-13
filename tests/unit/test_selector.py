@@ -7,6 +7,7 @@ from decimal import Decimal
 import anthropic
 import pytest
 
+from semlayer.graph import build_graph
 from semlayer.model import (
     Catalog,
     DimensionDef,
@@ -22,7 +23,6 @@ from semlayer.model import (
     SpecError,
     TimeRange,
 )
-from semlayer.graph import build_graph
 from semlayer.selector import prompt, schema, select
 
 REFS = ["customer__home_zone__region", "delivery_zone__region", "region", "restaurant__zone__region", "status"]
